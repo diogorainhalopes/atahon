@@ -15,6 +15,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '@theme/ThemeProvider';
+import { MigrationErrorScreen } from '@components/MigrationErrorScreen';
 
 import { runMigrations } from '@db/client';
 import { restoreQueueOnStartup } from '@db/queries/downloads';
@@ -43,12 +44,23 @@ export default function RootLayout() {
     Exo2_700Bold,
   });
   const [appReady, setAppReady] = useState(false);
+  const [migrationError, setMigrationError] = useState<Error | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     async function prepare() {
       try {
         runMigrations();
+        setMigrationError(null);
+      } catch (e) {
+        // Nothing else may touch a database that is not up to date.
+        Logger.error('Boot', 'Migration failed:', e);
+        setMigrationError(e instanceof Error ? e : new Error(String(e)));
+        setAppReady(true);
+        return;
+      }
 
+      try {
         await ExtensionBridge.loadInstalledExtensions();
 
         // Restore download queue from DB and start worker
@@ -81,7 +93,7 @@ export default function RootLayout() {
     return () => {
       stopWorker();
     };
-  }, []);
+  }, [attempt]);
 
   // Hide splash once both app and fonts are ready
   useEffect(() => {
@@ -91,6 +103,17 @@ export default function RootLayout() {
   }, [appReady, fontsLoaded, fontError]);
 
   if (!appReady || (!fontsLoaded && !fontError)) return null;
+
+  if (migrationError) {
+    return (
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <StatusBar style="light" backgroundColor="#080808" />
+          <MigrationErrorScreen error={migrationError} onRetry={() => setAttempt((n) => n + 1)} />
+        </ThemeProvider>
+      </SafeAreaProvider>
+    );
+  }
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
