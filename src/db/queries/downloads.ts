@@ -1,4 +1,4 @@
-import { and, desc, eq, not, lte } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, not } from 'drizzle-orm';
 import { db } from '@db/client';
 import { downloadQueue, chapter, manga } from '@db/schema';
 
@@ -334,4 +334,22 @@ export async function restoreQueueOnStartup(): Promise<
     .orderBy(desc(downloadQueue.priority), desc(downloadQueue.addedAt));
 
   return rows;
+}
+
+/** Chapters of these manga that are downloaded or in the queue. */
+export async function countDownloads(mangaIds: number[]): Promise<number> {
+  if (mangaIds.length === 0) return 0;
+  const [row] = await db
+    .select({ total: count() })
+    .from(chapter)
+    .where(and(inArray(chapter.mangaId, mangaIds), not(eq(chapter.downloadStatus, 0))));
+  return row.total;
+}
+
+export async function resetMangaDownloads(mangaId: number): Promise<void> {
+  await db.delete(downloadQueue).where(eq(downloadQueue.mangaId, mangaId));
+  await db
+    .update(chapter)
+    .set({ downloadStatus: 0, downloadedAt: null })
+    .where(eq(chapter.mangaId, mangaId));
 }

@@ -3,8 +3,6 @@ import {
   BackHandler,
   Dimensions,
   FlatList,
-  Modal,
-  Pressable,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -22,7 +20,6 @@ import {
 } from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image as ExpoImage } from 'expo-image';
-import { useQueryClient } from '@tanstack/react-query';
 import { colors } from '@theme/colors';
 import { typography, fontFamily } from '@theme/typography';
 import { radius, spacing } from '@theme/spacing';
@@ -30,10 +27,10 @@ import { useTheme } from '@theme/ThemeProvider';
 import { typeScale } from '@theme/typeScale';
 import PageHeader from '@components/PageHeader';
 import LibraryFilterSheet, { type MangaReadingStatus } from '@components/LibraryFilterSheet';
+import { RemoveFromLibraryDialog } from '@components/RemoveFromLibraryDialog';
 import { BucketPickerModal } from '@components/BucketPickerModal';
-import { useLibraryManga, useLibraryChapterCounts, mangaKeys } from '@queries/manga';
+import { useLibraryManga, useLibraryChapterCounts } from '@queries/manga';
 import { useSettingsStore } from '@stores/settingsStore';
-import { deleteManga } from '@db/queries/manga';
 import type { Manga } from '@db/schema';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
@@ -211,7 +208,6 @@ export default function LibraryScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const t = useTheme();
-  const queryClient = useQueryClient();
 
   const [filterSheetVisible, setFilterSheetVisible] = useState(false);
   const [activeFilters, setActiveFilters] = useState<Set<MangaReadingStatus>>(new Set());
@@ -220,7 +216,7 @@ export default function LibraryScreen() {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bucketPickerMangaIds, setBucketPickerMangaIds] = useState<number[] | null>(null);
-  const [confirmRemoveVisible, setConfirmRemoveVisible] = useState(false);
+  const [removingIds, setRemovingIds] = useState<number[] | null>(null);
 
   const { data: libraryManga } = useLibraryManga();
   const mangaIds = useMemo(() => (libraryManga ?? []).map((m) => m.id), [libraryManga]);
@@ -278,16 +274,8 @@ export default function LibraryScreen() {
   // ─── Bulk actions ───────────────────────────────────────────────────────────
 
   const handleRemove = useCallback(() => {
-    setConfirmRemoveVisible(true);
-  }, []);
-
-  const handleConfirmRemove = useCallback(async () => {
-    setConfirmRemoveVisible(false);
-    const ids = Array.from(selectedIds);
-    await Promise.all(ids.map((id) => deleteManga(id)));
-    queryClient.invalidateQueries({ queryKey: mangaKeys.library() });
-    exitSelectionMode();
-  }, [selectedIds, queryClient, exitSelectionMode]);
+    setRemovingIds(Array.from(selectedIds));
+  }, [selectedIds]);
 
   const handleMoveToCategory = useCallback(() => {
     setBucketPickerMangaIds(Array.from(selectedIds));
@@ -478,42 +466,11 @@ export default function LibraryScreen() {
         />
       )}
 
-      {confirmRemoveVisible && (
-        <Pressable style={styles.backdropFixed} onPress={() => setConfirmRemoveVisible(false)} />
-      )}
-      <Modal
-        visible={confirmRemoveVisible}
-        animationType="fade"
-        transparent
-        onRequestClose={() => setConfirmRemoveVisible(false)}
-      >
-        <Pressable style={styles.backdropCentering} onPress={() => setConfirmRemoveVisible(false)}>
-          <Pressable style={styles.confirmModal} onPress={() => {}}>
-            <Text style={styles.confirmTitle}>Remove from library</Text>
-            <Text style={styles.confirmText}>
-              {selectedIds.size === 1 ? (
-                `Remove ${selectedIds.size} manga from your library? This will also delete all chapters and history.`
-              ) : (
-                `Remove ${selectedIds.size} mangas from your library? This will also delete all chapters and history.`
-              )}
-            </Text>
-            <View style={styles.confirmButtons}>
-              <TouchableOpacity
-                style={[styles.confirmBtn, styles.confirmCancelBtn]}
-                onPress={() => setConfirmRemoveVisible(false)}
-              >
-                <Text style={styles.confirmCancelText}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.confirmBtn, styles.confirmDestructiveBtn]}
-                onPress={handleConfirmRemove}
-              >
-                <Text style={styles.confirmDestructiveText}>Remove</Text>
-              </TouchableOpacity>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <RemoveFromLibraryDialog
+        mangaIds={removingIds}
+        onClose={() => setRemovingIds(null)}
+        onRemoved={exitSelectionMode}
+      />
     </View>
   );
 }
@@ -734,65 +691,5 @@ const styles = StyleSheet.create({
   },
   actionButtonLabelDisabled: {
     color: colors.text.muted,
-  },
-
-  backdropFixed: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    zIndex: 999,
-  },
-  backdropCentering: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: spacing[5],
-  },
-  confirmModal: {
-    backgroundColor: colors.background.card,
-    borderRadius: radius['2xl'],
-    padding: spacing[5],
-    width: '100%',
-    maxWidth: 320,
-  },
-  confirmTitle: {
-    fontSize: typography.sizes.lg,
-    fontFamily: fontFamily.semibold,
-    color: colors.text.primary,
-    marginBottom: spacing[3],
-  },
-  confirmText: {
-    fontSize: typography.sizes.sm,
-    fontFamily: fontFamily.regular,
-    color: colors.text.secondary,
-    lineHeight: typography.sizes.sm * 1.5,
-    marginBottom: spacing[5],
-  },
-  confirmButtons: {
-    flexDirection: 'row',
-    gap: spacing[2],
-  },
-  confirmBtn: {
-    flex: 1,
-    paddingVertical: spacing[2.5],
-    borderRadius: radius.lg,
-    alignItems: 'center',
-  },
-  confirmCancelBtn: {
-    backgroundColor: colors.surface.DEFAULT,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-  },
-  confirmCancelText: {
-    fontSize: typography.sizes.base,
-    fontFamily: fontFamily.semibold,
-    color: colors.text.primary,
-  },
-  confirmDestructiveBtn: {
-    backgroundColor: colors.status.error,
-  },
-  confirmDestructiveText: {
-    fontSize: typography.sizes.base,
-    fontFamily: fontFamily.semibold,
-    color: '#ffffff',
   },
 });

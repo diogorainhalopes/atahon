@@ -29,6 +29,7 @@ import { bulkEnqueueChapters } from '@db/queries/downloads';
 import { useDownloadStore } from '@stores/downloadStore';
 import { startWorker } from '@utils/downloadWorker';
 import { historyKeys } from '@queries/history';
+import { deleteMangaDownloads, downloadKeys } from '@queries/downloads';
 
 // ─── Query keys ───────────────────────────────────────────────────────────────
 
@@ -200,6 +201,24 @@ export function useToggleLibrary() {
     onSuccess: (mangaId) => {
       queryClient.invalidateQueries({ queryKey: mangaKeys.detail(mangaId) });
       queryClient.invalidateQueries({ queryKey: mangaKeys.library() });
+    },
+  });
+}
+
+/** Keeps history and progress, so adding the manga again carries on where it was. */
+export function useRemoveFromLibrary() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ mangaIds, deleteDownloads }: { mangaIds: number[]; deleteDownloads: boolean }) => {
+      for (const id of mangaIds) {
+        if (deleteDownloads) await deleteMangaDownloads(id);
+        await toggleMangaInLibrary(id, false);
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: mangaKeys.all });
+      queryClient.invalidateQueries({ queryKey: downloadKeys.all });
     },
   });
 }

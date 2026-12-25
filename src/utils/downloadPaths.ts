@@ -77,6 +77,11 @@ export async function deleteChapterFiles(mangaId: number, chapterId: number): Pr
   }
 }
 
+/** Everything downloaded for a manga, including unfinished chapters. */
+export async function deleteMangaFiles(mangaId: number): Promise<void> {
+  await FileSystem.deleteAsync(`${MANGA_DIR}${mangaId}/`, { idempotent: true });
+}
+
 export interface ChapterDownloadInfo {
   isCompressed: boolean;
   quality?: 'Low' | 'Medium' | 'High';
