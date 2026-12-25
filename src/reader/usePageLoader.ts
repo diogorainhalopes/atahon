@@ -9,17 +9,16 @@ import { readChapterIndex, chapterDir } from '@utils/downloadPaths';
 
 export function usePageLoader(
   sourceId: string,
-  chapterUrl: string,
+  chapterId: number,
   currentPage: number,
   preloadCount: number,
   mangaId?: number,
-  chapterId?: number,
 ) {
   const [isLocallyLoaded, setIsLocallyLoaded] = useState(false);
   const [enableNetworkQuery, setEnableNetworkQuery] = useState(false);
   const [isOfflineChecking, setIsOfflineChecking] = useState(!!(mangaId && chapterId));
 
-  const { data: rawPages, isLoading, error } = usePageList(sourceId, chapterUrl, enableNetworkQuery);
+  const { data: rawPages, isLoading, error } = usePageList(sourceId, chapterId, enableNetworkQuery);
 
   const pagesRef = useRef<Map<number, ReaderPage>>(new Map());
   const [renderKey, setRenderKey] = useState(0);
@@ -132,7 +131,7 @@ export function usePageLoader(
     pagesRef.current = new Map();
     resolvingRef.current.clear();
     setRenderKey((k) => k + 1);
-  }, [chapterUrl, isLocallyLoaded]);
+  }, [chapterId, isLocallyLoaded]);
 
   // Initialize page map when raw pages arrive (skip if loaded locally)
   useEffect(() => {

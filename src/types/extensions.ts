@@ -11,6 +11,7 @@ export interface SManga {
   status: MangaStatus;
   thumbnail_url?: string;
   initialized: boolean;
+  memo?: string; // JSON object owned by the source
 }
 
 export enum MangaStatus {
@@ -30,6 +31,23 @@ export interface SChapter {
   chapter_number: number; // -1 if not applicable
   scanlator?: string;
   volume_number?: number;
+  memo?: string; // JSON object owned by the source
+}
+
+/** What the app knows about a manga when it asks its source for more. */
+export interface KnownManga {
+  url: string;
+  title: string;
+  memo: string | null;
+}
+
+/** What the app knows about a chapter when it asks its source for pages. */
+export interface KnownChapter {
+  url: string;
+  name: string;
+  number: number | null;
+  scanlator: string | null;
+  memo: string | null;
 }
 
 export interface Page {

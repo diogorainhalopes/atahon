@@ -5,6 +5,7 @@ import { Logger } from '@utils/logger';
 import { useDownloadStore } from '@stores/downloadStore';
 import { useSettingsStore } from '@stores/settingsStore';
 import { updateDownloadProgress, markDownloadComplete, markDownloadError } from '@db/queries/downloads';
+import { getKnownChapter } from '@db/queries/reader';
 import { chapterDir, indexPath, pagePath, PageIndex } from '@utils/downloadPaths';
 import { queryClient } from '../../app/_layout';
 import { mangaKeys } from '@queries/manga';
@@ -132,7 +133,7 @@ async function downloadChapter(item: ReturnType<typeof useDownloadStore.getState
 
     // Step 2: Fetch page list from extension
     Logger.info(MODULE, `🔵 [Chapter ${chapterId}] Fetching page list...`);
-    const pages = await ExtensionBridge.getPageList(sourceId, chapterUrl);
+    const pages = await ExtensionBridge.getPageList(sourceId, await getKnownChapter(chapterId));
     throwIfCancelled(chapterId);
     Logger.info(MODULE, `🔵 [Chapter ${chapterId}] Got ${pages.length} pages`);
     if (pages.length === 0) {

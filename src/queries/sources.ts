@@ -78,11 +78,13 @@ export function useUpsertBrowseManga() {
       sourceUrl,
       title,
       thumbnailUrl,
+      memo,
     }: {
       sourceId: string;
       sourceUrl: string;
       title: string;
       thumbnailUrl?: string;
+      memo?: string;
     }) => {
       // Find existing record first
       const existing = await db
@@ -102,6 +104,7 @@ export function useUpsertBrowseManga() {
           sourceUrl,
           title,
           thumbnailUrl,
+          memo,
           status: 0,
           inLibrary: false,
           initialized: false,

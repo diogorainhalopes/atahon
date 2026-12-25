@@ -58,11 +58,10 @@ export default function ReaderScreen() {
   const { data: manga } = useMangaDetail(chapter?.mangaId ?? numericMangaId);
   const { pages, totalPages, isLoading: pagesLoading, error, retryPage, markPageError, isOfflineChecking } = usePageLoader(
     chapter?.sourceId ?? '',
-    chapter?.sourceUrl ?? '',
+    numericChapterId,
     currentPage,
     preloadCount,
     chapter?.mangaId ?? numericMangaId,
-    numericChapterId,
   );
 
   // Chapter navigation (progress saving, adjacent chapters)

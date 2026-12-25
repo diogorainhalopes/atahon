@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import ExtensionBridge from 'extension-bridge';
 import {
   getMangaById,
+  getKnownManga,
   getChaptersForManga,
   markChaptersRead,
   markChaptersUnread,
@@ -115,13 +116,11 @@ export function useFetchMangaDetails() {
     mutationFn: async ({
       mangaId,
       sourceId,
-      mangaUrl,
     }: {
       mangaId: number;
       sourceId: string;
-      mangaUrl: string;
     }) => {
-      const details = await ExtensionBridge.getMangaDetails(sourceId, mangaUrl);
+      const details = await ExtensionBridge.getMangaDetails(sourceId, await getKnownManga(mangaId));
       await updateMangaDetails(mangaId, {
         title: details.title,
         author: details.author,
@@ -130,6 +129,7 @@ export function useFetchMangaDetails() {
         status: details.status,
         thumbnailUrl: details.thumbnail_url,
         genre: details.genre,
+        memo: details.memo,
       });
       return mangaId;
     },
@@ -146,17 +146,15 @@ export function useFetchChapterList() {
     mutationFn: async ({
       mangaId,
       sourceId,
-      mangaUrl,
       mangaTitle,
       smartDownloads = false,
     }: {
       mangaId: number;
       sourceId: string;
-      mangaUrl: string;
       mangaTitle?: string;
       smartDownloads?: boolean;
     }) => {
-      const chapters = await ExtensionBridge.getChapterList(sourceId, mangaUrl);
+      const chapters = await ExtensionBridge.getChapterList(sourceId, await getKnownManga(mangaId));
       const newChapters = await upsertChaptersFromSource(mangaId, chapters);
       return { mangaId, mangaTitle, sourceId, smartDownloads, newChapters };
     },

@@ -4,6 +4,7 @@ import type { Page } from '@/types/extensions';
 import type { ReaderChapter } from '@reader/types';
 import {
   getChapterById,
+  getKnownChapter,
   getMangaById,
   getAdjacentChapters,
 } from '@db/queries/reader';
@@ -11,7 +12,7 @@ import {
 export const readerKeys = {
   all: ['reader'] as const,
   chapter: (id: number) => [...readerKeys.all, 'chapter', id] as const,
-  pages: (chapterUrl: string) => [...readerKeys.all, 'pages', chapterUrl] as const,
+  pages: (chapterId: number) => [...readerKeys.all, 'pages', chapterId] as const,
   adjacent: (mangaId: number, chapterId: number) =>
     [...readerKeys.all, 'adjacent', mangaId, chapterId] as const,
 };
@@ -43,13 +44,13 @@ export function useChapterData(chapterId: number) {
 
 export function usePageList(
   sourceId: string,
-  chapterUrl: string,
+  chapterId: number,
   enabled: boolean,
 ) {
   return useQuery<Page[]>({
-    queryKey: readerKeys.pages(chapterUrl),
-    queryFn: () => ExtensionBridge.getPageList(sourceId, chapterUrl),
-    enabled,
+    queryKey: readerKeys.pages(chapterId),
+    queryFn: async () => ExtensionBridge.getPageList(sourceId, await getKnownChapter(chapterId)),
+    enabled: enabled && !!sourceId,
     staleTime: 30 * 60_000, // pages don't change often
   });
 }

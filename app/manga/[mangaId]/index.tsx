@@ -337,7 +337,6 @@ export default function MangaDetailScreen() {
     const params = {
       mangaId: manga.id,
       sourceId: manga.sourceId,
-      mangaUrl: manga.sourceUrl,
       mangaTitle: manga.title,
       smartDownloads: manga.smartDownloads,
     };
@@ -366,7 +365,6 @@ export default function MangaDetailScreen() {
     const params = {
       mangaId: manga.id,
       sourceId: manga.sourceId,
-      mangaUrl: manga.sourceUrl,
       mangaTitle: manga.title,
       smartDownloads: manga.smartDownloads,
     };

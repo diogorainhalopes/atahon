@@ -19,6 +19,7 @@ export const manga = sqliteTable('manga', {
   status: integer('status').notNull().default(0), // 0=unknown,1=ongoing,2=completed,3=licensed,4=hiatus,5=cancelled
   thumbnailUrl: text('thumbnail_url'),
   genre: text('genre'), // JSON array string
+  memo: text('memo'), // JSON object owned by the source, passed back to it
   inLibrary: integer('in_library', { mode: 'boolean' }).notNull().default(false),
   libraryAddedAt: integer('library_added_at'), // unix timestamp
   lastUpdatedAt: integer('last_updated_at'),
@@ -45,6 +46,7 @@ export const chapter = sqliteTable(
     volumeNumber: real('volume_number'),
     scanlator: text('scanlator'),
     uploadDate: integer('upload_date'), // unix timestamp
+    memo: text('memo'), // JSON object owned by the source, passed back to it
     read: integer('read', { mode: 'boolean' }).notNull().default(false),
     lastPageRead: integer('last_page_read').notNull().default(0),
     bookmark: integer('bookmark', { mode: 'boolean' }).notNull().default(false),
