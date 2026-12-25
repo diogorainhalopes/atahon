@@ -16,7 +16,7 @@ export function SwitchMark({ value }: { value: boolean }) {
   }, [value, on]);
 
   const track = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(on.value, [0, 1], [color.pressed, color.paper]),
+    backgroundColor: interpolateColor(on.value, [0, 1], [color.pressed, color.accent]),
   }));
   const thumb = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(on.value, [0, 1], [color.muted, color.onPaper]),

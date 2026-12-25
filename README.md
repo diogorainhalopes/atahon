@@ -231,7 +231,7 @@ Atahon loads Mihon/Tachiyomi extension APKs natively via a custom Kotlin bridge 
 
 ## Design System
 
-Black ink and white paper: the app has no colour of its own, and the colour on screen comes from covers. Tokens are in `src/theme` and shared components in `src/components/ui`. See [DESIGN.md](DESIGN.md).
+Black ink, white paper and one purple for what is active. On the screen of a manga, the colour of its cover takes over. Tokens are in `src/theme` and shared components in `src/components/ui`. See [DESIGN.md](DESIGN.md).
 
 ## Building for Release
 

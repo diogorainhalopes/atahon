@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     bottom: PAD,
     left: PAD,
     borderRadius: radius.full,
-    backgroundColor: color.paper,
+    backgroundColor: color.accent,
   },
   option: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xs },
 });

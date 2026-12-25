@@ -20,6 +20,6 @@ it.each(text.flatMap((t) => backgrounds.map((b) => [t, b] as const)))('%s is rea
   expect(contrast(color[t], color[b])).toBeGreaterThanOrEqual(4.5);
 });
 
-it.each(['paper', 'danger'] as const)('button text is readable on %s', (fill) => {
+it.each(['paper', 'accent', 'danger'] as const)('button text is readable on %s', (fill) => {
   expect(contrast(color.onPaper, color[fill])).toBeGreaterThanOrEqual(4.5);
 });

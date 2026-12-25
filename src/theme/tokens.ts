@@ -1,6 +1,6 @@
 /**
- * Black ink and white paper. The app has no colour of its own: the only colour on screen comes
- * from covers and pages, and from `useCoverTint` on the screen of one manga.
+ * Black ink, white paper and one purple. Purple marks what is active or can be done. On the
+ * screen of one manga, the colour of its cover takes that role (`useCoverTint`).
  */
 export const color = {
   /** The canvas. True black, so the app and the page around a panel are the same surface. */
@@ -15,7 +15,9 @@ export const color = {
   paper: '#F6F6F4',
   muted: '#B5B5B2',
   faint: '#929290',
-  /** Text and icons on a paper or tinted fill. */
+  /** What is active, chosen or the main thing to do. A lighter step of the logo's purple. */
+  accent: '#9D8FFF',
+  /** Text and icons on a paper, purple or tinted fill. */
   onPaper: '#0A0A0A',
 
   danger: '#FF7A6B',

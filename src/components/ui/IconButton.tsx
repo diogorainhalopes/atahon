@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
     width: 9,
     height: 9,
     borderRadius: radius.full,
-    backgroundColor: color.paper,
+    backgroundColor: color.accent,
     borderWidth: 2,
     borderColor: color.ink,
     boxSizing: 'content-box',

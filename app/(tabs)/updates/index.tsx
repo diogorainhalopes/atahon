@@ -56,7 +56,7 @@ export default function UpdatesScreen() {
               refreshing={updateLibrary.isPending}
               onRefresh={check}
               colors={[color.onPaper]}
-              progressBackgroundColor={color.paper}
+              progressBackgroundColor={color.accent}
             />
           }
           empty={
@@ -77,5 +77,5 @@ export default function UpdatesScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.ink },
-  dot: { width: 8, height: 8, borderRadius: radius.full, backgroundColor: color.paper },
+  dot: { width: 8, height: 8, borderRadius: radius.full, backgroundColor: color.accent },
 });

@@ -6,8 +6,8 @@ import { Text } from './Text';
 
 const input = {
   placeholderTextColor: color.faint,
-  selectionColor: color.paper,
-  cursorColor: color.paper,
+  selectionColor: color.accent,
+  cursorColor: color.accent,
   autoCapitalize: 'none',
   autoCorrect: false,
 } as const satisfies TextInputProps;

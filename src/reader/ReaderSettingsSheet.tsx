@@ -91,5 +91,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: color.line,
   },
-  chosen: { borderWidth: 2, borderColor: color.paper },
+  chosen: { borderWidth: 2, borderColor: color.accent },
 });

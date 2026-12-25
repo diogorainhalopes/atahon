@@ -15,7 +15,7 @@ function useProgress(value: number) {
   return progress;
 }
 
-export function ProgressRing({ value, size = 22, tint = color.paper }: { value: number; size?: number; tint?: string }) {
+export function ProgressRing({ value, size = 22, tint = color.accent }: { value: number; size?: number; tint?: string }) {
   const progress = useProgress(value);
   const r = (size - 3) / 2;
   const length = 2 * Math.PI * r;
@@ -29,7 +29,7 @@ export function ProgressRing({ value, size = 22, tint = color.paper }: { value: 
   );
 }
 
-export function ProgressBar({ value, tint = color.paper }: { value: number; tint?: string }) {
+export function ProgressBar({ value, tint = color.accent }: { value: number; tint?: string }) {
   const progress = useProgress(value);
   const fill = useAnimatedStyle(() => ({ transform: [{ scaleX: progress.value }] }));
   return (

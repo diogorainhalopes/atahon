@@ -24,7 +24,7 @@ export function Button({
   onPress,
   icon: IconGlyph,
   kind = 'solid',
-  tint = color.paper,
+  tint = color.accent,
   loading = false,
   disabled = false,
   compact = false,

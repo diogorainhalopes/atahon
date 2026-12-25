@@ -79,7 +79,7 @@ export const ChapterRow = memo(function ChapterRow(props: ChapterRowProps) {
       trailing={
         selecting ? (
           <View style={styles.state}>
-            {selected ? <Check size={22} color={color.paper} weight="bold" /> : <CircleIcon size={22} color={color.faint} />}
+            {selected ? <Check size={22} color={color.accent} weight="bold" /> : <CircleIcon size={22} color={color.faint} />}
           </View>
         ) : (
           <DownloadButton {...props} />

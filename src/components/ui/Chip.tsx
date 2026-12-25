@@ -22,7 +22,7 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
         style={[
           styles.chip,
           {
-            backgroundColor: selected ? color.paper : color.raised,
+            backgroundColor: selected ? color.accent : color.raised,
             transitionProperty: 'backgroundColor',
             transitionDuration: duration.fast,
           },

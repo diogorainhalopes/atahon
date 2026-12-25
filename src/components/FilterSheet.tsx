@@ -55,7 +55,7 @@ function SortFilter({ filter, onChange }: { filter: Filter; onChange: (state: So
             title={value}
             dimmed={!active}
             selected={active}
-            trailing={active && <Arrow size={20} color={color.paper} />}
+            trailing={active && <Arrow size={20} color={color.accent} />}
             accessibilityLabel={active ? `${value}, ${state.ascending ? 'ascending' : 'descending'}` : value}
             onPress={() => onChange({ index: i, ascending: active ? !state.ascending : true })}
             style={styles.row}
@@ -108,7 +108,7 @@ function FilterField({ filter, onChange }: { filter: Filter; onChange: (state: u
       return (
         <ListRow
           title={filter.name}
-          trailing={<mark.icon size={24} color={state ? color.paper : color.faint} weight={state ? 'fill' : 'regular'} />}
+          trailing={<mark.icon size={24} color={state ? color.accent : color.faint} weight={state ? 'fill' : 'regular'} />}
           accessibilityLabel={`${filter.name}, ${mark.word}`}
           onPress={() => onChange(isCheckbox ? !filter.state : (state + 1) % MARKS.length)}
           style={styles.row}

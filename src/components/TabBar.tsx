@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
     left: 0,
     height: PILL.height,
     borderRadius: radius.full,
-    backgroundColor: color.paper,
+    backgroundColor: color.accent,
   },
   tab: { flex: 1, alignItems: 'center', gap: 4, paddingTop: PILL.top },
   icon: { height: PILL.height, justifyContent: 'center' },

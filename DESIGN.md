@@ -1,12 +1,12 @@
 # Atahon design
 
-**Black ink, white paper.** The app has no colour of its own. Colour comes from covers and pages, and on the screen of one manga the controls take the colour of its cover. The artwork is the loudest thing on every screen.
+**Black ink, white paper, one purple.** Purple marks what is active, chosen or the main thing to do. On the screen of one manga the controls take the colour of its cover instead. The artwork is the loudest thing on every screen.
 
 Everything below lives in code. If this file and the code disagree, the code is right and this file needs an update.
 
 ## Tokens: `src/theme`
 
-- **Colour** (`tokens.ts`): `ink` for the canvas, `surface`, `raised` and `pressed` for what sits on it, `paper`, `muted` and `faint` for text. `danger` is only for deleting and for failures. No raw colours in components.
+- **Colour** (`tokens.ts`): `ink` for the canvas, `surface`, `raised` and `pressed` for what sits on it, `paper`, `muted` and `faint` for text. `accent` is the purple: the open tab, switches, choices, main buttons, progress and unread dots, never text or decoration. `danger` is only for deleting and for failures. No raw colours in components.
 - **Cover colour** (`useCoverTint`): the strongest colour of a cover at a fixed lightness, so black text on it is always readable. A black and white cover gives `paper`. Use it only where one manga is the subject.
 - **Shape**: artwork is cut square (`radius.cover`), controls are round. Covers sit close together, like panels on a page (`space.gutter`).
 - **Type** (`type.ts`): Sofia Sans Extra Condensed for titles and numbers, because manga titles are long and chapter numbers are what people scan for. Sofia Sans for everything else.

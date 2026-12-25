@@ -92,7 +92,7 @@ export const CoverCard = memo(function CoverCard({
 const styles = StyleSheet.create({
   card: { padding: space.gutter / 2, paddingBottom: space.md, gap: 6 },
   track: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, backgroundColor: color.overlay },
-  read: { height: 4, backgroundColor: color.paper },
+  read: { height: 4, backgroundColor: color.accent },
   tag: {
     position: 'absolute',
     top: 0,
@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
     padding: space.sm,
     borderWidth: 3,
     borderRadius: radius.cover,
-    borderColor: color.paper,
+    borderColor: color.accent,
     backgroundColor: color.scrim,
   },
   check: {
@@ -120,6 +120,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.full,
-    backgroundColor: color.paper,
+    backgroundColor: color.accent,
   },
 });
