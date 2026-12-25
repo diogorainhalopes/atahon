@@ -272,12 +272,8 @@ export function useDeleteMangaDownloads() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ mangaId, chapterIds }: { mangaId: number; chapterIds: number[] }) => {
-      for (const chapterId of chapterIds) {
-        await deleteChapterFiles(mangaId, chapterId);
-        await deleteDownloadEntry(chapterId);
-        useDownloadStore.getState().remove(chapterId);
-      }
+    mutationFn: async (mangaId: number) => {
+      await deleteMangaDownloads(mangaId);
       return { mangaId };
     },
     onSuccess: ({ mangaId }) => {

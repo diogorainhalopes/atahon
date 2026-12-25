@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useLocalSearchParams, Stack, useRouter } from 'expo-router';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import PagerView from 'react-native-pager-view';
 import type { FlashListRef } from '@shopify/flash-list';
-import { CaretLeft } from 'phosphor-react-native';
-import { colors } from '@theme/colors';
-import { typography, fontFamily } from '@theme/typography';
+import { WarningCircle } from 'phosphor-react-native';
+import { color, radius, space } from '@theme';
+import { EmptyState, Text, TopBar } from '@ui';
 import { useReaderStore } from '@stores/readerStore';
 import { useChapterData } from '@queries/reader';
 import { useMangaDetail } from '@queries/manga';
@@ -18,7 +18,6 @@ import { ReaderOverlay } from '@reader/ReaderOverlay';
 import { useKeepScreenOn } from '@reader/useKeepScreenOn';
 
 export default function ReaderScreen() {
-  const router = useRouter();
   const { mangaId, chapterId } = useLocalSearchParams<{
     mangaId: string;
     chapterId: string;
@@ -56,7 +55,7 @@ export default function ReaderScreen() {
   // Parse mangaId from route params as fallback if chapter data not yet loaded
   const numericMangaId = parseInt(mangaId, 10);
   const { data: manga } = useMangaDetail(chapter?.mangaId ?? numericMangaId);
-  const { pages, totalPages, isLoading: pagesLoading, error, retryPage, markPageError, isOfflineChecking } = usePageLoader(
+  const { pages, totalPages, isLoading: pagesLoading, error, retryPage, reload, markPageError, isOfflineChecking } = usePageLoader(
     chapter?.sourceId ?? '',
     numericChapterId,
     currentPage,
@@ -130,44 +129,33 @@ export default function ReaderScreen() {
     toggleOverlay();
   }, [toggleOverlay]);
 
-  // Loading state
   if (chapterLoading || isOfflineChecking || (pagesLoading && pages.length === 0)) {
     return (
-      <>
-        <Stack.Screen options={{ headerShown: false }} />
-        <View style={[styles.container, { backgroundColor }]}>
-          <ActivityIndicator size="large" color={colors.accent.DEFAULT} />
-          <Text style={styles.loadingText}>Loading chapter...</Text>
+      <View style={styles.screen}>
+        <TopBar title={chapter?.name} />
+        <View style={styles.loading}>
+          <ActivityIndicator size="large" color={color.paper} accessibilityLabel="Loading chapter" />
         </View>
-      </>
+      </View>
     );
   }
 
-  // Error state
   if (error || !chapter) {
     return (
-      <>
-        <Stack.Screen options={{ headerShown: false }} />
-        <View style={[styles.container, { backgroundColor }]}>
-          <Text style={styles.errorText}>
-            {error?.message ?? 'Chapter not found'}
-          </Text>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => router.back()}
-            activeOpacity={0.7}
-          >
-            <CaretLeft size={20} color={colors.text.primary} />
-            <Text style={styles.backButtonText}>Go Back</Text>
-          </TouchableOpacity>
-        </View>
-      </>
+      <View style={styles.screen}>
+        <TopBar title={chapter?.name} />
+        <EmptyState
+          icon={WarningCircle}
+          title="This chapter did not load"
+          message={error?.message ?? 'It is no longer in your library.'}
+          action={chapter ? { label: 'Try again', onPress: () => reload() } : undefined}
+        />
+      </View>
     );
   }
 
   return (
     <>
-      <Stack.Screen options={{ headerShown: false }} />
       <StatusBar hidden={fullscreen && !isOverlayVisible} />
       <View style={[styles.reader, { backgroundColor }]}>
         {readingMode === 'webtoon' ? (
@@ -210,7 +198,7 @@ export default function ReaderScreen() {
         {/* Page number indicator */}
         {showPageNumber && totalPages > 0 && !isOverlayVisible && (
           <View style={styles.pageIndicator}>
-            <Text style={styles.pageIndicatorText}>
+            <Text variant="label" style={styles.pageIndicatorText}>
               {currentPage + 1} / {totalPages}
             </Text>
           </View>
@@ -218,11 +206,14 @@ export default function ReaderScreen() {
 
         <ReaderOverlay
           chapterName={chapter.name}
-          mangaTitle=""
+          mangaTitle={manga?.title ?? ''}
           currentPage={currentPage}
           totalPages={totalPages}
           pages={pages}
+          prevChapter={prevChapter}
+          nextChapter={nextChapter}
           onSeekPage={handleSeekPage}
+          onChapterNavigate={navigateToChapter}
         />
       </View>
     </>
@@ -230,56 +221,17 @@ export default function ReaderScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-  },
-  reader: {
-    flex: 1,
-  },
-  loadingText: {
-    fontSize: typography.sizes.sm,
-    fontFamily: fontFamily.regular,
-    color: colors.text.muted,
-  },
-  errorText: {
-    fontSize: typography.sizes.base,
-    fontFamily: fontFamily.regular,
-    color: colors.status.error,
-    textAlign: 'center',
-    paddingHorizontal: 24,
-  },
-  backButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 8,
-    backgroundColor: colors.background.card,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-  },
-  backButtonText: {
-    fontSize: typography.sizes.base,
-    color: colors.text.primary,
-    fontFamily: fontFamily.medium,
-  },
+  screen: { flex: 1, backgroundColor: color.ink },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  reader: { flex: 1 },
   pageIndicator: {
     position: 'absolute',
-    bottom: 16,
-    right: 16,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
+    bottom: space.lg,
+    right: space.lg,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
+    borderRadius: radius.full,
+    backgroundColor: color.overlay,
   },
-  pageIndicatorText: {
-    fontSize: typography.sizes.xs,
-    fontFamily: fontFamily.medium,
-    color: '#fff',
-    fontVariant: ['tabular-nums'],
-  },
+  pageIndicatorText: { fontVariant: ['tabular-nums'] },
 });

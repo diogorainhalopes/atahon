@@ -1,345 +1,104 @@
 import { useState } from 'react';
-import {
-  Alert,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { Image } from 'expo-image';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-
-import { colors } from '@theme/colors';
-import { typography, fontFamily } from '@theme/typography';
-import { radius, spacing } from '@theme/spacing';
-import { typeScale } from '@theme/typeScale';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PuzzlePiece, Trash } from 'phosphor-react-native';
+import { color, space } from '@theme';
+import { Button, Dialog, EmptyState, IconButton, RowsSkeleton, SectionTitle, SwitchRow, Text, TopBar } from '@ui';
+import { SourceIcon } from '@components/SourceIcon';
 import { useInstalledExtensions, useUninstallExtension } from '@queries/extensions';
 import { useSourceStore } from '@stores/sourceStore';
-import type { SourceInfo } from '@/types/extensions';
 
-// ─── SourceRow ─────────────────────────────────────────────────────────────────
+export default function ExtensionScreen() {
+  const { pkgName, iconUrl } = useLocalSearchParams<{ pkgName: string; iconUrl?: string }>();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { data: extensions, isLoading } = useInstalledExtensions();
+  const uninstall = useUninstallExtension();
+  const { enabledSourceIds, enableSource, disableSource, enableAll, disableAll } = useSourceStore();
+  const [removing, setRemoving] = useState(false);
+  const extension = extensions?.find((e) => e.pkgName === pkgName);
 
-interface SourceRowProps {
-  source: SourceInfo;
-  enabled: boolean;
-  onToggle: (val: boolean) => void;
-}
+  if (!extension) {
+    return (
+      <View style={styles.screen}>
+        <TopBar />
+        {isLoading ? (
+          <RowsSkeleton />
+        ) : (
+          <EmptyState icon={PuzzlePiece} title="Not installed" message="This extension is no longer on this device." />
+        )}
+      </View>
+    );
+  }
 
-function SourceRow({ source, enabled, onToggle }: SourceRowProps) {
+  const ids = extension.sources.map((s) => s.id);
+  const allOn = ids.every((id) => enabledSourceIds.includes(id));
+
   return (
-    <View style={styles.sourceRow}>
-      <View style={styles.sourceInfo}>
-        <View style={styles.sourceNameLine}>
-          <Text style={styles.sourceName} numberOfLines={1}>{source.name}</Text>
-          {source.isNsfw && (
-            <View style={styles.nsfwBadge}>
-              <Text style={styles.nsfwText}>18+</Text>
-            </View>
+    <View style={styles.screen}>
+      <TopBar>
+        <IconButton icon={Trash} label="Uninstall" onPress={() => setRemoving(true)} />
+      </TopBar>
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space.xl }}>
+        <View style={styles.intro}>
+          <SourceIcon name={extension.name} uri={iconUrl} size={72} />
+          <View style={styles.names}>
+            <Text variant="title" accessibilityRole="header">
+              {extension.name}
+            </Text>
+            <Text variant="caption" tone="muted">
+              {extension.lang.toUpperCase()} · Version {extension.versionName}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.listHeader}>
+          <SectionTitle title="Sources" count={ids.length} />
+          {ids.length > 1 && (
+            <Button
+              label={allOn ? 'Turn all off' : 'Turn all on'}
+              kind="plain"
+              compact
+              onPress={() => (allOn ? disableAll(ids) : enableAll(ids))}
+            />
           )}
         </View>
-        <Text style={styles.sourceMeta}>{source.lang.toUpperCase()}</Text>
-      </View>
-      <Switch
-        value={enabled}
-        onValueChange={onToggle}
-        trackColor={{ false: colors.surface.DEFAULT, true: colors.accent.muted }}
-        thumbColor={enabled ? colors.accent.DEFAULT : colors.text.muted}
+        {extension.sources.map((source) => (
+          <SwitchRow
+            key={source.id}
+            label={source.name}
+            hint={source.isNsfw ? `${source.lang.toUpperCase()} · 18+` : source.lang.toUpperCase()}
+            value={enabledSourceIds.includes(source.id)}
+            onChange={(on) => (on ? enableSource(source.id) : disableSource(source.id))}
+          />
+        ))}
+      </ScrollView>
+      <Dialog
+        visible={removing}
+        onClose={() => setRemoving(false)}
+        title={`Uninstall ${extension.name}?`}
+        message="Manga from it stay in your library, but only downloaded chapters can be read until you install it again."
+        confirm={{
+          label: 'Uninstall',
+          kind: 'danger',
+          loading: uninstall.isPending,
+          onPress: () =>
+            uninstall.mutate(pkgName, {
+              onSuccess: () => {
+                disableAll(ids);
+                router.back();
+              },
+              onSettled: () => setRemoving(false),
+            }),
+        }}
       />
     </View>
   );
 }
 
-// ─── ExtensionDetailsScreen ──────────────────────────────────────────────────
-
-export default function ExtensionDetailsScreen() {
-  const [imageError, setImageError] = useState(false);
-  const { pkgName, iconUrl } = useLocalSearchParams<{ pkgName: string; iconUrl?: string }>();
-  const router = useRouter();
-
-  const { data: extensions = [] } = useInstalledExtensions();
-  const uninstallMutation = useUninstallExtension();
-
-  const enabledSourceIds = useSourceStore((s) => s.enabledSourceIds);
-  const { enableSource, disableSource, enableAll, disableAll } = useSourceStore();
-
-  const extension = extensions.find((e) => e.pkgName === pkgName);
-
-  if (!extension) {
-    return (
-      <>
-        <Stack.Screen options={{ title: 'Extension' }} />
-        <View style={styles.center}>
-          <Text style={styles.emptyText}>Extension not found</Text>
-        </View>
-      </>
-    );
-  }
-
-  const sourceIds = extension.sources.map((s) => s.id);
-  const enabledCount = sourceIds.filter((id) => enabledSourceIds.includes(id)).length;
-  const allEnabled = enabledCount === extension.sources.length;
-  const noneEnabled = enabledCount === 0;
-
-  function handleUninstall() {
-    Alert.alert(
-      'Uninstall Extension',
-      `Remove "${extension!.name}"?\n\nAll sources from this extension will be disabled.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Uninstall',
-          style: 'destructive',
-          onPress: async () => {
-            disableAll(sourceIds);
-            await uninstallMutation.mutateAsync(pkgName);
-            router.back();
-          },
-        },
-      ],
-    );
-  }
-
-  return (
-    <>
-      <Stack.Screen options={{ title: extension.name }} />
-      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-        {/* ── Header ──────────────────────────────────────────────── */}
-        <View style={styles.header}>
-          {iconUrl && !imageError ? (
-            <Image
-              source={{ uri: iconUrl }}
-              style={styles.headerIcon}
-              contentFit="contain"
-              onError={() => setImageError(true)}
-            />
-          ) : (
-            <View style={styles.headerIcon}>
-              <Text style={styles.headerIconText}>
-                {extension.name.charAt(0).toUpperCase()}
-              </Text>
-            </View>
-          )}
-          <View style={styles.headerInfo}>
-            <Text style={styles.headerName} numberOfLines={1}>{extension.name}</Text>
-            <Text style={styles.headerMeta}>
-              v{extension.versionName} • {extension.lang.toUpperCase()} • {enabledCount}/{extension.sources.length} sources enabled
-            </Text>
-          </View>
-        </View>
-
-        {/* ── Bulk actions ────────────────────────────────────────── */}
-        <View style={styles.bulkRow}>
-          <TouchableOpacity
-            style={[styles.bulkBtn, allEnabled && styles.bulkBtnDisabled]}
-            onPress={() => enableAll(sourceIds)}
-            disabled={allEnabled}
-            activeOpacity={0.7}
-          >
-            <Text style={[styles.bulkBtnText, allEnabled && styles.bulkBtnTextDisabled]}>
-              Enable All
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.bulkBtn, noneEnabled && styles.bulkBtnDisabled]}
-            onPress={() => disableAll(sourceIds)}
-            disabled={noneEnabled}
-            activeOpacity={0.7}
-          >
-            <Text style={[styles.bulkBtnText, noneEnabled && styles.bulkBtnTextDisabled]}>
-              Disable All
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* ── Source list ─────────────────────────────────────────── */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>SOURCES</Text>
-          <View style={styles.card}>
-            {extension.sources.map((source, i) => (
-              <View key={source.id}>
-                {i > 0 && <View style={styles.separator} />}
-                <SourceRow
-                  source={source}
-                  enabled={enabledSourceIds.includes(source.id)}
-                  onToggle={(val) =>
-                    val ? enableSource(source.id) : disableSource(source.id)
-                  }
-                />
-              </View>
-            ))}
-          </View>
-        </View>
-
-        {/* ── Uninstall ───────────────────────────────────────────── */}
-        <TouchableOpacity
-          style={styles.uninstallBtn}
-          onPress={handleUninstall}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.uninstallText}>Uninstall Extension</Text>
-        </TouchableOpacity>
-      </ScrollView>
-    </>
-  );
-}
-
-// ─── Styles ────────────────────────────────────────────────────────────────────
-
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background.DEFAULT,
-  },
-  content: {
-    padding: spacing[4],
-    paddingBottom: spacing[10],
-  },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.background.DEFAULT,
-  },
-  emptyText: {
-    fontSize: typography.sizes.base,
-    color: colors.text.muted,
-  },
-
-  // Header
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[3],
-    marginBottom: spacing[4],
-  },
-  headerIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.xl,
-    backgroundColor: colors.accent.muted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerIconText: {
-    fontSize: typography.sizes['2xl'],
-    fontFamily: fontFamily.bold,
-    color: colors.accent.DEFAULT,
-  },
-  headerInfo: {
-    flex: 1,
-    gap: 4,
-  },
-  headerName: {
-    fontSize: typography.sizes.xl,
-    fontFamily: fontFamily.bold,
-    color: colors.text.primary,
-  },
-  headerMeta: {
-    fontSize: typography.sizes.sm,
-    color: colors.text.secondary,
-  },
-
-  // Bulk actions
-  bulkRow: {
-    flexDirection: 'row',
-    gap: spacing[3],
-    marginBottom: spacing[5],
-  },
-  bulkBtn: {
-    flex: 1,
-    paddingVertical: spacing[2],
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.accent.DEFAULT,
-    alignItems: 'center',
-  },
-  bulkBtnDisabled: {
-    borderColor: colors.border.DEFAULT,
-  },
-  bulkBtnText: {
-    fontSize: typography.sizes.sm,
-    fontFamily: fontFamily.medium,
-    color: colors.accent.DEFAULT,
-  },
-  bulkBtnTextDisabled: {
-    color: colors.text.muted,
-  },
-
-  // Section
-  section: {
-    gap: spacing[2],
-    marginBottom: spacing[6],
-  },
-  sectionTitle: {
-    ...typeScale.label,
-    color: colors.text.muted,
-    textTransform: 'uppercase',
-  },
-  card: {
-    backgroundColor: colors.background.card,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.border.subtle,
-    overflow: 'hidden',
-  },
-
-  // Source row
-  sourceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing[4],
-    paddingVertical: spacing[3],
-    gap: spacing[3],
-  },
-  sourceInfo: {
-    flex: 1,
-    gap: 2,
-  },
-  sourceNameLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[2],
-  },
-  sourceName: {
-    fontSize: typography.sizes.base,
-    fontFamily: fontFamily.medium,
-    color: colors.text.primary,
-    flexShrink: 1,
-  },
-  sourceMeta: {
-    fontSize: typography.sizes.sm,
-    color: colors.text.muted,
-  },
-  nsfwBadge: {
-    backgroundColor: colors.status.error,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: radius.sm,
-  },
-  nsfwText: {
-    fontSize: typography.sizes.xs,
-    fontFamily: fontFamily.bold,
-    color: '#fff',
-  },
-  separator: {
-    height: 1,
-    backgroundColor: colors.border.subtle,
-    marginLeft: spacing[4],
-  },
-
-  // Uninstall
-  uninstallBtn: {
-    paddingVertical: spacing[3],
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.status.error,
-    alignItems: 'center',
-  },
-  uninstallText: {
-    fontSize: typography.sizes.base,
-    fontFamily: fontFamily.medium,
-    color: colors.status.error,
-  },
+  screen: { flex: 1, backgroundColor: color.ink },
+  intro: { flexDirection: 'row', alignItems: 'center', gap: space.lg, padding: space.lg },
+  names: { flex: 1, gap: space.xs },
+  listHeader: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingRight: space.xs },
 });

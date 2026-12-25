@@ -1,30 +1,18 @@
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { colors } from '@theme/colors';
-import { typography, fontFamily } from '@theme/typography';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { color, space } from '@theme';
+import { Text } from '@ui';
 
-interface PageLoadingIndicatorProps {
-  pageNumber: number;
-}
-
-export function PageLoadingIndicator({ pageNumber }: PageLoadingIndicatorProps) {
+export function PageLoadingIndicator({ pageNumber }: { pageNumber: number }) {
   return (
     <View style={styles.container}>
-      <ActivityIndicator size="large" color={colors.accent.DEFAULT} />
-      <Text style={styles.text}>Page {pageNumber}</Text>
+      <ActivityIndicator size="large" color={color.paper} />
+      <Text variant="numeral" tone="faint" accessibilityLabel={`Loading page ${pageNumber}`}>
+        {pageNumber}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-  },
-  text: {
-    fontSize: typography.sizes.sm,
-    fontFamily: fontFamily.regular,
-    color: colors.text.muted,
-  },
+  container: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.md, backgroundColor: color.ink },
 });

@@ -1,310 +1,87 @@
-import { useCallback, useMemo } from 'react';
-import {
-  Alert,
-  Image,
-  SectionList,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Clock, Trash } from 'phosphor-react-native';
-import PageHeader from '@components/PageHeader';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '@theme/colors';
-import { typography, fontFamily } from '@theme/typography';
-import { radius, spacing } from '@theme/spacing';
-import { typeScale } from '@theme/typeScale';
-import {
-  useReadingHistory,
-  useDeleteHistoryEntry,
-  useClearAllHistory,
-} from '@queries/history';
+import { ClockCounterClockwise, Trash, X } from 'phosphor-react-native';
+import { color } from '@theme';
+import { Cover, Dialog, EmptyState, IconButton, ListRow, RowsSkeleton, TabHeader } from '@ui';
+import { DayList } from '@components/DayList';
+import { useRefreshOnFocus } from '@hooks/useRefreshOnFocus';
+import { useClearAllHistory, useDeleteHistoryEntry, useReadingHistory } from '@queries/history';
 import type { HistoryEntry } from '@db/queries/reader';
-
-// ─── Date helpers ────────────────────────────────────────────────────────────
-
-function startOfDay(ts: number): number {
-  const d = new Date(ts * 1000);
-  d.setHours(0, 0, 0, 0);
-  return Math.floor(d.getTime() / 1000);
-}
-
-function formatDateLabel(dayTs: number): string {
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() / 1000;
-  const diff = today - dayTs;
-
-  if (diff === 0) return 'Today';
-  if (diff === 86400) return 'Yesterday';
-  if (diff < 604800) {
-    return new Date(dayTs * 1000).toLocaleDateString(undefined, { weekday: 'long' });
-  }
-  return new Date(dayTs * 1000).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: now.getFullYear() !== new Date(dayTs * 1000).getFullYear() ? 'numeric' : undefined,
-  });
-}
-
-function formatTime(ts: number): string {
-  return new Date(ts * 1000).toLocaleTimeString(undefined, {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
-function formatChapter(entry: HistoryEntry): string {
-  if (entry.chapterNumber != null) {
-    const n = entry.chapterNumber % 1 === 0
-      ? entry.chapterNumber.toFixed(0)
-      : String(entry.chapterNumber);
-    return `Ch. ${n}`;
-  }
-  return entry.chapterName;
-}
-
-// ─── HistoryRow ──────────────────────────────────────────────────────────────
-
-function HistoryRow({
-  entry,
-  onPress,
-  onDelete,
-}: {
-  entry: HistoryEntry;
-  onPress: () => void;
-  onDelete: () => void;
-}) {
-  return (
-    <TouchableOpacity style={styles.row} onPress={onPress} activeOpacity={0.7}>
-      {entry.thumbnailUrl ? (
-        <Image
-          source={{ uri: entry.thumbnailUrl }}
-          style={styles.thumbnail}
-          resizeMode="cover"
-        />
-      ) : (
-        <View style={[styles.thumbnail, styles.thumbnailPlaceholder]}>
-          <Text style={styles.placeholderLetter}>
-            {entry.mangaTitle.charAt(0).toUpperCase()}
-          </Text>
-        </View>
-      )}
-
-      <View style={styles.rowInfo}>
-        <Text style={styles.mangaTitle} numberOfLines={1}>{entry.mangaTitle}</Text>
-        <Text style={styles.chapterLabel} numberOfLines={1}>
-          {formatChapter(entry)} · {formatTime(entry.readAt)}
-        </Text>
-      </View>
-
-      <TouchableOpacity style={styles.deleteBtn} onPress={onDelete} hitSlop={8}>
-        <Trash size={16} color={colors.text.muted} />
-      </TouchableOpacity>
-    </TouchableOpacity>
-  );
-}
-
-// ─── HistoryScreen ───────────────────────────────────────────────────────────
-
-type Section = { title: string; data: HistoryEntry[] };
+import { shortChapter } from '@utils/chapterTitle';
+import { formatTime } from '@utils/format';
 
 export default function HistoryScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const { data: historyData } = useReadingHistory();
-  const deleteMutation = useDeleteHistoryEntry();
-  const clearMutation = useClearAllHistory();
+  const { data: entries, refetch } = useReadingHistory();
+  const remove = useDeleteHistoryEntry();
+  const clear = useClearAllHistory();
+  const [clearing, setClearing] = useState(false);
+  useRefreshOnFocus(refetch);
 
-  const sections = useMemo<Section[]>(() => {
-    if (!historyData || historyData.length === 0) return [];
-    const groups: Record<number, HistoryEntry[]> = {};
-    const order: number[] = [];
-    for (const entry of historyData) {
-      const day = startOfDay(entry.readAt);
-      if (!groups[day]) {
-        groups[day] = [];
-        order.push(day);
+  const renderEntry = (entry: HistoryEntry) => (
+    <ListRow
+      leading={<Cover uri={entry.thumbnailUrl} title={entry.mangaTitle} width={46} />}
+      title={entry.mangaTitle}
+      subtitle={`${shortChapter(entry.chapterName, entry.chapterNumber)} · ${formatTime(entry.readAt)}`}
+      trailing={
+        <IconButton
+          icon={X}
+          label={`Remove ${entry.mangaTitle} from history`}
+          tint={color.faint}
+          onPress={() => remove.mutate(entry.historyId)}
+        />
       }
-      groups[day].push(entry);
-    }
-    return order.map((day) => ({
-      title: formatDateLabel(day),
-      data: groups[day],
-    }));
-  }, [historyData]);
-
-  const handlePress = useCallback(
-    (entry: HistoryEntry) => {
-      router.push({
-        pathname: '/manga/[mangaId]/reader/[chapterId]',
-        params: { mangaId: entry.mangaId, chapterId: entry.chapterId },
-      });
-    },
-    [router],
+      onPress={() =>
+        router.push({
+          pathname: '/manga/[mangaId]/reader/[chapterId]',
+          params: { mangaId: entry.mangaId, chapterId: entry.chapterId },
+        })
+      }
+      style={styles.row}
+    />
   );
-
-  const handleDelete = useCallback(
-    (entry: HistoryEntry) => {
-      deleteMutation.mutate(entry.historyId);
-    },
-    [deleteMutation],
-  );
-
-  const handleClearAll = useCallback(() => {
-    Alert.alert(
-      'Clear History',
-      'Remove all reading history? This cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Clear',
-          style: 'destructive',
-          onPress: () => clearMutation.mutate(),
-        },
-      ],
-    );
-  }, [clearMutation]);
-
-  const renderItem = useCallback(
-    ({ item }: { item: HistoryEntry }) => (
-      <HistoryRow
-        entry={item}
-        onPress={() => handlePress(item)}
-        onDelete={() => handleDelete(item)}
-      />
-    ),
-    [handlePress, handleDelete],
-  );
-
-  const renderSectionHeader = useCallback(
-    ({ section }: { section: Section }) => (
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>{section.title}</Text>
-      </View>
-    ),
-    [],
-  );
-
-  const hasHistory = sections.length > 0;
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <PageHeader
-        title="History"
-        right={
-          hasHistory ? (
-            <TouchableOpacity onPress={handleClearAll} hitSlop={8}>
-              <Trash size={20} color={colors.text.muted} />
-            </TouchableOpacity>
-          ) : undefined
-        }
-      />
-
-      {hasHistory ? (
-        <SectionList
-          sections={sections}
-          keyExtractor={(item) => String(item.historyId)}
-          renderItem={renderItem}
-          renderSectionHeader={renderSectionHeader}
-          contentContainerStyle={{ paddingBottom: insets.bottom + 128 }}
-          stickySectionHeadersEnabled={false}
+    <View style={styles.screen}>
+      <TabHeader title="History">
+        {!!entries?.length && <IconButton icon={Trash} label="Clear history" onPress={() => setClearing(true)} />}
+      </TabHeader>
+      {entries ? (
+        <DayList
+          entries={entries}
+          at={(entry) => entry.readAt}
+          keyOf={(entry) => entry.historyId}
+          renderEntry={renderEntry}
+          empty={
+            <EmptyState
+              icon={ClockCounterClockwise}
+              title="No history yet"
+              message="The chapters you read appear here, so you can find your way back."
+              action={{ label: 'Go to library', onPress: () => router.navigate('/library') }}
+            />
+          }
         />
       ) : (
-        <View style={styles.empty}>
-          <Clock size={64} color={colors.text.muted} />
-          <Text style={styles.emptyTitle}>No reading history</Text>
-          <Text style={styles.emptySubtitle}>
-            Chapters you've read will appear here
-          </Text>
-        </View>
+        <RowsSkeleton />
       )}
+      <Dialog
+        visible={clearing}
+        onClose={() => setClearing(false)}
+        title="Clear history?"
+        message="The list of what you read is deleted. Your library and reading progress are kept."
+        confirm={{
+          label: 'Clear',
+          kind: 'danger',
+          loading: clear.isPending,
+          onPress: () => clear.mutate(undefined, { onSettled: () => setClearing(false) }),
+        }}
+      />
     </View>
   );
 }
 
-// ─── Styles ──────────────────────────────────────────────────────────────────
-
-const THUMB_SIZE = 48;
-
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background.DEFAULT,
-  },
-  // Section headers
-  sectionHeader: {
-    paddingHorizontal: spacing[4],
-    paddingTop: spacing[4],
-    paddingBottom: spacing[1.5],
-    backgroundColor: colors.background.DEFAULT,
-  },
-  sectionTitle: {
-    ...typeScale.label,
-    color: colors.text.muted,
-    textTransform: 'uppercase',
-  },
-
-  // Row
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing[4],
-    paddingVertical: spacing[2.5],
-    gap: spacing[3],
-  },
-  thumbnail: {
-    width: THUMB_SIZE,
-    height: THUMB_SIZE * 1.45,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surface.DEFAULT,
-  },
-  thumbnailPlaceholder: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.background.elevated,
-  },
-  placeholderLetter: {
-    fontSize: typography.sizes.lg,
-    fontFamily: fontFamily.bold,
-    color: colors.text.muted,
-  },
-  rowInfo: {
-    flex: 1,
-    gap: spacing[0.5],
-  },
-  mangaTitle: {
-    fontSize: typography.sizes.base,
-    fontFamily: fontFamily.medium,
-    color: colors.text.primary,
-  },
-  chapterLabel: {
-    fontSize: typography.sizes.sm,
-    fontFamily: fontFamily.regular,
-    color: colors.text.secondary,
-  },
-  deleteBtn: {
-    padding: spacing[2],
-  },
-
-  // Empty
-  empty: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing[3],
-  },
-  emptyTitle: {
-    ...typeScale.h2,
-    color: colors.text.secondary,
-    textAlign: 'center',
-    marginTop: 8,
-  },
-  emptySubtitle: {
-    fontSize: typography.sizes.sm,
-    fontFamily: fontFamily.regular,
-    color: colors.text.muted,
-    textAlign: 'center',
-  },
+  screen: { flex: 1, backgroundColor: color.ink },
+  row: { paddingRight: 4 },
 });

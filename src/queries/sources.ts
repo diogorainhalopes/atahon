@@ -30,7 +30,7 @@ export function usePopularManga(sourceId: string) {
   });
 }
 
-export function useLatestUpdates(sourceId: string) {
+export function useLatestUpdates(sourceId: string, enabled = true) {
   return useInfiniteQuery<MangasPage>({
     queryKey: sourceKeys.latest(sourceId),
     queryFn: ({ pageParam }) =>
@@ -38,6 +38,7 @@ export function useLatestUpdates(sourceId: string) {
     initialPageParam: 1,
     getNextPageParam: (lastPage, allPages) =>
       lastPage.hasNextPage ? allPages.length + 1 : undefined,
+    enabled,
     staleTime: 5 * 60_000,
   });
 }

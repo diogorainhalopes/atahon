@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import ExtensionBridge from 'extension-bridge';
 import {
+  getContinueReading,
   getMangaById,
   getKnownManga,
   getChaptersForManga,
@@ -86,6 +87,14 @@ export function useLibraryChapterCounts(mangaIds: number[]) {
     queryKey: mangaKeys.chapterCounts(),
     queryFn: () => getLibraryChapterCounts(mangaIds),
     enabled: mangaIds.length > 0,
+    staleTime: 0,
+  });
+}
+
+export function useContinueReading() {
+  return useQuery({
+    queryKey: [...mangaKeys.library(), 'continue'],
+    queryFn: getContinueReading,
     staleTime: 0,
   });
 }

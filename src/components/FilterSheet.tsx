@@ -1,588 +1,205 @@
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { Square, CheckSquare, XSquare, ArrowUp, ArrowDown } from 'phosphor-react-native';
-import { colors } from '@theme/colors';
-import { typography, fontFamily } from '@theme/typography';
-import { radius, spacing } from '@theme/spacing';
+import { StyleSheet, View } from 'react-native';
+import { ArrowDown, ArrowUp, CaretDown, CaretUp, CheckSquare, MinusSquare, Square } from 'phosphor-react-native';
+import { color, space } from '@theme';
+import { Button, ListRow, RowsSkeleton, Sheet, Text, TextField } from '@ui';
 import type { Filter } from '@/types/extensions';
 
-interface FilterSheetProps {
-  visible: boolean;
-  onClose: () => void;
-  filters: Filter[];
-  isLoading?: boolean;
-  onApply: (filters: Filter[]) => void;
-}
+type SortState = { index: number; ascending: boolean };
 
-// Deep-clone filters to avoid mutating originals
-function cloneFilters(filters: Filter[]): Filter[] {
-  return filters.map((f) => {
-    if (f.type === 'group' && Array.isArray(f.state)) {
-      return { ...f, state: (f.state as Filter[]).map((c) => ({ ...c })) };
-    }
-    return { ...f };
-  });
-}
+const valuesOf = (filter: Filter) => (filter as Filter & { values?: string[] }).values ?? [];
 
-// ─── Individual filter renderers ─────────────────────────────────────────────
-
-function HeaderFilter({ filter }: { filter: Filter }) {
-  return (
-    <View style={styles.sectionHeader}>
-      <Text style={styles.sectionHeaderText}>{filter.name}</Text>
-    </View>
-  );
-}
-
-function SeparatorFilter() {
-  return <View style={styles.separator} />;
-}
-
-function TextFilter({
-  filter,
-  onChange,
-}: {
-  filter: Filter;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <View style={styles.filterRow}>
-      <Text style={styles.filterLabel}>{filter.name}</Text>
-      <TextInput
-        style={styles.textInput}
-        value={typeof filter.state === 'string' ? filter.state : ''}
-        onChangeText={onChange}
-        placeholder={filter.name}
-        placeholderTextColor={colors.text.muted}
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
-    </View>
-  );
-}
-
-function CheckBoxFilter({
-  filter,
-  onChange,
-}: {
-  filter: Filter;
-  onChange: (value: boolean) => void;
-}) {
-  const checked = !!filter.state;
-  return (
-    <TouchableOpacity
-      style={styles.filterRow}
-      onPress={() => onChange(!checked)}
-      activeOpacity={0.7}
-    >
-      <Text style={styles.filterLabel}>{filter.name}</Text>
-      {checked ? (
-        <CheckSquare size={20} color={colors.accent.DEFAULT} />
-      ) : (
-        <Square size={20} color={colors.text.muted} />
-      )}
-    </TouchableOpacity>
-  );
-}
-
-function TriStateFilter({
-  filter,
-  onChange,
-}: {
-  filter: Filter;
-  onChange: (value: number) => void;
-}) {
-  const state = typeof filter.state === 'number' ? filter.state : 0;
-  // 0 = ignore, 1 = include, 2 = exclude
-  function cycle() {
-    onChange((state + 1) % 3);
-  }
-  return (
-    <TouchableOpacity style={styles.filterRow} onPress={cycle} activeOpacity={0.7}>
-      <Text style={styles.filterLabel}>{filter.name}</Text>
-      {state === 0 && <Square size={20} color={colors.text.muted} />}
-      {state === 1 && <CheckSquare size={20} color={colors.accent.DEFAULT} />}
-      {state === 2 && <XSquare size={20} color={colors.status.error} />}
-    </TouchableOpacity>
-  );
-}
-
-interface SelectFilterData extends Filter {
-  values?: string[];
-}
-
-function SelectFilter({
-  filter,
-  onChange,
-}: {
-  filter: Filter;
-  onChange: (value: number) => void;
-}) {
-  const filterData = filter as SelectFilterData;
-  const values = Array.isArray(filterData.values) ? filterData.values : [];
-  const selectedIndex = typeof filter.state === 'number' ? filter.state : 0;
+function OptionsFilter({ filter, onChange }: { filter: Filter; onChange: (state: number) => void }) {
   const [open, setOpen] = useState(false);
-
+  const values = valuesOf(filter);
+  const chosen = typeof filter.state === 'number' ? filter.state : 0;
+  const Caret = open ? CaretUp : CaretDown;
   return (
-    <View style={styles.selectContainer}>
-      <View style={styles.filterRow}>
-        <Text style={styles.filterLabel}>{filter.name}</Text>
-        <TouchableOpacity
-          style={styles.selectButton}
-          onPress={() => setOpen((v) => !v)}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.selectButtonText} numberOfLines={1}>
-            {values[selectedIndex] ?? '—'}
-          </Text>
-        </TouchableOpacity>
-      </View>
-      {open && (
-        <View style={styles.selectOptions}>
-          {values.map((v, i) => (
-            <TouchableOpacity
-              key={i}
-              style={[styles.selectOption, i === selectedIndex && styles.selectOptionActive]}
-              onPress={() => {
-                onChange(i);
-                setOpen(false);
-              }}
-              activeOpacity={0.7}
-            >
-              <Text
-                style={[
-                  styles.selectOptionText,
-                  i === selectedIndex && styles.selectOptionTextActive,
-                ]}
-              >
-                {v}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      )}
+    <View>
+      <ListRow
+        title={filter.name}
+        subtitle={values[chosen]}
+        trailing={<Caret size={18} color={color.faint} />}
+        onPress={() => setOpen(!open)}
+        style={styles.row}
+      />
+      {open &&
+        values.map((value, i) => (
+          <ListRow
+            key={i}
+            title={value}
+            dimmed={i !== chosen}
+            selected={i === chosen}
+            onPress={() => {
+              onChange(i);
+              setOpen(false);
+            }}
+            style={styles.option}
+          />
+        ))}
     </View>
   );
 }
 
-interface SortFilterData extends Filter {
-  values?: string[];
-}
-
-function SortFilter({
-  filter,
-  onChange,
-}: {
-  filter: Filter;
-  onChange: (value: { index: number; ascending: boolean } | null) => void;
-}) {
-  const filterData = filter as SortFilterData;
-  const values = Array.isArray(filterData.values) ? filterData.values : [];
-  const state =
-    filter.state && typeof filter.state === 'object' && 'index' in (filter.state as object)
-      ? (filter.state as { index: number; ascending: boolean })
-      : null;
-
-  function handlePress(i: number) {
-    if (state?.index === i) {
-      // Toggle direction
-      onChange({ index: i, ascending: !state.ascending });
-    } else {
-      onChange({ index: i, ascending: true });
-    }
-  }
-
+function SortFilter({ filter, onChange }: { filter: Filter; onChange: (state: SortState) => void }) {
+  const state = (filter.state ?? null) as SortState | null;
   return (
-    <View style={styles.sortContainer}>
-      <Text style={styles.sectionHeaderText}>{filter.name}</Text>
-      {values.map((v, i) => {
-        const isActive = state?.index === i;
+    <View>
+      <GroupTitle name={filter.name} />
+      {valuesOf(filter).map((value, i) => {
+        const active = state?.index === i;
+        const Arrow = state?.ascending ? ArrowUp : ArrowDown;
         return (
-          <TouchableOpacity
+          <ListRow
             key={i}
-            style={[styles.filterRow, isActive && styles.filterRowActive]}
-            onPress={() => handlePress(i)}
-            activeOpacity={0.7}
-          >
-            <Text style={[styles.filterLabel, isActive && styles.filterLabelActive]}>{v}</Text>
-            {isActive ? (
-              state?.ascending ? (
-                <ArrowUp size={18} color={colors.accent.DEFAULT} />
-              ) : (
-                <ArrowDown size={18} color={colors.accent.DEFAULT} />
-              )
-            ) : null}
-          </TouchableOpacity>
+            title={value}
+            dimmed={!active}
+            selected={active}
+            trailing={active && <Arrow size={20} color={color.accent} />}
+            accessibilityLabel={active ? `${value}, ${state.ascending ? 'ascending' : 'descending'}` : value}
+            onPress={() => onChange({ index: i, ascending: active ? !state.ascending : true })}
+            style={styles.row}
+          />
         );
       })}
     </View>
   );
 }
 
-function GroupFilter({
-  filter,
-  onChange,
-}: {
-  filter: Filter;
-  onChange: (value: Filter[]) => void;
-}) {
-  const children: Filter[] = Array.isArray(filter.state) ? (filter.state as Filter[]) : [];
-
-  function handleChildChange(index: number, newState: unknown) {
-    const updated = children.map((c, i) => (i === index ? { ...c, state: newState } : c));
-    onChange(updated);
-  }
-
+function GroupTitle({ name }: { name: string }) {
   return (
-    <View style={styles.groupContainer}>
-      <Text style={styles.sectionHeaderText}>{filter.name}</Text>
-      {children.map((child, i) => (
-        <View key={i} style={styles.groupChild}>
-          {child.type === 'checkbox' && (
-            <CheckBoxFilter
-              filter={child}
-              onChange={(v) => handleChildChange(i, v)}
-            />
-          )}
-          {child.type === 'tristate' && (
-            <TriStateFilter
-              filter={child}
-              onChange={(v) => handleChildChange(i, v)}
-            />
-          )}
-          {child.type === 'text' && (
-            <TextFilter
-              filter={child}
-              onChange={(v) => handleChildChange(i, v)}
-            />
-          )}
-          {child.type !== 'checkbox' && child.type !== 'tristate' && child.type !== 'text' && (
-            <Text style={styles.filterLabel}>{child.name}</Text>
-          )}
-        </View>
-      ))}
-    </View>
+    <Text variant="heading" accessibilityRole="header" style={styles.title}>
+      {name}
+    </Text>
   );
 }
 
-// ─── Main FilterSheet ─────────────────────────────────────────────────────────
+/** Off, include or exclude. A checkbox is the same without exclude. */
+const MARKS = [
+  { icon: Square, word: 'off' },
+  { icon: CheckSquare, word: 'include' },
+  { icon: MinusSquare, word: 'exclude' },
+];
 
-export default function FilterSheet({ visible, onClose, filters, isLoading, onApply }: FilterSheetProps) {
-  const [localFilters, setLocalFilters] = useState<Filter[]>(() => cloneFilters(filters));
-
-  // Sync whenever filters prop changes (covers the first-load case where the sheet
-  // opens before useSourceFilters has resolved and filters arrives as [])
-  useEffect(() => {
-    if (filters.length > 0) {
-      setLocalFilters(cloneFilters(filters));
+function FilterField({ filter, onChange }: { filter: Filter; onChange: (state: unknown) => void }) {
+  switch (filter.type) {
+    case 'header':
+      return (
+        <Text variant="caption" tone="muted" style={styles.note}>
+          {filter.name}
+        </Text>
+      );
+    case 'separator':
+      return <View style={styles.separator} />;
+    case 'text':
+      return (
+        <TextField
+          label={filter.name}
+          value={typeof filter.state === 'string' ? filter.state : ''}
+          onChangeText={onChange}
+          style={styles.field}
+        />
+      );
+    case 'checkbox':
+    case 'tristate': {
+      const isCheckbox = filter.type === 'checkbox';
+      const state = Number(filter.state ?? 0);
+      const mark = MARKS[state] ?? MARKS[0];
+      return (
+        <ListRow
+          title={filter.name}
+          trailing={<mark.icon size={24} color={state ? color.accent : color.faint} weight={state ? 'fill' : 'regular'} />}
+          accessibilityLabel={`${filter.name}, ${mark.word}`}
+          onPress={() => onChange(isCheckbox ? !filter.state : (state + 1) % MARKS.length)}
+          style={styles.row}
+        />
+      );
     }
-  }, [filters]);
-
-  function handleFilterChange(index: number, newState: unknown) {
-    setLocalFilters((prev) =>
-      prev.map((f, i) => (i === index ? { ...f, state: newState } : f)),
-    );
+    case 'select':
+      return <OptionsFilter filter={filter} onChange={onChange} />;
+    case 'sort':
+      return <SortFilter filter={filter} onChange={onChange} />;
+    case 'group': {
+      const children = Array.isArray(filter.state) ? (filter.state as Filter[]) : [];
+      return (
+        <View>
+          <GroupTitle name={filter.name} />
+          {children.map((child, i) => (
+            <FilterField
+              key={i}
+              filter={child}
+              onChange={(state) => onChange(children.map((c, j) => (i === j ? { ...c, state } : c)))}
+            />
+          ))}
+        </View>
+      );
+    }
+    default:
+      return null;
   }
-
-  function handleReset() {
-    setLocalFilters(cloneFilters(filters));
-    onApply(filters);
-  }
-
-  function handleApply() {
-    onApply(localFilters);
-    onClose();
-  }
-
-  return (
-    <>
-      {visible && <Pressable style={styles.backdropFixed} onPress={onClose} />}
-      <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-        <Pressable style={styles.sheetContainer} onPress={onClose}>
-          <Pressable style={styles.sheet} onPress={() => {}}>
-            <View style={styles.handle} />
-            <Text style={styles.sheetTitle}>Filters</Text>
-
-            {(isLoading || localFilters.length === 0) ? (
-              <View style={styles.loadingContainer}>
-                <ActivityIndicator size="small" color={colors.accent.DEFAULT} />
-                <Text style={styles.loadingText}>Loading filters…</Text>
-              </View>
-            ) : null}
-
-            <ScrollView showsVerticalScrollIndicator={false} style={styles.scrollView}>
-              {localFilters.map((filter, index) => {
-                switch (filter.type) {
-                  case 'header':
-                    return <HeaderFilter key={index} filter={filter} />;
-                  case 'separator':
-                    return <SeparatorFilter key={index} />;
-                  case 'text':
-                    return (
-                      <TextFilter
-                        key={index}
-                        filter={filter}
-                        onChange={(v) => handleFilterChange(index, v)}
-                      />
-                    );
-                  case 'checkbox':
-                    return (
-                      <CheckBoxFilter
-                        key={index}
-                        filter={filter}
-                        onChange={(v) => handleFilterChange(index, v)}
-                      />
-                    );
-                  case 'tristate':
-                    return (
-                      <TriStateFilter
-                        key={index}
-                        filter={filter}
-                        onChange={(v) => handleFilterChange(index, v)}
-                      />
-                    );
-                  case 'select':
-                    return (
-                      <SelectFilter
-                        key={index}
-                        filter={filter}
-                        onChange={(v) => handleFilterChange(index, v)}
-                      />
-                    );
-                  case 'group':
-                    return (
-                      <GroupFilter
-                        key={index}
-                        filter={filter}
-                        onChange={(v) => handleFilterChange(index, v)}
-                      />
-                    );
-                  case 'sort':
-                    return (
-                      <SortFilter
-                        key={index}
-                        filter={filter}
-                        onChange={(v) => handleFilterChange(index, v)}
-                      />
-                    );
-                  default:
-                    return null;
-                }
-              })}
-            </ScrollView>
-
-            <View style={styles.buttonRow}>
-              <TouchableOpacity style={styles.resetButton} onPress={handleReset} activeOpacity={0.7}>
-                <Text style={styles.resetButtonText}>Reset</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.applyButton} onPress={handleApply} activeOpacity={0.7}>
-                <Text style={styles.applyButtonText}>Apply</Text>
-              </TouchableOpacity>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
-    </>
-  );
 }
 
-// ─── Styles ───────────────────────────────────────────────────────────────────
+interface FilterSheetProps {
+  visible: boolean;
+  onClose: () => void;
+  /** What the source offers, in its default state. */
+  filters: Filter[];
+  /** What is on now, or empty. */
+  applied: Filter[];
+  isLoading?: boolean;
+  /** Called with an empty list when everything is back at its default. */
+  onApply: (filters: Filter[]) => void;
+}
+
+export default function FilterSheet({ visible, onClose, filters, applied, isLoading, onApply }: FilterSheetProps) {
+  const [draft, setDraft] = useState(filters);
+
+  useEffect(() => {
+    if (visible) setDraft(applied.length > 0 ? applied : filters);
+  }, [visible, filters, applied]);
+
+  const apply = () => {
+    onApply(JSON.stringify(draft) === JSON.stringify(filters) ? [] : draft);
+    onClose();
+  };
+
+  return (
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title="Filters"
+      footer={
+        <>
+          <Button label="Reset" kind="soft" onPress={() => setDraft(filters)} style={styles.wide} />
+          <Button label="Show results" onPress={apply} style={styles.wide} />
+        </>
+      }
+    >
+      {isLoading ? (
+        <RowsSkeleton rows={4} />
+      ) : filters.length === 0 ? (
+        <Text tone="muted" style={styles.note}>
+          This source has no filters.
+        </Text>
+      ) : (
+        draft.map((filter, i) => (
+          <FilterField
+            key={i}
+            filter={filter}
+            onChange={(state) => setDraft((before) => before.map((f, j) => (i === j ? { ...f, state } : f)))}
+          />
+        ))
+      )}
+    </Sheet>
+  );
+}
 
 const styles = StyleSheet.create({
-  backdropFixed: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    zIndex: 999,
-  },
-  sheetContainer: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  sheet: {
-    backgroundColor: colors.background.elevated,
-    borderTopLeftRadius: radius['2xl'],
-    borderTopRightRadius: radius['2xl'],
-    paddingHorizontal: spacing[5],
-    paddingBottom: spacing[8],
-    maxHeight: '80%',
-  },
-  handle: {
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.border.DEFAULT,
-    alignSelf: 'center',
-    marginTop: spacing[2],
-    marginBottom: spacing[4],
-  },
-  sheetTitle: {
-    fontSize: typography.sizes.h2,
-    fontFamily: fontFamily.semibold,
-    color: colors.text.primary,
-    letterSpacing: -0.2,
-    marginBottom: spacing[4],
-  },
-  scrollView: {
-    flexGrow: 0,
-  },
-  loadingContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing[3],
-    paddingVertical: spacing[8],
-  },
-  loadingText: {
-    fontSize: typography.sizes.sm,
-    fontFamily: fontFamily.regular,
-    color: colors.text.muted,
-  },
-  sectionHeader: {
-    paddingTop: spacing[3],
-    paddingBottom: spacing[2],
-  },
-  sectionHeaderText: {
-    fontSize: typography.sizes.sm,
-    fontFamily: fontFamily.semibold,
-    color: colors.text.muted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  separator: {
-    height: 1,
-    backgroundColor: colors.border.subtle,
-    marginVertical: spacing[2],
-  },
-  filterRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: spacing[3],
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.subtle,
-  },
-  filterRowActive: {
-    backgroundColor: colors.accent.muted,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing[2],
-    borderBottomWidth: 0,
-    marginBottom: 1,
-  },
-  filterLabel: {
-    flex: 1,
-    fontSize: typography.sizes.base,
-    fontFamily: fontFamily.regular,
-    color: colors.text.secondary,
-    paddingRight: spacing[2],
-  },
-  filterLabelActive: {
-    color: colors.accent.DEFAULT,
-    fontFamily: fontFamily.medium,
-  },
-  textInput: {
-    flex: 1,
-    fontSize: typography.sizes.base,
-    fontFamily: fontFamily.regular,
-    color: colors.text.primary,
-    paddingVertical: spacing[1],
-    paddingHorizontal: spacing[2],
-    backgroundColor: colors.surface.DEFAULT,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    textAlign: 'right',
-  },
-  selectContainer: {
-    marginBottom: spacing[1],
-  },
-  selectButton: {
-    maxWidth: 150,
-    paddingVertical: spacing[1],
-    paddingHorizontal: spacing[3],
-    backgroundColor: colors.surface.DEFAULT,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-  },
-  selectButtonText: {
-    fontSize: typography.sizes.sm,
-    fontFamily: fontFamily.regular,
-    color: colors.text.primary,
-    textAlign: 'right',
-  },
-  selectOptions: {
-    backgroundColor: colors.surface.elevated,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-    marginTop: spacing[1],
-    marginBottom: spacing[2],
-    overflow: 'hidden',
-  },
-  selectOption: {
-    paddingVertical: spacing[3],
-    paddingHorizontal: spacing[4],
-  },
-  selectOptionActive: {
-    backgroundColor: colors.accent.muted,
-  },
-  selectOptionText: {
-    fontSize: typography.sizes.base,
-    fontFamily: fontFamily.regular,
-    color: colors.text.secondary,
-  },
-  selectOptionTextActive: {
-    color: colors.accent.DEFAULT,
-    fontFamily: fontFamily.medium,
-  },
-  sortContainer: {
-    marginBottom: spacing[2],
-  },
-  groupContainer: {
-    marginBottom: spacing[2],
-  },
-  groupChild: {
-    paddingLeft: spacing[4],
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    gap: spacing[3],
-    marginTop: spacing[4],
-  },
-  resetButton: {
-    flex: 1,
-    paddingVertical: spacing[3],
-    borderRadius: radius.md,
-    backgroundColor: colors.surface.DEFAULT,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border.DEFAULT,
-  },
-  resetButtonText: {
-    fontSize: typography.sizes.base,
-    fontFamily: fontFamily.semibold,
-    color: colors.text.secondary,
-  },
-  applyButton: {
-    flex: 1,
-    paddingVertical: spacing[3],
-    borderRadius: radius.md,
-    backgroundColor: colors.accent.DEFAULT,
-    alignItems: 'center',
-  },
-  applyButtonText: {
-    fontSize: typography.sizes.base,
-    fontFamily: fontFamily.semibold,
-    color: '#fff',
-  },
+  row: { minHeight: 52, paddingHorizontal: space.xl },
+  option: { minHeight: 48, paddingLeft: space.xxl, paddingRight: space.xl },
+  title: { paddingHorizontal: space.xl, paddingTop: space.xl, paddingBottom: space.xs },
+  note: { paddingHorizontal: space.xl, paddingVertical: space.sm },
+  field: { marginHorizontal: space.xl, marginVertical: space.sm },
+  separator: { height: 1, marginVertical: space.md, backgroundColor: color.line },
+  wide: { flex: 1 },
 });

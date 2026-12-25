@@ -182,3 +182,58 @@ export async function upsertHistory(
     await db.insert(history).values({ chapterId, mangaId });
   }
 }
+
+// ─── Continue reading ────────────────────────────────────────────────────────
+
+export interface ContinueEntry {
+  mangaId: number;
+  mangaTitle: string;
+  thumbnailUrl: string | null;
+  chapterId: number;
+  chapterName: string;
+  chapterNumber: number | null;
+  /** Page to open, counted from 0. */
+  page: number;
+}
+
+/**
+ * The chapter to read next: the last one opened, or the one after it when it was finished.
+ * Manga with nothing left to read are passed over.
+ */
+export async function getContinueReading(): Promise<ContinueEntry | null> {
+  const recent = await db
+    .select({
+      mangaId: manga.id,
+      mangaTitle: manga.title,
+      thumbnailUrl: manga.thumbnailUrl,
+      chapterId: chapter.id,
+      chapterName: chapter.name,
+      chapterNumber: chapter.chapterNumber,
+      page: chapter.lastPageRead,
+      read: chapter.read,
+    })
+    .from(history)
+    .innerJoin(chapter, eq(history.chapterId, chapter.id))
+    .innerJoin(manga, eq(history.mangaId, manga.id))
+    .where(eq(manga.inLibrary, true))
+    .orderBy(desc(history.readAt), desc(history.id))
+    .limit(30);
+
+  const seen = new Set<number>();
+  for (const { read, ...entry } of recent) {
+    if (seen.has(entry.mangaId)) continue;
+    seen.add(entry.mangaId);
+    if (!read) return entry;
+    const { next } = await getAdjacentChapters(entry.mangaId, entry.chapterId);
+    if (next && !next.read) {
+      return {
+        ...entry,
+        chapterId: next.id,
+        chapterName: next.name,
+        chapterNumber: next.chapterNumber,
+        page: next.lastPageRead,
+      };
+    }
+  }
+  return null;
+}
