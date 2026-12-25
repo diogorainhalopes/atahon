@@ -221,7 +221,7 @@ Features include:
 Atahon loads Mihon/Tachiyomi extension APKs natively via a custom Kotlin bridge module at `modules/extension-bridge/`. Extensions are stored privately on-device as `$packageName.ext` files and loaded with a `ChildFirstPathClassLoader` that matches Mihon's exact implementation, ensuring full ecosystem compatibility.
 
 **Key Details:**
-- Extensions are Tachiyomi-compatible APKs (lib version 1.4–1.5 enforced)
+- Extensions are Tachiyomi-compatible APKs (library versions 1.4 to 1.6)
 - Signature verification is not implemented yet ([#37](https://github.com/diogorainhalopes/atahon/issues/37)); only add repositories you trust
 - Loaded with ClassLoader that prioritizes extension code, falls back to host app for tachiyomi.* packages
 - Files must be marked read-only before loading (Android 14+ requirement)

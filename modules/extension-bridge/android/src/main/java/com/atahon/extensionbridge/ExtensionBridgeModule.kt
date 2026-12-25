@@ -1,5 +1,6 @@
 package com.atahon.extensionbridge
 
+import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import okhttp3.OkHttpClient
@@ -64,36 +65,40 @@ class ExtensionBridgeModule : Module() {
                 val request = Request.Builder().url(apkUrl).build()
                 httpClient.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) throw Exception("Download failed: HTTP ${response.code}")
-                    val body = response.body ?: throw Exception("Empty response body for $apkUrl")
+                    val body = response.body
                     tmpFile.outputStream().use { out ->
                         body.byteStream().copyTo(out)
                         out.flush()
                     }
                 }
-                check(tmpFile.exists()) { "Temp file not created: ${tmpFile.absolutePath}" }
+                ExtensionLoader.requireSupportedLib(context, tmpFile)
 
-                // 2. Remove old .ext if present
-                if (extFile.exists()) extFile.delete()
-
-                // 3. Rename temp → final .ext (like Mihon's private extension format)
-                if (!tmpFile.renameTo(extFile)) {
-                    tmpFile.copyTo(extFile, overwrite = true)
-                    tmpFile.delete()
+                // 2. Swap it in. Android 14+ only loads read-only files.
+                val previous = extDir.resolve("$pkgName.bak")
+                if (extFile.exists()) extFile.renameTo(previous)
+                val ext = try {
+                    check(tmpFile.renameTo(extFile)) { "Could not save the extension." }
+                    extFile.setReadOnly()
+                    ExtensionLoader.loadFromFile(context, extFile).getOrThrow().also {
+                        if (it.sources.isEmpty()) throw it.failure ?: ExtensionException("This extension has no sources.")
+                    }
+                } catch (e: Throwable) {
+                    // 3. Keep the version that worked
+                    extFile.delete()
+                    if (previous.exists()) previous.renameTo(extFile)
+                    throw e
                 }
+                previous.delete()
 
-                // 4. Mark read-only — Android 14+ requires extension files to be read-only
-                extFile.setReadOnly()
-
-                // 5. Load and register
-                val ext = ExtensionLoader.loadFromFile(context, extFile).getOrThrow()
+                ExtensionRegistry.unregister(ext.pkgName)
                 ExtensionRegistry.register(ext)
                 Logger.i("ExtensionBridge", "Installed ${ext.name} (${ext.pkgName}) — ${ext.sources.size} source(s)")
 
                 extensionToMap(ext)
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 tmpFile.delete()
                 Logger.e("ExtensionBridge", "Failed to install $pkgName: ${e.message}", e)
-                throw e
+                throw readableError(e)
             }
         }
 
@@ -103,86 +108,12 @@ class ExtensionBridgeModule : Module() {
             Logger.i("ExtensionBridge", "Uninstalled $pkgName")
         }
 
-        // ── Source preference management ──────────────────────────────────────────
-        AsyncFunction("setSourcePreference") { sourceId: String, key: String, value: String ->
-            context.getSharedPreferences("source_$sourceId", android.content.Context.MODE_PRIVATE)
-                .edit().putString(key, value).apply()
-            Logger.i("ExtensionBridge", "setSourcePreference: source=$sourceId key=$key")
-        }
-
-        AsyncFunction("getSourcePreferenceDefinitions") { sourceId: String ->
-            val id = sourceId.toLong()
-            val source = ExtensionRegistry.getSource(id)
-                ?: throw Exception("Source $id not found")
-            val inst = source.instance
-            if (inst !is eu.kanade.tachiyomi.source.ConfigurableSource) {
-                return@AsyncFunction emptyList<Map<String, Any?>>()
-            }
-
-            val activity = appContext.currentActivity
-                ?: return@AsyncFunction emptyList<Map<String, Any?>>()
-            @Suppress("DEPRECATION")
-            val prefManagerClass = android.preference.PreferenceManager::class.java
-            val constructor = prefManagerClass.getDeclaredConstructor(
-                android.content.Context::class.java, Int::class.java
-            ).also { it.isAccessible = true }
-            @Suppress("DEPRECATION")
-            val prefManager = constructor.newInstance(activity, 0) as android.preference.PreferenceManager
-            @Suppress("DEPRECATION")
-            val screen = prefManager.createPreferenceScreen(activity)
-
-            try {
-                // Extensions expect android.preference.PreferenceScreen — find method by name
-                val setupMethod = inst.javaClass.methods.firstOrNull { m ->
-                    m.name == "setupPreferenceScreen" && m.parameterCount == 1
-                }
-                setupMethod?.invoke(inst, screen)
-            } catch (e: Exception) {
-                Logger.w("ExtensionBridge", "setupPreferenceScreen failed for $sourceId: ${e.message}")
-            }
-
-            val currentPrefs = context.getSharedPreferences(
-                "source_$sourceId", android.content.Context.MODE_PRIVATE
-            )
-
-            @Suppress("DEPRECATION")
-            fun collectPrefs(group: android.preference.PreferenceGroup): List<Map<String, Any?>> {
-                val defs = mutableListOf<Map<String, Any?>>()
-                for (i in 0 until group.preferenceCount) {
-                    val pref = group.getPreference(i)
-                    @Suppress("DEPRECATION")
-                    when {
-                        pref is android.preference.PreferenceGroup -> defs.addAll(collectPrefs(pref))
-                        pref.key != null -> defs.add(mapOf(
-                            "key"          to pref.key,
-                            "title"        to pref.title?.toString(),
-                            "summary"      to pref.summary?.toString(),
-                            "type"         to when (pref) {
-                                is android.preference.EditTextPreference  -> "edittext"
-                                is android.preference.CheckBoxPreference  -> "checkbox"
-                                is android.preference.ListPreference      -> "list"
-                                else -> "unknown"
-                            },
-                            "currentValue" to currentPrefs.getString(pref.key, null),
-                        ))
-                    }
-                }
-                return defs
-            }
-
-            @Suppress("DEPRECATION")
-            collectPrefs(screen)
-        }
-
         // ── Dispatch a method call to an extension source ────────────────────────
         // sourceId arrives as a String from JS (route params stringify numbers).
-        AsyncFunction("callSource") { sourceId: String, method: String, params: Map<String, Any?> ->
-            val id     = sourceId.toLong()
-            val source = ExtensionRegistry.getSource(id)
-                ?: throw Exception("Source $id not found in registry")
-            val result: String = SourceCaller.call(source, method, params)
-            Logger.d("ExtensionBridge", "callSource($method, src=$id) → ${result.length} chars")
-            result
+        AsyncFunction("callSource") Coroutine { sourceId: String, method: String, params: Map<String, Any?> ->
+            val source = ExtensionRegistry.getSource(sourceId.toLong())
+                ?: throw ExtensionException("The extension for this source is not installed.")
+            SourceCaller.call(context, source, method, params)
         }
 
         // ── Download foreground service ───────────────────────────────────────────

@@ -15,6 +15,9 @@ class UncaughtExceptionInterceptor : Interceptor {
             } else {
                 throw IOException(e)
             }
+        } catch (e: LinkageError) {
+            // Thrown on an OkHttp thread by an extension's interceptor, this would crash the app.
+            throw IOException(e)
         }
     }
 }

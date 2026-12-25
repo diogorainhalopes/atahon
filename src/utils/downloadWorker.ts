@@ -198,7 +198,13 @@ async function downloadChapter(item: ReturnType<typeof useDownloadStore.getState
 
           try {
             Logger.debug(MODULE, `Downloading page ${page.index}/${pages.length} to ${filename}`);
-            await ExtensionBridge.downloadPage(sourceId, imageUrl, filepath, quality, maxWidth);
+            await ExtensionBridge.downloadPage(
+              sourceId,
+              { index: page.index, url: page.url, imageUrl },
+              filepath,
+              quality,
+              maxWidth,
+            );
           } catch (e) {
             Logger.error(MODULE, `Failed to download page ${page.index}:`, e);
             throw e;

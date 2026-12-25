@@ -2,9 +2,14 @@ package com.atahon.extensionbridge
 
 import android.app.Application
 import android.content.Context
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import eu.kanade.tachiyomi.AppInfo
+import eu.kanade.tachiyomi.network.JavaScriptEngine
 import eu.kanade.tachiyomi.network.NetworkHelper
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.protobuf.ProtoBuf
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.addSingleton
 import java.io.File
@@ -16,6 +21,10 @@ object ExtensionLoader {
     // and satisfies Android 14+'s requirement that loaded files be read-only.
     private const val EXTENSIONS_DIR = "exts"
     private const val EXTENSION_EXT = "ext"
+
+    // Versions of keiyoushi/extensions-lib whose API is under eu.kanade.tachiyomi in this module.
+    private const val MIN_LIB = 1.4
+    private const val MAX_LIB = 1.6
 
     // --- Data classes ---
 
@@ -38,6 +47,8 @@ object ExtensionLoader {
         val isNsfw: Boolean,
         val sources: List<LoadedSource>,
         val classLoader: ClassLoader,
+        /** Why some or all of its sources are missing. */
+        val failure: Throwable? = null,
     )
 
     // --- Directory helpers ---
@@ -98,19 +109,7 @@ object ExtensionLoader {
     // --- Load a single extension from an .ext (or .apk) file ---
 
     fun loadFromFile(context: Context, extFile: File): Result<LoadedExtension> = runCatching {
-        require(extFile.exists()) { "Extension file not found: ${extFile.absolutePath}" }
-
-        val pm = context.packageManager
-        val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pm.getPackageArchiveInfo(
-                extFile.absolutePath,
-                PackageManager.PackageInfoFlags.of(PackageManager.GET_META_DATA.toLong()),
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            pm.getPackageArchiveInfo(extFile.absolutePath, PackageManager.GET_META_DATA)
-        } ?: error("getPackageArchiveInfo returned null for ${extFile.name}")
-
+        val pkgInfo = readPackage(context, extFile)
         val ai = pkgInfo.applicationInfo ?: error("Missing applicationInfo in ${extFile.name}")
 
         // Android 13+ doesn't populate sourceDir for archive info — fix it manually (same as Mihon's fixBasePaths)
@@ -118,6 +117,7 @@ object ExtensionLoader {
         if (ai.publicSourceDir == null) ai.publicSourceDir = extFile.absolutePath
 
         val meta = ai.metaData ?: error("No metadata in ${extFile.name}")
+        requireSupportedLib(pkgInfo)
 
         val extensionClass = meta.getString("tachiyomi.extension.class")
         val extensionFactory = meta.getString("tachiyomi.extension.factory")
@@ -125,9 +125,9 @@ object ExtensionLoader {
             "Missing tachiyomi.extension.class / .factory in ${extFile.name}"
         }
 
-        val lang    = meta.getString("tachiyomi.extension.lang") ?: "all"
-        val extName = meta.getString("tachiyomi.extension.name") ?: pkgInfo.packageName
-        val isNsfw  = meta.getInt("tachiyomi.extension.nsfw", 0) == 1
+        val extName = meta.getString("tachiyomix.name")
+            ?: context.packageManager.getApplicationLabel(ai).toString().substringAfter("Tachiyomi: ")
+        val isNsfw = meta.getInt("tachiyomix.contentWarning", meta.getInt("tachiyomi.extension.nsfw", 0)) > 0
 
         // PathClassLoader matching Mihon's exact signature: (dexPath, librarySearchPath=null, parent)
         val classLoader = ChildFirstPathClassLoader(
@@ -141,6 +141,7 @@ object ExtensionLoader {
         injectNetworkHelper(classLoader, context)
 
         val sources = mutableListOf<LoadedSource>()
+        var failure: Throwable? = null
         val classNames: String? = extensionFactory ?: extensionClass
 
         for (raw in (classNames ?: "").split(";")) {
@@ -155,6 +156,7 @@ object ExtensionLoader {
                 // (avoids Class.forName's native wrapper that strips the error message)
                 classLoader.loadClass(fullName)
             } catch (e: Throwable) {
+                failure = e
                 Logger.w("ExtensionLoader", "loadClass failed for $fullName: [${e.javaClass.simpleName}] ${e.message}")
                 e.cause?.let { Logger.w("ExtensionLoader", "  ↳ cause: [${it.javaClass.simpleName}] ${it.message}") }
                 // Print suppressed exceptions for extra context
@@ -173,10 +175,12 @@ object ExtensionLoader {
                 try {
                     clazz.getField("INSTANCE").apply { isAccessible = true }.get(null)!!
                 } catch (e2: Throwable) {
+                    failure = e2
                     Logger.w("ExtensionLoader", "No ctor and no INSTANCE for $fullName: ${e2.message}")
                     continue
                 }
             } catch (e: Throwable) {
+                failure = e
                 Logger.w("ExtensionLoader", "newInstance failed for $fullName: [${e.javaClass.simpleName}] ${e.message}")
                 e.cause?.let { Logger.w("ExtensionLoader", "  ↳ cause: [${it.javaClass.simpleName}] ${it.message}") }
                 continue
@@ -186,7 +190,13 @@ object ExtensionLoader {
             val createSources = clazz.methods.find { it.name == "createSources" }
             val created: List<Any?> = if (createSources != null) {
                 @Suppress("UNCHECKED_CAST")
-                createSources.invoke(instance) as? List<*> ?: emptyList<Any>()
+                try {
+                    createSources.invoke(instance) as? List<*> ?: emptyList<Any>()
+                } catch (e: Throwable) {
+                    failure = e
+                    Logger.w("ExtensionLoader", "createSources failed for $fullName", e)
+                    emptyList<Any>()
+                }
             } else {
                 listOf(instance)
             }
@@ -195,7 +205,8 @@ object ExtensionLoader {
                 if (src == null) continue
                 try {
                     sources.add(extractSource(src))
-                } catch (e: Exception) {
+                } catch (e: Throwable) {
+                    failure = e
                     Logger.w("ExtensionLoader", "extractSource failed for $fullName: ${e.message}")
                 }
             }
@@ -212,11 +223,46 @@ object ExtensionLoader {
                 pkgInfo.longVersionCode.toInt()
             else
                 @Suppress("DEPRECATION") pkgInfo.versionCode,
-            lang        = lang,
+            lang        = sources.map { it.lang }.distinct().singleOrNull() ?: "all",
             isNsfw      = isNsfw,
             sources     = sources,
             classLoader = classLoader,
+            failure     = failure,
         )
+    }
+
+    private fun readPackage(context: Context, extFile: File): PackageInfo {
+        require(extFile.exists()) { "Extension file not found: ${extFile.absolutePath}" }
+        val pm = context.packageManager
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getPackageArchiveInfo(
+                extFile.absolutePath,
+                PackageManager.PackageInfoFlags.of(PackageManager.GET_META_DATA.toLong()),
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageArchiveInfo(extFile.absolutePath, PackageManager.GET_META_DATA)
+        } ?: throw ExtensionException("The downloaded file is not a valid extension.")
+    }
+
+    /** Refuses an APK this app cannot run, before it replaces a working one. */
+    fun requireSupportedLib(context: Context, extFile: File) = requireSupportedLib(readPackage(context, extFile))
+
+    private fun requireSupportedLib(pkgInfo: PackageInfo) {
+        // 1.6 declares it; before that it is the first part of the version name, as in "1.4.52".
+        val declared = pkgInfo.applicationInfo?.metaData?.get("tachiyomix.extensionLib")?.toString()
+        val version = (declared ?: pkgInfo.versionName?.substringBeforeLast('.'))?.toDoubleOrNull()
+        if (version == null || version < MIN_LIB || version > MAX_LIB) {
+            throw ExtensionException(
+                if (version != null && version > MAX_LIB) {
+                    "This extension needs a newer version of Atahon. " +
+                        "It uses extension library $version, and this version supports up to $MAX_LIB."
+                } else {
+                    "This extension is too old. It uses extension library ${version ?: "unknown"}, " +
+                        "and Atahon supports $MIN_LIB to $MAX_LIB."
+                },
+            )
+        }
     }
 
     // --- Source extraction via reflection ---
@@ -297,9 +343,17 @@ object ExtensionLoader {
             val app = context.applicationContext as? Application
             if (app != null) Injekt.addSingleton(app)
             Injekt.addSingleton(NetworkHelper(context))
+            Injekt.addSingleton(JavaScriptEngine(context))
+            Injekt.addSingleton(Json { ignoreUnknownKeys = true; explicitNulls = false })
+            Injekt.addSingleton<ProtoBuf>(ProtoBuf)
+            context.packageManager.getPackageInfo(context.packageName, 0).let {
+                @Suppress("DEPRECATION")
+                AppInfo.code = it.versionCode
+                AppInfo.name = it.versionName ?: AppInfo.name
+            }
             networkHelperRegistered = true
             Logger.i("ExtensionLoader", "Injekt: registered NetworkHelper + Application")
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Logger.w("ExtensionLoader", "Injekt: failed to register NetworkHelper: ${e.message}")
         }
     }

@@ -8,6 +8,8 @@ import type {
   FilterList,
 } from '../../../src/types/extensions';
 
+import { bridgeErrorMessage } from '../../../src/utils/bridgeError';
+
 // The native Kotlin module — loaded from the Android classloader
 let NativeExtensionBridge: ExtensionBridgeNativeModule | null = null;
 
@@ -63,7 +65,11 @@ class ExtensionBridgeAPI {
   }
 
   async installExtension(apkUrl: string, pkgName: string): Promise<InstalledExtensionInfo> {
-    return this.native().installExtension(apkUrl, pkgName);
+    try {
+      return await this.native().installExtension(apkUrl, pkgName);
+    } catch (e) {
+      throw new Error(bridgeErrorMessage(e));
+    }
   }
 
   async uninstallExtension(pkgName: string): Promise<void> {
@@ -71,8 +77,11 @@ class ExtensionBridgeAPI {
   }
 
   private async call<T>(sourceId: string, method: string, params: Record<string, unknown> = {}): Promise<T> {
-    const json = await this.native().callSource(sourceId, method, params);
-    return JSON.parse(json) as T;
+    try {
+      return JSON.parse(await this.native().callSource(sourceId, method, params)) as T;
+    } catch (e) {
+      throw new Error(bridgeErrorMessage(e));
+    }
   }
 
   async getPopularManga(sourceId: string, page: number): Promise<MangasPage> {
@@ -93,9 +102,7 @@ class ExtensionBridgeAPI {
   }
 
   async getFilters(sourceId: string): Promise<FilterList> {
-    const json = await this.native().callSource(sourceId, 'getFilters', {});
-    const filters = JSON.parse(json);
-    return { filters };
+    return { filters: await this.call(sourceId, 'getFilters') };
   }
 
   async getMangaDetails(sourceId: string, mangaUrl: string): Promise<SManga> {
@@ -111,17 +118,43 @@ class ExtensionBridgeAPI {
   }
 
   async getImageUrl(sourceId: string, pageIndex: number, pageUrl: string): Promise<string> {
-    return this.call(sourceId, 'getImageUrl', { pageIndex, pageUrl });
+    const { imageUrl } = await this.call<{ imageUrl: string }>(sourceId, 'getImageUrl', { pageIndex, pageUrl });
+    return imageUrl;
+  }
+
+  /**
+   * Downloads a page the way its source wants and returns a local `file://` address.
+   * Pass `refresh` to skip a cached copy that failed to display.
+   */
+  async getPageImage(
+    sourceId: string,
+    page: { index: number; url?: string; imageUrl: string },
+    refresh = false,
+  ): Promise<string> {
+    const { uri } = await this.call<{ uri: string }>(sourceId, 'getPageImage', {
+      pageIndex: page.index,
+      pageUrl: page.url,
+      imageUrl: page.imageUrl,
+      refresh,
+    });
+    return uri;
   }
 
   async downloadPage(
     sourceId: string,
-    imageUrl: string,
+    page: { index: number; url?: string; imageUrl: string },
     destPath: string,
     quality?: number,
     maxWidth?: number,
   ): Promise<void> {
-    await this.call(sourceId, 'downloadPage', { imageUrl, destPath, quality, maxWidth });
+    await this.call(sourceId, 'downloadPage', {
+      pageIndex: page.index,
+      pageUrl: page.url,
+      imageUrl: page.imageUrl,
+      destPath,
+      quality,
+      maxWidth,
+    });
   }
 
   async startDownloadService(totalCount: number): Promise<void> {
