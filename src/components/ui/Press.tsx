@@ -1,12 +1,12 @@
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { type CSSTransitionProperties, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { spring } from '@theme';
 import { haptic } from '@utils/haptics';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export interface PressProps extends Omit<PressableProps, 'style'> {
-  style?: StyleProp<ViewStyle>;
+  style?: StyleProp<ViewStyle | (ViewStyle & CSSTransitionProperties)>;
   /** How far it sinks under the finger. */
   sink?: number;
   ref?: React.Ref<React.ComponentRef<typeof Pressable>>;
