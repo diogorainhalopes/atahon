@@ -1,0 +1,95 @@
+name: Daily build
+
+# Building the app takes over ten minutes, so it runs once a day instead of on
+# every pull request. Start it by hand from the Actions tab when a change to
+# native code or dependencies should be checked sooner.
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Look for new commits
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.recent.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: recent
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          age=$(( $(date +%s) - $(git log -1 --format=%ct) ))
+          # 26 hours, because scheduled runs can start late.
+          if [ "$EVENT" != schedule ] || [ "$age" -lt 93600 ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  android:
+    name: Android build
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      # One CPU type is enough to prove the app compiles. The APK is debug-signed.
+      - run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64
+        working-directory: android
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: atahon-emulator-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 7
+
+  report:
+    name: Report a failed build
+    needs: android
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: The daily Android build is failing
+        run: |
+          number=$(gh issue list --state open --limit 200 --json number,title \
+            --jq 'map(select(.title == env.TITLE))[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "Still failing at \`${GITHUB_SHA::7}\`: $RUN_URL"
+          else
+            gh issue create --title "$TITLE" \
+              --label bug --label "priority: P0" --label "area: ci" --label "status: ready" \
+              --body "\`main\` no longer builds at \`${GITHUB_SHA::7}\`: $RUN_URL
+
+          ## Done when
+          - [ ] The Daily build workflow passes on \`main\`"
+          fi
