@@ -7,7 +7,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { PuzzlePiece, DownloadSimple, Database, GearSix, CaretRight, Info } from 'phosphor-react-native';
+import { PuzzlePiece, DownloadSimple, Database, GearSix, CaretRight, Info, type Icon as IconType } from 'phosphor-react-native';
 import Screen from '@components/Screen';
 import PageHeader from '@components/PageHeader';
 import { useTheme } from '@theme/ThemeProvider';
@@ -16,7 +16,7 @@ import { radius, spacing } from '@theme/spacing';
 import { AboutModal } from '@components/AboutModal';
 
 interface MenuItemProps {
-  icon: React.ElementType;
+  icon: IconType;
   label: string;
   onPress?: () => void;
 }
