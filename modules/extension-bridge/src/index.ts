@@ -6,6 +6,8 @@ import type {
   Page,
   MangasPage,
   FilterList,
+  KnownChapter,
+  KnownManga,
 } from '../../../src/types/extensions';
 
 import { bridgeErrorMessage } from '../../../src/utils/bridgeError';
@@ -41,6 +43,11 @@ export interface ExtensionBridgeNativeModule {
   stopDownloadService(): Promise<void>;
   scheduleLibraryUpdate(intervalHours: number): Promise<void>;
   cancelLibraryUpdate(): Promise<void>;
+}
+
+/** Expo cannot pass `null` inside an object to Kotlin, so unknown fields are left out. */
+function known(value: KnownManga | KnownChapter): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(value).filter(([, v]) => v != null));
 }
 
 // High-level typed wrapper
@@ -105,16 +112,16 @@ class ExtensionBridgeAPI {
     return { filters: await this.call(sourceId, 'getFilters') };
   }
 
-  async getMangaDetails(sourceId: string, mangaUrl: string): Promise<SManga> {
-    return this.call(sourceId, 'getMangaDetails', { mangaUrl })
+  async getMangaDetails(sourceId: string, manga: KnownManga): Promise<SManga> {
+    return this.call(sourceId, 'getMangaDetails', { manga: known(manga) });
   }
 
-  async getChapterList(sourceId: string, mangaUrl: string): Promise<SChapter[]> {
-    return this.call(sourceId, 'getChapterList', { mangaUrl });
+  async getChapterList(sourceId: string, manga: KnownManga): Promise<SChapter[]> {
+    return this.call(sourceId, 'getChapterList', { manga: known(manga) });
   }
 
-  async getPageList(sourceId: string, chapterUrl: string): Promise<Page[]> {
-    return this.call(sourceId, 'getPageList', { chapterUrl });
+  async getPageList(sourceId: string, chapter: KnownChapter): Promise<Page[]> {
+    return this.call(sourceId, 'getPageList', { chapter: known(chapter) });
   }
 
   async getImageUrl(sourceId: string, pageIndex: number, pageUrl: string): Promise<string> {

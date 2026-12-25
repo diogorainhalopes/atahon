@@ -1,5 +1,6 @@
 import { asc, desc, eq, inArray } from 'drizzle-orm';
 import { db } from '@db/client';
+import type { KnownChapter, KnownManga } from '@/types/extensions';
 import {
   chapter,
   manga,
@@ -16,6 +17,24 @@ export async function getChapterById(id: number): Promise<Chapter | undefined> {
 export async function getMangaById(id: number): Promise<Manga | undefined> {
   const rows = await db.select().from(manga).where(eq(manga.id, id)).limit(1);
   return rows[0];
+}
+
+export async function getKnownManga(id: number): Promise<KnownManga> {
+  const row = await getMangaById(id);
+  if (!row) throw new Error('This manga is no longer saved.');
+  return { url: row.sourceUrl, title: row.title, memo: row.memo };
+}
+
+export async function getKnownChapter(id: number): Promise<KnownChapter> {
+  const row = await getChapterById(id);
+  if (!row) throw new Error('This chapter is no longer saved.');
+  return {
+    url: row.sourceUrl,
+    name: row.name,
+    number: row.chapterNumber,
+    scanlator: row.scanlator,
+    memo: row.memo,
+  };
 }
 
 export async function getChaptersForManga(mangaId: number): Promise<Chapter[]> {

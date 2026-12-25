@@ -18,6 +18,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -60,28 +62,21 @@ object SourceCaller {
                     serializeMangasPage(src.getSearchManga(page, query, filterList))
                 }
                 "getMangaDetails" -> {
-                    val url = params["mangaUrl"] as? String
-                        ?: throw IllegalArgumentException("mangaUrl required")
-                    val smanga = SMangaImpl().apply { this.url = url }
-                    val update = updateLock(source.id, url).withLock {
-                        src.getMangaUpdate(smanga, emptyList(), fetchDetails = true, fetchChapters = false)
+                    val manga = manga(params)
+                    val update = updateLock(source.id, manga.url).withLock {
+                        src.getMangaUpdate(manga, emptyList(), fetchDetails = true, fetchChapters = false)
                     }
-                    serializeSmanga(update.manga, url).toString()
+                    serializeSmanga(update.manga, manga.url).toString()
                 }
                 "getChapterList" -> {
-                    val url = params["mangaUrl"] as? String
-                        ?: throw IllegalArgumentException("mangaUrl required")
-                    val smanga = SMangaImpl().apply { this.url = url }
-                    val update = updateLock(source.id, url).withLock {
-                        src.getMangaUpdate(smanga, emptyList(), fetchDetails = false, fetchChapters = true)
+                    val manga = manga(params)
+                    val update = updateLock(source.id, manga.url).withLock {
+                        src.getMangaUpdate(manga, emptyList(), fetchDetails = false, fetchChapters = true)
                     }
                     serializeChapterList(update.chapters)
                 }
                 "getPageList" -> {
-                    val url = params["chapterUrl"] as? String
-                        ?: throw IllegalArgumentException("chapterUrl required")
-                    val schapter = SChapterImpl().apply { this.url = url }
-                    serializePageList(src.getPageList(schapter))
+                    serializePageList(src.getPageList(chapter(params)))
                 }
                 "getImageUrl" -> {
                     val pageIndex = (params["pageIndex"] as? Number)?.toInt() ?: 0
@@ -235,6 +230,32 @@ object SourceCaller {
     private fun httpSource(source: Source): HttpSource =
         source as? HttpSource ?: throw ExtensionException("This source does not provide page images.")
 
+    private fun manga(params: Map<String, Any?>): SManga {
+        val known = params["manga"] as? Map<*, *> ?: throw IllegalArgumentException("manga required")
+        return SMangaImpl().apply {
+            url = known["url"] as String
+            title = known["title"] as? String ?: ""
+            memo = parseMemo(known["memo"])
+        }
+    }
+
+    private fun chapter(params: Map<String, Any?>): SChapter {
+        val known = params["chapter"] as? Map<*, *> ?: throw IllegalArgumentException("chapter required")
+        return SChapterImpl().apply {
+            url = known["url"] as String
+            name = known["name"] as? String ?: ""
+            chapter_number = (known["number"] as? Number)?.toFloat() ?: -1f
+            scanlator = known["scanlator"] as? String
+            memo = parseMemo(known["memo"])
+        }
+    }
+
+    private fun parseMemo(text: Any?): JsonObject =
+        (text as? String)?.let { Json.parseToJsonElement(it) as? JsonObject } ?: JsonObject(emptyMap())
+
+    /** Left out when empty, so a source that sends none does not erase what is saved. */
+    private fun JsonObject.orNull(): String? = if (isEmpty()) null else toString()
+
     private fun page(params: Map<String, Any?>) = Page(
         index = (params["pageIndex"] as? Number)?.toInt() ?: 0,
         url = params["pageUrl"] as? String ?: "",
@@ -315,6 +336,7 @@ object SourceCaller {
         jo.put("status", manga.status)
         jo.putOpt("thumbnail_url", manga.thumbnail_url)
         jo.put("initialized", manga.initialized)
+        jo.putOpt("memo", manga.memo.orNull())
         return jo
     }
 
@@ -327,6 +349,7 @@ object SourceCaller {
             jo.put("date_upload", ch.date_upload)
             jo.put("chapter_number", ch.chapter_number)
             jo.putOpt("scanlator", ch.scanlator)
+            jo.putOpt("memo", ch.memo.orNull())
             arr.put(jo)
         }
         return arr.toString()

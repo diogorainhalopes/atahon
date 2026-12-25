@@ -113,6 +113,7 @@ export default function SourceBrowseScreen() {
         sourceUrl: m.url,
         title: m.title,
         thumbnailUrl: m.thumbnail_url,
+        memo: m.memo,
       });
       router.push({ pathname: '/manga/[mangaId]', params: { mangaId: id } });
     } catch (e) {

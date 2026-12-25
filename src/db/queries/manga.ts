@@ -14,13 +14,14 @@ export async function getLibraryManga(): Promise<Manga[]> {
 export async function updateMangaDetails(
   id: number,
   details: {
-    title: string;
+    title?: string;
     author?: string;
     artist?: string;
     description?: string;
     status: number;
     thumbnailUrl?: string;
     genre?: string; // comma-separated from extension
+    memo?: string;
   },
 ): Promise<void> {
   // Convert comma-separated genre to JSON array string
@@ -45,6 +46,7 @@ export async function updateMangaDetails(
       status: details.status,
       thumbnailUrl: details.thumbnailUrl ?? null,
       genre: genreJson,
+      memo: details.memo, // undefined keeps the saved one
       initialized: true,
       updatedAt: Math.floor(Date.now() / 1000),
     })
@@ -222,6 +224,7 @@ export async function upsertChaptersFromSource(
       volumeNumber: ch.volume_number ?? null,
       scanlator: ch.scanlator ?? null,
       uploadDate: ch.date_upload > 0 ? Math.floor(ch.date_upload / 1000) : null,
+      memo: ch.memo ?? null,
     }));
 
     await db
@@ -230,11 +233,13 @@ export async function upsertChaptersFromSource(
       .onConflictDoUpdate({
         target: [chapter.mangaId, chapter.sourceUrl],
         set: {
-          name: chapter.name,
-          chapterNumber: chapter.chapterNumber,
-          volumeNumber: chapter.volumeNumber,
-          scanlator: chapter.scanlator,
-          uploadDate: chapter.uploadDate,
+          // Only what the source says; read, progress and download state stay.
+          name: sql`excluded.name`,
+          chapterNumber: sql`excluded.chapter_number`,
+          volumeNumber: sql`excluded.volume_number`,
+          scanlator: sql`excluded.scanlator`,
+          uploadDate: sql`excluded.upload_date`,
+          memo: sql`excluded.memo`,
         },
       });
   }

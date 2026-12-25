@@ -95,7 +95,7 @@ describe('applyMigrations', () => {
     db.execSync('ALTER TABLE manga DROP COLUMN last_read_page');
 
     applyMigrations(db, migrationStatements, jest.fn());
-    expect(applied()).toEqual(ALL_TAGS);
+    expect(applied().sort()).toEqual(ALL_TAGS);
     expect(columns('manga')).toContain('last_read_page');
     expect(count('manga')).toBe(1);
   });
