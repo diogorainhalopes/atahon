@@ -26,7 +26,7 @@ jest.mock('@db/queries/downloads', () => ({
   updateDownloadProgress: jest.fn(async () => {}), markDownloadComplete: jest.fn(async () => {}), markDownloadError: jest.fn(async () => {}),
 }));
 jest.mock('@db/queries/reader', () => ({ getKnownChapter: jest.fn(async (id) => ({ url: `/${id}` })) }));
-jest.mock('../../app/_layout', () => ({ queryClient: { invalidateQueries: jest.fn() } }));
+jest.mock('@utils/queryClient', () => ({ queryClient: { invalidateQueries: jest.fn() } }));
 jest.mock('@queries/manga', () => ({ mangaKeys: { chapters: () => [] } }));
 jest.mock('@queries/downloads', () => ({ downloadKeys: { all: [] } }));
 

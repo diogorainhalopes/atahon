@@ -22,7 +22,7 @@ export const manga = sqliteTable('manga', {
   memo: text('memo'), // JSON object owned by the source, passed back to it
   inLibrary: integer('in_library', { mode: 'boolean' }).notNull().default(false),
   libraryAddedAt: integer('library_added_at'), // unix timestamp
-  lastUpdatedAt: integer('last_updated_at'),
+  lastUpdatedAt: integer('last_updated_at'), // when the source was last asked for chapters
   initialized: integer('initialized', { mode: 'boolean' }).notNull().default(false),
   smartDownloads: integer('smart_downloads', { mode: 'boolean' }).notNull().default(false),
   lastReadChapterId: integer('last_read_chapter_id'), // chapter.id

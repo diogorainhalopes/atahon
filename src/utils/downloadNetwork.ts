@@ -1,13 +1,14 @@
 import * as Network from 'expo-network';
 import { useSettingsStore } from '@stores/settingsStore';
 
-const UNMETERED = [Network.NetworkStateType.WIFI, Network.NetworkStateType.ETHERNET];
+export async function onWifi(): Promise<boolean> {
+  const { type } = await Network.getNetworkStateAsync();
+  return type === Network.NetworkStateType.WIFI || type === Network.NetworkStateType.ETHERNET;
+}
 
 /** False while "Wi-Fi Only" is on and the phone is on something else. */
 export async function downloadsAllowed(): Promise<boolean> {
-  if (!useSettingsStore.getState().downloadOnWifiOnly) return true;
-  const { type } = await Network.getNetworkStateAsync();
-  return !!type && UNMETERED.includes(type);
+  return !useSettingsStore.getState().downloadOnWifiOnly || onWifi();
 }
 
 let waiting = false;

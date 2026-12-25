@@ -46,6 +46,4 @@ dependencies {
   implementation 'com.github.mihonapp:injekt:91edab2317'
   implementation 'com.github.zhanghai.quickjs-java:quickjs-android:547f5b1597'
   implementation 'androidx.preference:preference-ktx:1.2.1'
-
-  implementation("androidx.work:work-runtime-ktx:2.9.0")
 }

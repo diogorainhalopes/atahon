@@ -1,6 +1,7 @@
 import '../global.css';
 
 import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -12,7 +13,7 @@ import {
   Exo2_700Bold,
 } from '@expo-google-fonts/exo-2';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '@theme/ThemeProvider';
 import { MigrationErrorScreen } from '@components/MigrationErrorScreen';
@@ -21,20 +22,14 @@ import { runMigrations } from '@db/client';
 import { restoreQueueOnStartup } from '@db/queries/downloads';
 import ExtensionBridge from 'extension-bridge';
 import { Logger } from '@utils/logger';
+import { queryClient } from '@utils/queryClient';
+import { scheduleLibraryUpdates } from '@/library/backgroundTask';
+import { useSettingsStore } from '@stores/settingsStore';
 import { startWorker, stopWorker } from '@utils/downloadWorker';
 import { useDownloadStore } from '@stores/downloadStore';
 
 // Prevent splash from auto hiding
 SplashScreen.preventAutoHideAsync();
-
-export const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 2,
-      staleTime: 5 * 60 * 1000,
-    },
-  },
-});
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -94,6 +89,30 @@ export default function RootLayout() {
       stopWorker();
     };
   }, [attempt]);
+
+  // Keep the background check in step with the setting, once the saved one is known.
+  useEffect(() => {
+    const schedule = () =>
+      scheduleLibraryUpdates().catch((e) => Logger.error('Boot', 'Scheduling library updates failed:', e));
+    if (useSettingsStore.persist.hasHydrated()) schedule();
+    const stopWaiting = useSettingsStore.persist.onFinishHydration(schedule);
+    const stopFollowing = useSettingsStore.subscribe((state, previous) => {
+      if (state.libraryUpdateInterval !== previous.libraryUpdateInterval) schedule();
+    });
+    return () => {
+      stopWaiting();
+      stopFollowing();
+    };
+  }, []);
+
+  // A background check may have queued downloads that could not start then.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      const waiting = useDownloadStore.getState().queue.some((item) => item.status === 'queued');
+      if (state === 'active' && waiting) startWorker();
+    });
+    return () => subscription.remove();
+  }, []);
 
   // Hide splash once both app and fonts are ready
   useEffect(() => {

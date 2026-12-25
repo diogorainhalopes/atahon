@@ -1,9 +1,11 @@
 import { useCallback, useMemo } from 'react';
 import {
   Image,
+  RefreshControl,
   SectionList,
   StyleSheet,
   Text,
+  ToastAndroid,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -15,7 +17,8 @@ import { colors } from '@theme/colors';
 import { typography, fontFamily } from '@theme/typography';
 import { radius, spacing } from '@theme/spacing';
 import { typeScale } from '@theme/typeScale';
-import { useLibraryUpdates } from '@queries/manga';
+import { useLibraryUpdates, useUpdateLibrary } from '@queries/manga';
+import { describeUpdate } from '@/library/updateLibrary';
 import type { UpdateEntry } from '@db/queries/manga';
 
 // ─── Date helpers ────────────────────────────────────────────────────────────
@@ -111,6 +114,13 @@ export default function UpdatesScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { data: updates } = useLibraryUpdates();
+  const updateLibrary = useUpdateLibrary();
+
+  const handleRefresh = () =>
+    updateLibrary.mutate(undefined, {
+      onSuccess: (update) => ToastAndroid.show(describeUpdate(update), ToastAndroid.LONG),
+      onError: () => ToastAndroid.show('Could not check for new chapters', ToastAndroid.LONG),
+    });
 
   const sections = useMemo<Section[]>(() => {
     if (!updates || updates.length === 0) return [];
@@ -158,30 +168,35 @@ export default function UpdatesScreen() {
     [],
   );
 
-  const hasUpdates = sections.length > 0;
-
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <PageHeader title="Updates" />
 
-      {hasUpdates ? (
-        <SectionList
-          sections={sections}
-          keyExtractor={(item) => String(item.chapterId)}
-          renderItem={renderItem}
-          renderSectionHeader={renderSectionHeader}
-          contentContainerStyle={{ paddingBottom: insets.bottom + 128 }}
-          stickySectionHeadersEnabled={false}
-        />
-      ) : (
-        <View style={styles.empty}>
-          <Bell size={64} color={colors.text.muted} />
-          <Text style={styles.emptyTitle}>No updates yet</Text>
-          <Text style={styles.emptySubtitle}>
-            New chapters from your library will appear here
-          </Text>
-        </View>
-      )}
+      <SectionList
+        sections={sections}
+        keyExtractor={(item) => String(item.chapterId)}
+        renderItem={renderItem}
+        renderSectionHeader={renderSectionHeader}
+        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 128 }]}
+        stickySectionHeadersEnabled={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={updateLibrary.isPending}
+            onRefresh={handleRefresh}
+            colors={[colors.accent.DEFAULT]}
+            progressBackgroundColor={colors.background.elevated}
+          />
+        }
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Bell size={64} color={colors.text.muted} />
+            <Text style={styles.emptyTitle}>No updates yet</Text>
+            <Text style={styles.emptySubtitle}>
+              New chapters from your library will appear here. Pull down to check now.
+            </Text>
+          </View>
+        }
+      />
     </View>
   );
 }
@@ -191,6 +206,9 @@ export default function UpdatesScreen() {
 const THUMB_SIZE = 48;
 
 const styles = StyleSheet.create({
+  list: {
+    flexGrow: 1,
+  },
   container: {
     flex: 1,
     backgroundColor: colors.background.DEFAULT,

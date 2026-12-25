@@ -41,8 +41,7 @@ export interface ExtensionBridgeNativeModule {
   startDownloadService(totalCount: number): Promise<void>;
   updateDownloadNotification(completed: number, total: number, chapterName: string): Promise<void>;
   stopDownloadService(): Promise<void>;
-  scheduleLibraryUpdate(intervalHours: number): Promise<void>;
-  cancelLibraryUpdate(): Promise<void>;
+  notifyNewChapters(title: string, lines: string[]): Promise<void>;
 }
 
 /** Expo cannot pass `null` inside an object to Kotlin, so unknown fields are left out. */
@@ -188,12 +187,9 @@ class ExtensionBridgeAPI {
     }
   }
 
-  async scheduleLibraryUpdate(intervalHours: number): Promise<void> {
-    return this.native().scheduleLibraryUpdate(intervalHours);
-  }
-
-  async cancelLibraryUpdate(): Promise<void> {
-    return this.native().cancelLibraryUpdate();
+  /** Opens the Updates screen when tapped. */
+  async notifyNewChapters(title: string, lines: string[]): Promise<void> {
+    return this.native().notifyNewChapters(title, lines);
   }
 }
 

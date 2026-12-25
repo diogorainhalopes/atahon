@@ -332,11 +332,9 @@ export default function MangaDetailScreen() {
     const params = {
       mangaId: manga.id,
       sourceId: manga.sourceId,
-      mangaTitle: manga.title,
-      smartDownloads: manga.smartDownloads,
     };
     fetchDetails.mutate(params);
-    fetchChapters.mutate(params);
+    fetchChapters.mutate(manga);
   }, [manga?.id, manga?.initialized, manga?.smartDownloads, manga?.title]);
 
   // Sorted chapters
@@ -360,11 +358,9 @@ export default function MangaDetailScreen() {
     const params = {
       mangaId: manga.id,
       sourceId: manga.sourceId,
-      mangaTitle: manga.title,
-      smartDownloads: manga.smartDownloads,
     };
     fetchDetails.mutate(params);
-    fetchChapters.mutate(params);
+    fetchChapters.mutate(manga);
   }, [manga, isRefreshing]);
 
   // Notification permission guard — shows rationale modal on Android 13+ if not granted
@@ -640,11 +636,12 @@ export default function MangaDetailScreen() {
                 styles.libraryBtn,
                 manga.inLibrary && styles.libraryBtnActive,
               ]}
-              onPress={() =>
-                manga.inLibrary
-                  ? setRemovingIds([manga.id])
-                  : toggleLibrary.mutate({ mangaId: manga.id, inLibrary: true })
-              }
+              onPress={() => {
+                if (manga.inLibrary) return setRemovingIds([manga.id]);
+                toggleLibrary.mutate({ mangaId: manga.id, inLibrary: true });
+                // The library is checked in the background, and this is how the user hears of it.
+                if (useSettingsStore.getState().libraryUpdateInterval > 0) requestNotificationPermission();
+              }}
               activeOpacity={0.7}
             >
               {manga.inLibrary ? (

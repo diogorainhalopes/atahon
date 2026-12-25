@@ -1,7 +1,7 @@
 {
   "name": "atahon",
   "version": "1.0.0",
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
@@ -19,6 +19,8 @@
     "@tanstack/react-query": "^5.90.21",
     "drizzle-orm": "^0.45.1",
     "expo": "~55.0.5",
+    "expo-background-task": "~55.0.9",
+    "expo-battery": "~55.0.8",
     "expo-blur": "~55.0.10",
     "expo-build-properties": "~55.0.18",
     "expo-clipboard": "^55.0.4",

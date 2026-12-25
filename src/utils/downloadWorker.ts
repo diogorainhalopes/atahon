@@ -8,7 +8,7 @@ import { updateDownloadProgress, markDownloadComplete, markDownloadError } from 
 import { getKnownChapter } from '@db/queries/reader';
 import { chapterDir, indexPath, pagePath, PageIndex } from '@utils/downloadPaths';
 import { downloadsAllowed, whenDownloadsAllowed } from '@utils/downloadNetwork';
-import { queryClient } from '../../app/_layout';
+import { queryClient } from '@utils/queryClient';
 import { mangaKeys } from '@queries/manga';
 import { downloadKeys } from '@queries/downloads';
 
