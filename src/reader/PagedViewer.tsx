@@ -7,6 +7,9 @@ import type { ReadingMode, ScaleType } from '@stores/readerStore';
 import { PageImage } from './PageImage';
 import { ChapterTransitionPage } from './ChapterTransitionPage';
 
+// The pager keeps every child mounted, so only pages this close hold an image.
+const MOUNTED_AROUND = 2;
+
 interface PagedViewerProps {
   pages: ReaderPage[];
   currentPage: number;
@@ -112,14 +115,16 @@ export const PagedViewer = forwardRef<PagerView, PagedViewerProps>(function Page
       {/* Content pages */}
       {pages.map((page) => (
         <View key={page.index} style={styles.page}>
-          <PageImage
-            page={page}
-            scaleType={scaleType}
-            onRetry={onRetryPage}
-            onTapZone={handleTapZone}
-            onImageError={onImageError}
-            onLongPress={onLongPress}
-          />
+          {Math.abs(page.index - currentPage) <= MOUNTED_AROUND && (
+            <PageImage
+              page={page}
+              scaleType={scaleType}
+              onRetry={onRetryPage}
+              onTapZone={handleTapZone}
+              onImageError={onImageError}
+              onLongPress={onLongPress}
+            />
+          )}
         </View>
       ))}
 

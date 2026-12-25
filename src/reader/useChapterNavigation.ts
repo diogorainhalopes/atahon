@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { useAdjacentChapters, readerKeys } from '@queries/reader';
+import { pageListOptions, useAdjacentChapters } from '@queries/reader';
 import { mangaKeys } from '@queries/manga';
 import { useSettingsStore } from '@stores/settingsStore';
 import {
@@ -11,13 +11,16 @@ import {
 } from '@db/queries/reader';
 import { updateMangaLastRead } from '@db/queries/manga';
 import { deleteDownloadEntry } from '@db/queries/downloads';
-import { deleteChapterFiles } from '@utils/downloadPaths';
+import { deleteChapterFiles, readChapterIndex } from '@utils/downloadPaths';
 
 const DEBOUNCE_MS = 2000;
+const PREFETCH_NEXT_WITHIN = 3; // pages from the end
 
 interface UseChapterNavigationParams {
   chapterId: number;
   mangaId: number;
+  sourceId: string;
+  currentPage: number;
   totalPages: number;
   smartDownloads?: boolean;
 }
@@ -25,6 +28,8 @@ interface UseChapterNavigationParams {
 export function useChapterNavigation({
   chapterId,
   mangaId,
+  sourceId,
+  currentPage,
   totalPages,
   smartDownloads = false,
 }: UseChapterNavigationParams) {
@@ -39,6 +44,22 @@ export function useChapterNavigation({
     mangaId,
     chapterId,
   );
+
+  // Near the end, ask the source for the next chapter's pages, unless it is downloaded.
+  const nextId = adjacent?.next?.id;
+  const nearEnd = totalPages > 0 && currentPage >= totalPages - PREFETCH_NEXT_WITHIN;
+  useEffect(() => {
+    if (!nearEnd || !nextId || !sourceId) return;
+    let cancelled = false;
+    readChapterIndex(mangaId, nextId)
+      .catch(() => null)
+      .then((downloaded) => {
+        if (!downloaded && !cancelled) queryClient.prefetchQuery(pageListOptions(sourceId, nextId));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [nearEnd, nextId, sourceId, mangaId, queryClient]);
 
   // Record history on mount (guard against mangaId=0 before chapter data loads)
   useEffect(() => {
@@ -102,16 +123,8 @@ export function useChapterNavigation({
           queryClient.invalidateQueries({ queryKey: mangaKeys.chapters(mangaId) });
         }
       }
-
-      // Prefetch next chapter's page list when nearing the end
-      if (totalPages > 0 && pageIndex >= totalPages - 3 && adjacent?.next) {
-        const nextChapter = adjacent.next;
-        queryClient.prefetchQuery({
-          queryKey: readerKeys.chapter(nextChapter.id),
-        });
-      }
     },
-    [saveProgress, markRead, totalPages, adjacent, queryClient, smartDownloads, mangaId, chapterId, anonymousMode],
+    [saveProgress, markRead, totalPages, queryClient, smartDownloads, mangaId, chapterId, anonymousMode],
   );
 
   const navigateToChapter = useCallback(
