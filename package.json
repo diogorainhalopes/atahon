@@ -17,7 +17,7 @@
     "@shopify/flash-list": "2.0.2",
     "@tanstack/react-query": "^5.90.21",
     "drizzle-orm": "^0.45.1",
-    "expo": "~55.0.5",
+    "expo": "~58.1.5",
     "expo-background-task": "~55.0.9",
     "expo-battery": "~55.0.8",
     "expo-build-properties": "~55.0.18",
