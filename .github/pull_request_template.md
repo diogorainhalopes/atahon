@@ -11,8 +11,8 @@ Closes #
 - [ ] `make test`
 - [ ] On an emulator or device (which one, and what you did):
 
-## Screenshots
-<!-- Required if anything visible changes: before and after, plus a GIF for motion. Upload with scripts/pr-assets.sh. Otherwise write "No visible change". -->
+## Artifacts
+<!-- Required if anything visible changes: publish a "ui-walkthrough" artifact with before and after screenshots, and say so here. See CONTRIBUTING.md. Otherwise write "No visible change". -->
 
 ## Risk
 <!-- Delete the lines that do not apply. If none do, write "Low". -->

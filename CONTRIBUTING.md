@@ -63,12 +63,22 @@ change `app.json` or the module instead.
 A PR that changes anything visible, in the app or on the website, must show it:
 
 - Before and after screenshots of every changed screen, taken from a running build. A new screen only needs an "after".
-- A short GIF when motion or a gesture changes.
+- A short video when motion or a gesture changes.
 - Empty, loading and error states, if they changed.
 
-Drag images into the PR, or run `scripts/pr-assets.sh <issue> before.png after.png`
-and paste what it prints. Images are public, so do not show personal data or
-copyrighted covers.
+Publish them as a [pull request artifact](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/adding-artifacts-to-a-pull-request)
+named `ui-walkthrough`. Write a short `ui-walkthrough.md` that shows each image and says what
+changed, then run this from the folder that holds the files:
+
+```sh
+gh extension install github/gh-pr-artifact   # once
+gh pr-artifact publish <pr-number> --name ui-walkthrough --body-file ui-walkthrough.md \
+  --attach ./before.png --attach ./after.png
+```
+
+Publish again under the same name after changing the UI, so the artifact matches the
+latest commit. Reports such as performance measurements can be artifacts too.
+Artifacts are public, so do not show personal data or copyrighted covers.
 
 No AI-generated art. Use real screenshots of the app and freely licensed manga
 art, and record the source and license of each image in the PR.
