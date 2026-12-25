@@ -1,6 +1,7 @@
+import { useMemo } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ExtensionBridge } from 'extension-bridge';
-import type { ExtensionInfo, ExtensionIndexEntry } from '@/types/extensions';
+import type { ExtensionInfo } from '@/types/extensions';
 import type { ExtensionRepo } from '@db/schema';
 import {
   addRepo,
@@ -8,6 +9,13 @@ import {
   removeRepo,
   toggleRepo,
 } from '@db/queries/repos';
+import {
+  fetchRepoIndex,
+  mergeExtensions,
+  normalizeRepoUrl,
+  repoFolder,
+  repoNameFromUrl,
+} from '@utils/repoIndex';
 
 // ─── Query key namespace ──────────────────────────────────────────────────────
 
@@ -18,14 +26,6 @@ export const extensionKeys = {
   index: (repoUrl: string) => [...extensionKeys.all, 'index', repoUrl] as const,
   merged: () => [...extensionKeys.all, 'merged'] as const,
 };
-
-// ─── Repo index fetcher ───────────────────────────────────────────────────────
-
-export async function fetchRepoIndex(repoUrl: string): Promise<ExtensionIndexEntry[]> {
-  const res = await fetch(repoUrl);
-  if (!res.ok) throw new Error(`Failed to fetch index from ${repoUrl}: ${res.status}`);
-  return res.json() as Promise<ExtensionIndexEntry[]>;
-}
 
 // ─── Repo hooks ───────────────────────────────────────────────────────────────
 
@@ -40,7 +40,17 @@ export function useRepos() {
 export function useAddRepo() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ url, name }: { url: string; name: string }) => addRepo(url, name),
+    /** Loads the index first, so an address that does not work is never saved. */
+    mutationFn: async (input: string) => {
+      const url = normalizeRepoUrl(input);
+      const repos = await getAllRepos();
+      if (repos.some((repo) => repoFolder(repo.url) === repoFolder(url))) {
+        throw new Error('This repository URL is already in your list.');
+      }
+      const index = await fetchRepoIndex(url);
+      queryClient.setQueryData(extensionKeys.index(url), index);
+      return addRepo(url, index.name ?? repoNameFromUrl(url));
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: extensionKeys.repos() });
       queryClient.invalidateQueries({ queryKey: extensionKeys.merged() });
@@ -103,81 +113,55 @@ export function useUninstallExtension() {
 
 // ─── Merged list (installed + available from all repos) ───────────────────────
 
+/**
+ * Installed extensions plus everything the repositories offer. A repository
+ * that is slow or fails never hides the others; enabled ones that failed are
+ * returned in `failedRepos`.
+ */
 export function useMergedExtensions(repos: ExtensionRepo[]): {
   data: ExtensionInfo[];
   isLoading: boolean;
   isError: boolean;
+  failedRepos: ExtensionRepo[];
+  retryFailed: () => void;
 } {
   const installedQuery = useInstalledExtensions();
 
-  // Parallel fetch of ALL repo indexes (enabled + disabled)
-  // Disabled repos are needed to show full info for installed extensions from those repos
+  // Disabled repos are fetched too, for details of extensions installed from them.
   const indexQueries = useQueries({
     queries: repos.map((repo) => ({
       queryKey: extensionKeys.index(repo.url),
       queryFn: () => fetchRepoIndex(repo.url),
       staleTime: 5 * 60 * 1000,
-      meta: { repoUrl: repo.url, enabled: repo.enabled },
     })),
   });
 
-  const isLoading =
-    installedQuery.isLoading || indexQueries.some((q) => q.isLoading);
-  const isError =
-    installedQuery.isError || indexQueries.some((q) => q.isError);
-
-  if (isLoading || isError) {
-    return { data: [], isLoading, isError };
-  }
-
-  // Build pkgName → installed extension map
-  const installedMap = new Map(
-    (installedQuery.data ?? []).map((ext) => [ext.pkgName, ext]),
+  // Rebuilt only when a query delivers something new: an index has ~1,800 entries.
+  const version = [installedQuery, ...indexQueries].map((q) => q.dataUpdatedAt).join();
+  const data = useMemo(
+    () =>
+      mergeExtensions(
+        installedQuery.data ?? [],
+        repos.map((repo, i) => ({
+          url: repo.url,
+          enabled: repo.enabled,
+          extensions: indexQueries[i]?.data?.extensions ?? [],
+        })),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `version` stands for the query data
+    [version, repos],
   );
 
-  // Merge all repo entries, deduplicating by pkgName (first repo wins)
-  const seen = new Set<string>();
-  const merged: ExtensionInfo[] = [];
+  const failed = repos.flatMap((repo, i) =>
+    repo.enabled && indexQueries[i]?.isError ? [{ repo, query: indexQueries[i] }] : [],
+  );
 
-  indexQueries.forEach((q, i) => {
-    const repo = repos[i];
-    const repoUrl = repo?.url ?? '';
-    const repoEnabled = repo?.enabled ?? false;
-
-    for (const entry of q.data ?? []) {
-      // Skip if already seen, or if from disabled repo and not installed
-      if (seen.has(entry.pkg)) continue;
-      const isInstalled = installedMap.has(entry.pkg);
-      if (!repoEnabled && !isInstalled) continue;
-
-      seen.add(entry.pkg);
-
-      const installedExt = installedMap.get(entry.pkg);
-      // Strip /index.min.json from repoUrl for APK URL construction
-      const baseRepoUrl = repoUrl.replace(/\/index\.min\.json$/, '');
-      merged.push({
-        pkgName: entry.pkg,
-        name: entry.name,
-        versionName: entry.version,
-        versionCode: entry.code,
-        lang: entry.lang,
-        isNsfw: entry.nsfw === 1,
-        sources: entry.sources.map((s) => ({
-          id: s.id,
-          name: s.name,
-          lang: s.lang,
-          supportsLatest: false,
-          isNsfw: false,
-          versionId: 0,
-        })),
-        installed: !!installedExt,
-        hasUpdate: installedExt ? entry.code > installedExt.versionCode : false,
-        repoUrl,
-        apkUrl: `${baseRepoUrl}/apk/${entry.apk}`,
-        iconUrl: `${baseRepoUrl}/icon/${entry.pkg}.png`,
-      });
-    }
-  });
-
-  return { data: merged, isLoading: false, isError: false };
+  return {
+    data,
+    isLoading:
+      installedQuery.isLoading || (data.length === 0 && indexQueries.some((q) => q.isLoading)),
+    isError: installedQuery.isError,
+    failedRepos: failed.map((f) => f.repo),
+    retryFailed: () => failed.forEach((f) => f.query.refetch()),
+  };
 }

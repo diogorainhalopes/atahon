@@ -116,7 +116,8 @@ export default function ExtensionsScreen() {
   const [installingPkg, setInstallingPkg] = useState<string | null>(null);
 
   const { data: repos = [] } = useRepos();
-  const { data: extensions, isLoading, isError } = useMergedExtensions(repos);
+  const { data: extensions, isLoading, isError, failedRepos, retryFailed } =
+    useMergedExtensions(repos);
   const installMutation = useInstallExtension();
   const uninstallMutation = useUninstallExtension();
   const enabledSourceIds = useSourceStore((s) => s.enabledSourceIds);
@@ -184,7 +185,7 @@ export default function ExtensionsScreen() {
 
         {isError && !isLoading && (
           <View style={styles.center}>
-            <Text style={styles.errorText}>Failed to load extension index</Text>
+            <Text style={styles.errorText}>Could not read installed extensions</Text>
           </View>
         )}
 
@@ -207,6 +208,23 @@ export default function ExtensionsScreen() {
                 <Text style={styles.sectionTitle}>{section.title}</Text>
               </View>
             )}
+            ListHeaderComponent={
+              failedRepos.length > 0 ? (
+                <View style={styles.notice}>
+                  <Text style={styles.noticeText}>
+                    Could not load {failedRepos.map((r) => r.name).join(', ')}
+                  </Text>
+                  <TouchableOpacity
+                    style={styles.noticeButton}
+                    onPress={retryFailed}
+                    accessibilityRole="button"
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.noticeAction}>Retry</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : null
+            }
             ListEmptyComponent={
               <View style={styles.center}>
                 <Text style={styles.emptyText}>
@@ -250,6 +268,32 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingBottom: spacing[8],
+  },
+  notice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: spacing[4],
+    paddingLeft: spacing[4],
+    backgroundColor: colors.surface.DEFAULT,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.status.warning,
+  },
+  noticeText: {
+    flex: 1,
+    fontSize: typography.sizes.sm,
+    fontFamily: fontFamily.regular,
+    color: colors.text.primary,
+  },
+  noticeButton: {
+    minHeight: 48,
+    justifyContent: 'center',
+    paddingHorizontal: spacing[4],
+  },
+  noticeAction: {
+    fontSize: typography.sizes.sm,
+    fontFamily: fontFamily.semibold,
+    color: colors.accent.DEFAULT,
   },
   sectionHeader: {
     paddingHorizontal: spacing[4],
