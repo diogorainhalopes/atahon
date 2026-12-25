@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Image } from 'expo-image';
 import * as Network from 'expo-network';
 import ExtensionBridge from 'extension-bridge';
 import type { Page } from '@/types/extensions';
@@ -59,12 +58,6 @@ export function usePageLoader(
           pagesRef.current = map;
           setIsLocallyLoaded(true);
           setEnableNetworkQuery(false);
-
-          // Prefetch all local images
-          for (const page of index.pages) {
-            const localPath = `file://${chapDir}${page.filename}`;
-            Image.prefetch(localPath).catch(() => {});
-          }
 
           setRenderKey((k) => k + 1);
         } else {

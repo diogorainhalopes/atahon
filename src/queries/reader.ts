@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import ExtensionBridge from 'extension-bridge';
 import type { Page } from '@/types/extensions';
 import type { ReaderChapter } from '@reader/types';
@@ -38,7 +38,16 @@ export function useChapterData(chapterId: number) {
         read: ch.read,
       };
     },
-    staleTime: Infinity,
+    staleTime: Infinity, // the page to open must not move while reading
+    gcTime: 0, // but reopening the chapter reads the saved page again
+  });
+}
+
+export function pageListOptions(sourceId: string, chapterId: number) {
+  return queryOptions<Page[]>({
+    queryKey: readerKeys.pages(chapterId),
+    queryFn: async () => ExtensionBridge.getPageList(sourceId, await getKnownChapter(chapterId)),
+    staleTime: 30 * 60_000, // pages don't change often
   });
 }
 
@@ -47,12 +56,7 @@ export function usePageList(
   chapterId: number,
   enabled: boolean,
 ) {
-  return useQuery<Page[]>({
-    queryKey: readerKeys.pages(chapterId),
-    queryFn: async () => ExtensionBridge.getPageList(sourceId, await getKnownChapter(chapterId)),
-    enabled: enabled && !!sourceId,
-    staleTime: 30 * 60_000, // pages don't change often
-  });
+  return useQuery({ ...pageListOptions(sourceId, chapterId), enabled: enabled && !!sourceId });
 }
 
 export function useAdjacentChapters(

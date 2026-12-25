@@ -72,6 +72,8 @@ export default function ReaderScreen() {
   } = useChapterNavigation({
     chapterId: numericChapterId,
     mangaId: chapter?.mangaId ?? 0,
+    sourceId: chapter?.sourceId ?? '',
+    currentPage,
     totalPages,
     smartDownloads: manga?.smartDownloads ?? false,
   });
@@ -85,7 +87,7 @@ export default function ReaderScreen() {
   // Open chapter in store when data arrives
   useEffect(() => {
     if (chapter) {
-      openChapter(chapter.id, chapter.mangaId);
+      openChapter(chapter.id, chapter.mangaId, chapter.lastPageRead);
     }
   }, [chapter?.id]);
 
