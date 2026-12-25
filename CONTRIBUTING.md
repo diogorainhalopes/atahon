@@ -14,6 +14,8 @@ same steps.
 
 If you stop before finishing, comment with what is left and put `status: ready` back.
 
+An issue without a status label is waiting for something in its "Depends on" list. Once those are closed, anyone with write access can mark it `status: ready`.
+
 Only the maintainer merges, changes `status: needs decision` issues, or runs the
 release workflow.
 
