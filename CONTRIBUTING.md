@@ -60,6 +60,16 @@ change `app.json` or the module instead.
 
 ## Design and images
 
+A PR that changes anything visible, in the app or on the website, must show it:
+
+- Before and after screenshots of every changed screen, taken from a running build. A new screen only needs an "after".
+- A short GIF when motion or a gesture changes.
+- Empty, loading and error states, if they changed.
+
+Drag images into the PR, or run `scripts/pr-assets.sh <issue> before.png after.png`
+and paste what it prints. Images are public, so do not show personal data or
+copyrighted covers.
+
 No AI-generated art. Use real screenshots of the app and freely licensed manga
 art, and record the source and license of each image in the PR.
 

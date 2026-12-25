@@ -12,7 +12,7 @@ Closes #
 - [ ] On an emulator or device (which one, and what you did):
 
 ## Screenshots
-<!-- Before and after for anything visible. Delete this section otherwise. -->
+<!-- Required if anything visible changes: before and after, plus a GIF for motion. Upload with scripts/pr-assets.sh. Otherwise write "No visible change". -->
 
 ## Risk
 <!-- Delete the lines that do not apply. If none do, write "Low". -->
