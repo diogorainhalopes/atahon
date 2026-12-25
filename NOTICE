@@ -1,0 +1,7 @@
+Atahon
+Copyright 2026 Diogo Lopes
+
+The extension bridge (modules/extension-bridge) contains code under the
+eu.kanade.tachiyomi package that follows the extension API of Tachiyomi and
+Mihon, licensed under the Apache License, Version 2.0:
+https://github.com/mihonapp/mihon
