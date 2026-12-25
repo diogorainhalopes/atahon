@@ -1,0 +1,28 @@
+name: Task
+description: Planned work for maintainers and agents
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is wrong or missing, with evidence.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Results someone else can check.
+      value: "- [ ] "
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Where to look
+      description: Files, constraints and decisions already made.
+  - type: input
+    id: depends
+    attributes:
+      label: Depends on
+      placeholder: "#30"

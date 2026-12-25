@@ -1,233 +1,94 @@
 # Contributing to Atahon
 
-Thank you for your interest in contributing to Atahon! This document provides guidelines and instructions for contributing code, documentation, and bug reports.
+GitHub issues are the only task tracker. People and coding agents follow the
+same steps.
 
-## Code of Conduct
+## From issue to merge
 
-Be respectful and professional. We aim to maintain a welcoming community for all contributors.
+1. **Pick an issue** labelled [`status: ready`](https://github.com/diogorainhalopes/atahon/issues?q=is%3Aissue+is%3Aopen+label%3A%22status%3A+ready%22), highest priority first (`P0`, then `P1`, then `P2`). Check that everything under "Depends on" is closed.
+2. **Claim it.** Maintainers and their agents replace `status: ready` with `status: in progress`. Everyone else leaves a comment.
+3. **Branch from `main`** as `<type>/<issue>-<short-name>`, for example `fix/30-safe-migrations`.
+4. **Do what "Done when" asks, and nothing else.** Open a new issue for anything else you find.
+5. **Open a PR** using the template, with `Closes #<issue>`. One issue per PR.
+6. **Get the checks green.** A maintainer, or an agent working for one, squash-merges it.
 
-## Getting Started
+If you stop before finishing, comment with what is left and put `status: ready` back.
 
-1. **Fork the repository** on GitHub
-2. **Clone your fork:**
-   ```sh
-   git clone https://github.com/YOUR_USERNAME/atahon.git
-   cd atahon
-   ```
-3. **Set up development environment:**
-   ```sh
-   make setup
-   ```
-4. **Create a feature branch:**
-   ```sh
-   git checkout -b feature/my-feature-name
-   ```
+An issue without a status label is waiting for something in its "Depends on" list. Once those are closed, anyone with write access can mark it `status: ready`.
 
-## Development Setup
+The maintainer reviews critical changes personally: stored library data and
+migrations, extension trust, app permissions, secrets, the release workflow, the
+license and the design direction. Only the maintainer decides
+`status: needs decision` issues and approves releases.
 
-### Requirements
-- Node.js 20+
-- JDK 21 (JDK 17+ minimum)
-- Android SDK with API level 24+ installed
+### Writing an issue
 
-### Quick Start
-```sh
-make setup      # Install deps + verify environment
-make android    # Build and run on device/emulator
-make lint       # Check code quality
-```
+Use the **Task** form. State the problem with evidence, and write "Done when" as
+results someone else can check. Give it one priority, one area and a milestone.
+Add `status: ready` only when a person or agent with no other context could
+start on it.
 
-## Code Style
+| Label | Meaning |
+|-------|---------|
+| `priority: P0` / `P1` / `P2` | Users blocked or losing data / next up / planned |
+| `area: …` | Part of the project |
+| `status: ready` | Free to pick up |
+| `status: in progress` | Someone is on it |
+| `status: needs decision` | Waiting for the maintainer |
 
-### TypeScript/JavaScript
-- **TypeScript** is strictly required — no plain JavaScript
-- Use path aliases (`@/*`, `@components/*`, etc.) for imports
-- Prefix unused variables with `_` to suppress linting warnings
-- Use `const` by default, `let` if reassignment needed
+## Setup
 
-### Components
-```tsx
-import Screen from '@components/Screen';
-import { useState } from 'react';
-
-export default function MyScreen() {
-  const [state, setState] = useState(false);
-
-  return (
-    <Screen className="flex-1 gap-4">
-      {/* NativeWind classes, not style objects */}
-    </Screen>
-  );
-}
-```
-
-### Styling
-- **NativeWind v4** with Tailwind CSS v3.4 (not v4)
-- Use `className` props, never `style` objects
-- All color tokens defined in `tailwind.config.js`
-- Dark theme by default (#0A0A0F base)
-
-### Database
-- Use Drizzle ORM for schema changes
-- Add migrations to `src/db/migrations/migrations.ts` (inline SQL, not drizzle-kit)
-- Timestamps: Unix seconds (`Math.floor(Date.now() / 1000)`), not milliseconds
-
-### State Management
-Choose the right layer:
-- **Settings** (persisted) → `settingsStore.ts` (Zustand + AsyncStorage)
-- **Database** (persistent data) → `src/db/schema.ts` + Drizzle
-- **Runtime** (transient) → in-memory Zustand stores (`downloadStore.ts`)
-- **Async/remote** (server state) → TanStack Query v5 hooks (`queries/*.ts`)
-
-## Commit Messages
-
-Use [Conventional Commits](https://www.conventionalcommits.org/):
-
-```
-feat: Add reader brightness control
-fix: Correct manga list pagination bug
-docs: Update README with architecture section
-refactor: Extract reader gesture logic to separate module
-test: Add unit tests for download queue
-chore: Update dependencies
-```
-
-## Testing
+You need Node.js 22, JDK 21 and the Android SDK. See [BUILD.md](BUILD.md) for details.
 
 ```sh
-make test       # Run Jest test suite (--passWithNoTests)
-make lint       # ESLint + TypeScript type check
+make setup      # install dependencies
+make android    # build and run on a device or emulator
+make lint       # ESLint and TypeScript
+make test       # Jest
 ```
 
-All code must pass linting before merging.
+Use npm, not pnpm or yarn. `android/` and `ios/` are generated by `make prebuild`;
+change `app.json` or the module instead.
 
-## Pull Requests
+## Code
 
-1. **Keep PRs focused** — one feature or bug fix per PR
-2. **Write a clear title and description**
-3. **Link related issues** — "Closes #123"
-4. **Ensure CI passes** — linting and tests must pass
-5. **Keep commits clean** — squash if needed, avoid merge commits
+- **TypeScript only**, with the path aliases from `tsconfig.json` (`@components/*`, `@db/*` and so on).
+- **Styling:** `StyleSheet` with tokens from `src/theme`. Do not add raw colours to screens or use NativeWind classes; it is being removed.
+- **State:** saved preferences in Zustand stores, library data in SQLite through `src/db/queries`, and async data in the hooks in `src/queries`.
+- **Database:** add migrations to `src/db/migrations/migrations.ts` and never edit one that has shipped. Timestamps are Unix seconds.
+- **Extensions:** `sourceId` is a string everywhere, because JavaScript cannot hold it as a number.
+- **Tests:** a bug fix comes with a test that fails without it. Tests live in `__tests__/`.
+- **Commits and PR titles:** [Conventional Commits](https://www.conventionalcommits.org/). Release notes are generated from them.
 
-### PR Template
-```markdown
-## Description
-Brief description of what this PR does.
+## Design and images
 
-## Related Issue
-Closes #123
+A PR that changes anything visible, in the app or on the website, must show it:
 
-## Changes
-- Change 1
-- Change 2
+- Before and after screenshots of every changed screen, taken from a running build. A new screen only needs an "after".
+- A short video when motion or a gesture changes.
+- Empty, loading and error states, if they changed.
 
-## Testing
-How to test these changes locally.
+Publish them as a [pull request artifact](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/adding-artifacts-to-a-pull-request)
+named `ui-walkthrough`. Write a short `ui-walkthrough.md` that shows each image and says what
+changed, then run this from the folder that holds the files:
 
-## Checklist
-- [ ] Code follows style guidelines
-- [ ] `make lint` passes
-- [ ] `make test` passes
-- [ ] Documentation updated (if needed)
+```sh
+gh extension install github/gh-pr-artifact   # once
+gh pr-artifact publish <pr-number> --name ui-walkthrough --body-file ui-walkthrough.md \
+  --attach ./before.png --attach ./after.png
 ```
 
-## Reporting Bugs
+Publish again under the same name after changing the UI, so the artifact matches the
+latest commit. Reports such as performance measurements can be artifacts too.
+Artifacts are public, so do not show personal data or copyrighted covers.
 
-Use the GitHub Issues page. Include:
+No AI-generated art. Use real screenshots of the app and freely licensed manga
+art, and record the source and license of each image in the PR.
 
-- **Device/OS:** e.g., "Pixel 7, Android 14"
-- **Atahon version:** e.g., "v1.2.3"
-- **Steps to reproduce:** Clear reproduction steps
-- **Expected behavior:** What should happen
-- **Actual behavior:** What actually happens
-- **Screenshots/logs:** Helpful for UI bugs
+## Security
 
-Example:
-```
-Device: Samsung Galaxy S24, Android 15
-Atahon version: v1.3.0
-
-Steps to reproduce:
-1. Open Library tab
-2. Select a manga with 100+ chapters
-3. Scroll to bottom
-4. Press "Load More"
-
-Expected: Next batch of chapters loads
-Actual: App crashes with blank error
-
-Logs: ...
-```
-
-## Feature Requests
-
-Use GitHub Discussions or Issues with a clear description:
-- **Use case:** Why is this feature needed?
-- **Proposed solution:** How should it work?
-- **Alternatives:** Other possible approaches?
-
-## Documentation
-
-- **README.md** — High-level project overview and setup
-- **CLAUDE.md** — Detailed developer reference (project conventions, architecture)
-- **docs/src/** — User-facing documentation (Astro site)
-- **Inline comments** — Complex logic needs comments explaining "why", not "what"
-
-When adding features, update relevant docs!
-
-## Architecture Notes
-
-### Extension Bridge
-The `modules/extension-bridge/` Kotlin module handles extension loading:
-- Extensions are signature-verified APKs
-- Loaded with `ChildFirstPathClassLoader` (Mihon-compatible)
-- See `CLAUDE.md` for detailed constraints and implementation notes
-
-### Reader System
-The reader in `src/reader/` supports 4 modes with gesture handling and overlay UI:
-- Webtoon (vertical scroll)
-- Left-to-Right (LTR)
-- Right-to-Left (RTL)
-- Vertical Paged
-
-Add new reader features to `src/reader/` and test on multiple device sizes.
-
-### Downloads
-- Files stored at `documentDirectory/manga/<mangaId>/<chapterId>/`
-- Completion sentinel: `pages.json` written last
-- Dual-tracked in DB + Zustand store
-- Worker respects `concurrentDownloads` setting
-
-## Performance Considerations
-
-- **Flash Lists** — Use `@shopify/flash-list` for long lists, not FlatList
-- **Reanimated** — Use Reanimated 4 for smooth animations (not JS-driven)
-- **Query caching** — TanStack Query handles cache invalidation
-- **Image loading** — Use `expo-image` with progressive loading
-
-## Common Tasks
-
-### Adding a new setting
-1. Add field to `readerStore.ts` or `settingsStore.ts`
-2. Create UI toggle/input in `app/(tabs)/more/settings/`
-3. Persist automatically via AsyncStorage
-
-### Adding a database table
-1. Add schema to `src/db/schema.ts`
-2. Create migration in `src/db/migrations/migrations.ts`
-3. Add query functions to `src/db/queries/`
-4. Create TanStack Query hook if needed in `src/queries/`
-
-### Adding a new reader mode
-1. Create viewer component in `src/reader/viewers/`
-2. Register in reader mode selector
-3. Add gesture handlers if needed
-4. Test on both portrait and landscape
-
-## Questions?
-
-Open a Discussion on GitHub or check `CLAUDE.md` for detailed architecture docs.
+Report problems privately, as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under the MIT License.
+Contributions are licensed under the [Apache License 2.0](LICENSE).

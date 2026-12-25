@@ -9,7 +9,7 @@
 [![GitHub release](https://img.shields.io/github/v/release/diogorainhalopes/atahon?style=flat-square&color=7C6EF8)](https://github.com/diogorainhalopes/atahon/releases)
 [![Platform](https://img.shields.io/badge/platform-Android-green?style=flat-square)](https://github.com/diogorainhalopes/atahon/releases)
 [![Expo SDK](https://img.shields.io/badge/Expo-55-blue?style=flat-square)](https://expo.dev)
-[![License](https://img.shields.io/badge/license-MIT-gray?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0-gray?style=flat-square)](LICENSE)
 
 [Download APK](https://github.com/diogorainhalopes/atahon/releases) · [Documentation](https://diogorainhalopes.github.io/atahon/docs/)
 
@@ -222,7 +222,7 @@ Atahon loads Mihon/Tachiyomi extension APKs natively via a custom Kotlin bridge 
 
 **Key Details:**
 - Extensions are Tachiyomi-compatible APKs (lib version 1.4–1.5 enforced)
-- Each extension is signature-verified via SHA-256 of APK signing certificates
+- Signature verification is not implemented yet ([#37](https://github.com/diogorainhalopes/atahon/issues/37)); only add repositories you trust
 - Loaded with ClassLoader that prioritizes extension code, falls back to host app for tachiyomi.* packages
 - Files must be marked read-only before loading (Android 14+ requirement)
 - `sourceId` is passed as `String` to avoid JavaScript precision loss with Long integers
@@ -319,16 +319,11 @@ Add new migrations to `src/db/migrations/migrations.ts`:
 
 ## Contributing
 
-Issues and pull requests are welcome!
-
-- **Bug reports** — Include device info, Atahon version, and reproduction steps
-- **Feature requests** — Discuss in issues before implementing large changes
-- **Code contributions** — Ensure `make lint` passes and follow existing code style
-  - Commit messages: use conventional commits (`feat:`, `fix:`, `docs:`, `refactor:`, etc.)
+Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to pick up an issue and open a pull request.
 
 ## License
 
-MIT
+[Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for credits.
 
 ## Disclaimer
 

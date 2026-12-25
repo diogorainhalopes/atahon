@@ -1,0 +1,34 @@
+name: Bug
+description: Something is broken
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you got. Include the exact error text.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Atahon version
+      placeholder: 0.6.0
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      placeholder: Pixel 8, Android 16
+    validations:
+      required: true
+  - type: input
+    id: extension
+    attributes:
+      label: Extension and version
+      description: Only if the problem involves one source.
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or logs
