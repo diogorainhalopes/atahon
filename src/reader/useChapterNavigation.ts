@@ -18,7 +18,6 @@ const DEBOUNCE_MS = 2000;
 interface UseChapterNavigationParams {
   chapterId: number;
   mangaId: number;
-  chapterNumber: number | null;
   totalPages: number;
   smartDownloads?: boolean;
 }
@@ -26,7 +25,6 @@ interface UseChapterNavigationParams {
 export function useChapterNavigation({
   chapterId,
   mangaId,
-  chapterNumber,
   totalPages,
   smartDownloads = false,
 }: UseChapterNavigationParams) {
@@ -39,7 +37,6 @@ export function useChapterNavigation({
 
   const { data: adjacent, isLoading } = useAdjacentChapters(
     mangaId,
-    chapterNumber,
     chapterId,
   );
 

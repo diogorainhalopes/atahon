@@ -46,6 +46,13 @@ export const migrationJournal = {
       tag: '0004_source_memo',
       breakpoints: true,
     },
+    {
+      idx: 5,
+      version: '7',
+      when: 1700000005000,
+      tag: '0005_chapter_order',
+      breakpoints: true,
+    },
   ],
 };
 
@@ -152,6 +159,9 @@ export const migrationStatements = {
   '0004_source_memo': `
     ALTER TABLE manga ADD COLUMN memo TEXT;
     ALTER TABLE chapter ADD COLUMN memo TEXT;
+  `,
+  '0005_chapter_order': `
+    ALTER TABLE chapter ADD COLUMN source_order INTEGER DEFAULT 0 NOT NULL;
   `,
 };
 

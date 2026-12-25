@@ -12,7 +12,7 @@ jest.mock('@db/client', () => ({
 }));
 
 import { upsertChaptersFromSource } from '@db/queries/manga';
-import { getKnownChapter } from '@db/queries/reader';
+import { getAdjacentChapters, getChaptersForManga, getKnownChapter } from '@db/queries/reader';
 
 const fromSource = (over: Partial<SChapter>): SChapter => ({
   url: '/c/1', name: 'Chapter 1', date_upload: 1_000_000, chapter_number: 1, ...over,
@@ -48,4 +48,17 @@ it('gives a source back the memo it attached', async () => {
   await upsertChaptersFromSource(1, [fromSource({ url: '/c/3', memo: '{"key":"x"}' })]);
   const { id } = mockSqlite.prepare("SELECT id FROM chapter WHERE source_url = '/c/3'").get() as { id: number };
   expect(await getKnownChapter(id)).toMatchObject({ url: '/c/3', memo: '{"key":"x"}' });
+});
+
+it("follows the source's order, also for chapters added or renumbered later", async () => {
+  mockSqlite.exec("INSERT INTO manga (id, source_id, source_url, title, created_at, updated_at) VALUES (2, '1', '/b', 'B', 0, 0);");
+  const list = (...names: string[]) => names.map((name) => fromSource({ url: `/b/${name}`, name, chapter_number: -1 }));
+  await upsertChaptersFromSource(2, list('S1 Chapter 2', 'S1 Chapter 1', 'Prologue'));
+  await upsertChaptersFromSource(2, list('S2 Chapter 1', 'Extra', 'S1 Chapter 2', 'S1 Chapter 1', 'Prologue'));
+
+  const saved = await getChaptersForManga(2);
+  expect(saved.map((c) => c.name)).toEqual(['S2 Chapter 1', 'Extra', 'S1 Chapter 2', 'S1 Chapter 1', 'Prologue']);
+  expect(saved.map((c) => c.chapterNumber)).toEqual([1, null, 2, 1, null]);
+  const { prev, next } = await getAdjacentChapters(2, saved[2].id);
+  expect([prev?.name, next?.name]).toEqual(['S1 Chapter 1', 'Extra']);
 });

@@ -57,13 +57,12 @@ export function usePageList(
 
 export function useAdjacentChapters(
   mangaId: number,
-  chapterNumber: number | null,
   chapterId: number,
 ) {
   return useQuery({
     queryKey: readerKeys.adjacent(mangaId, chapterId),
-    queryFn: () => getAdjacentChapters(mangaId, chapterNumber, chapterId),
+    queryFn: () => getAdjacentChapters(mangaId, chapterId),
     enabled: mangaId > 0,
-    staleTime: Infinity,
+    staleTime: 0, // a refresh may have added the next chapter
   });
 }
