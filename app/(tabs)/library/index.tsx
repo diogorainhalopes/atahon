@@ -192,7 +192,7 @@ function ListItem({
         )}
         {selectionMode && selected && (
           <View style={styles.listItemCheckmark}>
-            <Check size={14} color="#ffffff" strokeWidth={3} />
+            <Check size={14} color="#ffffff" weight="bold" />
           </View>
         )}
       </View>
