@@ -1,409 +1,308 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, GearSix } from 'phosphor-react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-  runOnJS,
-} from 'react-native-reanimated';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
-import { colors } from '@theme/colors';
-import { typography, fontFamily } from '@theme/typography';
-import { spacing, radius } from '@theme/spacing';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ArrowLeft, SkipBack, SkipForward, SlidersHorizontal } from 'phosphor-react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+import type { Chapter } from '@db/schema';
+import { color, duration, ease, radius, space, spring } from '@theme';
+import { IconButton, Text } from '@ui';
 import { useReaderStore } from '@stores/readerStore';
+import { haptic } from '@utils/haptics';
 import { ReaderSettingsSheet } from './ReaderSettingsSheet';
 import type { ReaderPage } from './types';
 
-const AUTO_HIDE_MS = 5000;
-const BUBBLE_W = 90;
-const BUBBLE_H = 120;
-const BUBBLE_GAP = 16;
+const HIDE_AFTER = 5000;
 
 interface ReaderOverlayProps {
-  chapterName: string;
   mangaTitle: string;
+  chapterName: string;
   currentPage: number;
   totalPages: number;
   pages: ReaderPage[];
+  prevChapter: Chapter | null;
+  nextChapter: Chapter | null;
   onSeekPage: (page: number) => void;
+  onChapterNavigate: (chapterId: number) => void;
 }
 
-export function ReaderOverlay({
-  chapterName,
-  mangaTitle,
-  currentPage,
-  totalPages,
-  pages,
-  onSeekPage,
-}: ReaderOverlayProps) {
+export function ReaderOverlay(props: ReaderOverlayProps) {
+  const { mangaTitle, chapterName, currentPage, totalPages, pages, prevChapter, nextChapter, onSeekPage, onChapterNavigate } = props;
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const isVisible = useReaderStore((s) => s.isOverlayVisible);
-  const setOverlayVisible = useReaderStore((s) => s.setOverlayVisible);
-  const scrubberBlur = useReaderStore((s) => s.scrubberBlur);
-
-  const [settingsVisible, setSettingsVisible] = useState(false);
-  const autoHideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  // Animated opacity
-  const opacity = useSharedValue(0);
+  const visible = useReaderStore((s) => s.isOverlayVisible);
+  const setVisible = useReaderStore((s) => s.setOverlayVisible);
+  const blurPreview = useReaderStore((s) => s.scrubberBlur);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  /** Changes on every touch, which starts the wait again. */
+  const [touched, setTouched] = useState(0);
+  const [scrubbing, setScrubbing] = useState(false);
 
   useEffect(() => {
-    opacity.value = withTiming(isVisible ? 1 : 0, { duration: 200 });
+    if (!visible || settingsOpen || scrubbing) return;
+    const timer = setTimeout(() => setVisible(false), HIDE_AFTER);
+    return () => clearTimeout(timer);
+  }, [visible, settingsOpen, scrubbing, touched, setVisible]);
 
-    if (isVisible) {
-      resetAutoHide();
-    } else {
-      clearTimeout(autoHideTimer.current);
-    }
-
-    return () => clearTimeout(autoHideTimer.current);
-  }, [isVisible]);
-
-  function resetAutoHide() {
-    clearTimeout(autoHideTimer.current);
-    autoHideTimer.current = setTimeout(() => {
-      setOverlayVisible(false);
-    }, AUTO_HIDE_MS);
-  }
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
+  const shown = useSharedValue(0);
+  useEffect(() => {
+    shown.value = withTiming(visible ? 1 : 0, {
+      duration: visible ? duration.slow : duration.base,
+      easing: visible ? ease.out : ease.in,
+    });
+  }, [visible, shown]);
+  const topStyle = useAnimatedStyle(() => ({
+    opacity: shown.value,
+    transform: [{ translateY: interpolate(shown.value, [0, 1], [-48, 0]) }],
+  }));
+  const bottomStyle = useAnimatedStyle(() => ({
+    opacity: shown.value,
+    transform: [{ translateY: interpolate(shown.value, [0, 1], [72, 0]) }],
   }));
 
-  const handleScrub = useCallback(
+  const seek = useCallback(
     (page: number) => {
-      resetAutoHide();
+      setTouched((n) => n + 1);
       onSeekPage(page);
     },
     [onSeekPage],
   );
 
-  if (!isVisible && opacity.value === 0) return null;
+  const hiding = {
+    pointerEvents: visible ? 'box-none' : 'none',
+    importantForAccessibility: visible ? 'auto' : 'no-hide-descendants',
+  } as const;
 
   return (
     <>
-      <Animated.View style={[StyleSheet.absoluteFill, animatedStyle]} pointerEvents="box-none">
-        {/* ── Top bar ──────────────────────────────────────────────── */}
-        <LinearGradient
-          colors={['rgba(0,0,0,0.85)', 'rgba(0,0,0,0)']}
-          style={[styles.topBar, { paddingTop: insets.top + spacing[2] }]}
-        >
-          <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={12}>
-            <ArrowLeft size={22} color={colors.text.primary} />
-          </Pressable>
-          <View style={styles.titleBlock}>
-            <Text style={styles.chapterName} numberOfLines={1}>
-              {chapterName}
+      <Animated.View style={[styles.top, { paddingTop: insets.top }, topStyle]} {...hiding}>
+        <IconButton icon={ArrowLeft} label="Back" onPress={() => router.back()} />
+        <View style={styles.titles}>
+          <Text variant="heading" numberOfLines={1}>
+            {chapterName}
+          </Text>
+          {!!mangaTitle && (
+            <Text variant="caption" tone="muted" numberOfLines={1}>
+              {mangaTitle}
             </Text>
-            {mangaTitle ? (
-              <Text style={styles.mangaTitle} numberOfLines={1}>
-                {mangaTitle}
-              </Text>
-            ) : null}
-          </View>
-          <Pressable
-            onPress={() => {
-              resetAutoHide();
-              setSettingsVisible(true);
-            }}
-            style={styles.settingsBtn}
-            hitSlop={12}
-          >
-            <GearSix size={20} color={colors.text.primary} />
-          </Pressable>
-        </LinearGradient>
+          )}
+        </View>
+        <IconButton icon={SlidersHorizontal} label="Reading settings" onPress={() => setSettingsOpen(true)} />
+      </Animated.View>
 
-        {/* ── Bottom bar ───────────────────────────────────────────── */}
-        <LinearGradient
-          colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.85)']}
-          style={[styles.bottomBar, { paddingBottom: insets.bottom + spacing[2] }]}
-        >
-          {/* Page scrubber */}
-          {totalPages > 1 && (
-            <PageScrubber
+      <Animated.View style={[styles.bottom, { paddingBottom: insets.bottom + space.md }, bottomStyle]} {...hiding}>
+        <View style={styles.controls}>
+          <IconButton
+            icon={SkipBack}
+            weight="fill"
+            label="Previous chapter"
+            disabled={!prevChapter}
+            onPress={() => prevChapter && onChapterNavigate(prevChapter.id)}
+          />
+          {totalPages > 1 ? (
+            <Scrubber
               currentPage={currentPage}
               totalPages={totalPages}
               pages={pages}
-              onSeek={handleScrub}
-              scrubberBlur={scrubberBlur}
+              blurPreview={blurPreview}
+              onScrubbing={setScrubbing}
+              onSeek={seek}
             />
+          ) : (
+            <View style={styles.fill} />
           )}
-        </LinearGradient>
+          <IconButton
+            icon={SkipForward}
+            weight="fill"
+            label="Next chapter"
+            disabled={!nextChapter}
+            onPress={() => nextChapter && onChapterNavigate(nextChapter.id)}
+          />
+        </View>
       </Animated.View>
 
-      <ReaderSettingsSheet
-        visible={settingsVisible}
-        onClose={() => setSettingsVisible(false)}
-      />
+      <ReaderSettingsSheet visible={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </>
   );
 }
 
-// ─── PageScrubber ──────────────────────────────────────────────────────────────
+const PREVIEW = { width: 108, height: 152 };
+const THUMB = 22;
 
-interface PageScrubberProps {
+interface ScrubberProps {
   currentPage: number;
   totalPages: number;
   pages: ReaderPage[];
+  blurPreview: boolean;
+  onScrubbing: (scrubbing: boolean) => void;
   onSeek: (page: number) => void;
-  scrubberBlur: boolean;
 }
 
-function PageScrubber({ currentPage, totalPages, pages, onSeek, scrubberBlur }: PageScrubberProps) {
-  const [trackWidth, setTrackWidth] = useState(0);
-  const [hoveredPage, setHoveredPage] = useState(currentPage);
+function Scrubber({ currentPage, totalPages, pages, blurPreview, onScrubbing, onSeek }: ScrubberProps) {
+  const [width, setWidth] = useState(0);
+  const [hovered, setHovered] = useState<number | null>(null);
+  const last = totalPages - 1;
 
-  const thumbX = useSharedValue(0);
-  const isDragging = useSharedValue(false);
-  const dragPage = useSharedValue(currentPage);
+  const x = useSharedValue(0);
+  const held = useSharedValue(0);
+  const page = useSharedValue(currentPage);
+  const holding = useRef(false);
 
-  // Sync thumb to currentPage when not dragging
   useEffect(() => {
-    if (trackWidth <= 0) return;
-    const progress = totalPages > 1 ? currentPage / (totalPages - 1) : 0;
-    thumbX.value = withTiming(progress * trackWidth, { duration: 150 });
-  }, [currentPage, totalPages, trackWidth]);
+    if (width > 0 && !holding.current) x.value = withTiming((currentPage / last) * width, { duration: duration.base });
+  }, [currentPage, last, width, x]);
 
-  // UI-thread helper: x pixels → page index
-  function xToPage(x: number): number {
+  const hover = useCallback(
+    (next: number) => {
+      if (!holding.current) onScrubbing(true);
+      else haptic('tick');
+      holding.current = true;
+      setHovered(next);
+    },
+    [onScrubbing],
+  );
+  const release = useCallback(
+    (final: number) => {
+      holding.current = false;
+      setHovered(null);
+      onScrubbing(false);
+      onSeek(final);
+    },
+    [onScrubbing, onSeek],
+  );
+
+  const move = (at: number, first: boolean) => {
     'worklet';
-    const ratio = Math.max(0, Math.min(1, x / trackWidth));
-    return Math.round(ratio * (totalPages - 1));
-  }
-
-  const panGesture = Gesture.Pan()
+    x.value = Math.max(0, Math.min(width, at));
+    const next = Math.round((x.value / width) * last);
+    if (!first && next === page.value) return;
+    page.value = next;
+    scheduleOnRN(hover, next);
+  };
+  const drag = Gesture.Pan()
     .minDistance(0)
     .onBegin((e) => {
-      'worklet';
-      isDragging.value = true;
-      const x = Math.max(0, Math.min(trackWidth, e.x));
-      thumbX.value = x;
-      const page = xToPage(x);
-      dragPage.value = page;
-      runOnJS(setHoveredPage)(page);
+      held.value = withSpring(1, spring.press);
+      move(e.x, true);
     })
-    .onUpdate((e) => {
-      'worklet';
-      const x = Math.max(0, Math.min(trackWidth, e.x));
-      thumbX.value = x;
-      const page = xToPage(x);
-      if (page !== dragPage.value) {
-        dragPage.value = page;
-        runOnJS(setHoveredPage)(page);
-      }
-    })
+    .onUpdate((e) => move(e.x, false))
     .onFinalize(() => {
-      'worklet';
-      isDragging.value = false;
-      runOnJS(onSeek)(dragPage.value);
+      held.value = withTiming(0, { duration: duration.fast });
+      scheduleOnRN(release, page.value);
     });
 
-  const fillStyle = useAnimatedStyle(() => ({ width: thumbX.value }));
-  const thumbStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: thumbX.value - 7 }],
+  const fill = useAnimatedStyle(() => ({ width: x.value }));
+  const thumb = useAnimatedStyle(() => ({
+    transform: [{ translateX: x.value - THUMB / 2 }, { scale: interpolate(held.value, [0, 1], [0.72, 1]) }],
   }));
-  const bubbleStyle = useAnimatedStyle(() => {
-    const clampedX = Math.max(
-      BUBBLE_W / 2,
-      Math.min(trackWidth - BUBBLE_W / 2, thumbX.value),
-    );
-    return {
-      opacity: isDragging.value
-        ? withTiming(1, { duration: 80 })
-        : withTiming(0, { duration: 150 }),
-      transform: [{ translateX: clampedX - BUBBLE_W / 2 }],
-    };
-  });
+  const preview = useAnimatedStyle(() => ({
+    opacity: held.value,
+    transform: [
+      { translateX: Math.max(0, Math.min(width - PREVIEW.width, x.value - PREVIEW.width / 2)) },
+      { translateY: interpolate(held.value, [0, 1], [20, 0]) },
+      { scale: interpolate(held.value, [0, 1], [0.86, 1]) },
+    ],
+  }));
 
+  const shownPage = pages[hovered ?? currentPage];
   return (
-    <View style={styles.scrubberContainer}>
-      <Text style={styles.scrubberText}>{currentPage + 1}</Text>
-
-      <View style={styles.scrubberTrackArea}>
-        {/* Bubble */}
-        <Animated.View style={[styles.bubble, bubbleStyle]} pointerEvents="none">
-          {pages[hoveredPage]?.state === 'ready' && pages[hoveredPage]?.imageUrl ? (
-            <Image
-              source={{ uri: pages[hoveredPage].imageUrl }}
-              style={styles.bubbleImg}
-              contentFit="cover"
-              blurRadius={scrubberBlur ? 6 : 0}
-            />
-          ) : (
-            <View style={styles.bubblePlaceholder} />
-          )}
-          <View style={styles.bubbleOverlay}>
-            <Text style={styles.bubbleLabel}>{hoveredPage + 1}</Text>
-          </View>
-          <View style={styles.bubbleTip} />
-        </Animated.View>
-
-        {/* Track */}
-        <GestureDetector gesture={panGesture}>
-          <Animated.View
-            style={styles.scrubberTrack}
-            onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
-          >
-            <View style={styles.scrubberTrackBg} />
-            <Animated.View style={[styles.scrubberFill, fillStyle]} />
-            <Animated.View style={[styles.scrubberThumb, thumbStyle]} />
+    <View style={styles.scrubber}>
+      <Text variant="numeral" style={styles.number} accessible={false}>
+        {(hovered ?? currentPage) + 1}
+      </Text>
+      <GestureDetector gesture={drag}>
+        <View
+          style={styles.track}
+          onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel="Page"
+          accessibilityValue={{ min: 1, max: totalPages, now: currentPage + 1, text: `${currentPage + 1} of ${totalPages}` }}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={(e) =>
+            onSeek(Math.max(0, Math.min(last, currentPage + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))
+          }
+        >
+          <View style={styles.line} />
+          <Animated.View style={[styles.line, styles.lineRead, fill]} />
+          <Animated.View style={[styles.thumb, thumb]} />
+          <Animated.View style={[styles.preview, preview]} pointerEvents="none">
+            {shownPage?.state === 'ready' && !!shownPage.imageUrl && (
+              <Image
+                source={{ uri: shownPage.imageUrl }}
+                contentFit="cover"
+                blurRadius={blurPreview ? 6 : 0}
+                style={StyleSheet.absoluteFill}
+                accessible={false}
+              />
+            )}
+            <View style={styles.previewTag}>
+              <Text variant="numeral" tone="onPaper">
+                {(hovered ?? currentPage) + 1}
+              </Text>
+            </View>
           </Animated.View>
-        </GestureDetector>
-      </View>
-
-      <Text style={styles.scrubberText}>{totalPages}</Text>
+        </View>
+      </GestureDetector>
+      <Text variant="numeral" tone="faint" style={styles.number} accessible={false}>
+        {totalPages}
+      </Text>
     </View>
   );
 }
 
-// ─── Styles ────────────────────────────────────────────────────────────────────
-
 const styles = StyleSheet.create({
-  // Top bar
-  topBar: {
+  fill: { flex: 1 },
+  top: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: spacing[4],
-    paddingBottom: spacing[8],
-    gap: spacing[3],
+    paddingHorizontal: space.xs,
+    paddingBottom: space.sm,
+    backgroundColor: color.ink,
   },
-  backBtn: {
-    padding: spacing[1],
-  },
-  titleBlock: {
-    flex: 1,
-    gap: 2,
-    alignItems: 'center',
-  },
-  chapterName: {
-    fontSize: typography.sizes.base,
-    fontFamily: fontFamily.semibold,
-    color: colors.text.primary,
-    textAlign: 'center',
-  },
-  mangaTitle: {
-    fontSize: typography.sizes.sm,
-    fontFamily: fontFamily.regular,
-    color: colors.text.secondary,
-    textAlign: 'center',
-  },
-  settingsBtn: {
-    padding: spacing[1],
-  },
-
-  // Bottom bar
-  bottomBar: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    paddingHorizontal: spacing[4],
-    paddingTop: spacing[8],
-    overflow: 'visible',
-  },
-
-  // Scrubber
-  scrubberContainer: {
+  titles: { flex: 1, paddingHorizontal: space.sm },
+  bottom: { position: 'absolute', bottom: 0, left: 0, right: 0, paddingTop: space.md, paddingHorizontal: space.md },
+  controls: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing[3],
-  },
-  scrubberText: {
-    fontSize: typography.sizes.sm,
-    fontFamily: fontFamily.medium,
-    color: colors.text.primary,
-    fontVariant: ['tabular-nums'],
-    minWidth: 28,
-    textAlign: 'center',
-  },
-  scrubberTrackArea: {
-    flex: 1,
-  },
-  scrubberTrack: {
-    height: 32,
-    justifyContent: 'center',
-  },
-  scrubberTrackBg: {
-    height: 3,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    borderRadius: 1.5,
-  },
-  scrubberFill: {
-    position: 'absolute',
-    left: 0,
-    height: 3,
-    backgroundColor: colors.reader.scrubber,
-    borderRadius: 1.5,
-  },
-  scrubberThumb: {
-    position: 'absolute',
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: colors.reader.scrubber,
-    top: 9,
-  },
-
-  // Bubble
-  bubble: {
-    position: 'absolute',
-    bottom: 32 + BUBBLE_GAP,
-    width: BUBBLE_W,
-    height: BUBBLE_H,
-    borderRadius: 6,
-    backgroundColor: 'rgba(0,0,0,0.88)',
+    minHeight: 64,
+    paddingHorizontal: space.sm,
+    borderRadius: radius.full,
+    backgroundColor: color.ink,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
-    alignItems: 'center',
-    overflow: 'hidden',
+    borderColor: color.line,
   },
-  bubbleImg: {
-    width: BUBBLE_W,
-    height: BUBBLE_H,
-  },
-  bubblePlaceholder: {
-    width: BUBBLE_W,
-    height: BUBBLE_H,
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bubbleOverlay: {
+  scrubber: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
+  number: { minWidth: 28, textAlign: 'center' },
+  track: { flex: 1, height: 48, justifyContent: 'center' },
+  line: { height: 4, borderRadius: radius.full, backgroundColor: color.pressed },
+  lineRead: { position: 'absolute', left: 0, backgroundColor: color.paper },
+  thumb: { position: 'absolute', width: THUMB, height: THUMB, borderRadius: radius.full, backgroundColor: color.paper },
+  preview: {
     position: 'absolute',
-    top: 0,
     left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    bottom: 68,
+    ...PREVIEW,
+    borderRadius: radius.cover,
+    overflow: 'hidden',
+    transformOrigin: 'bottom',
+    backgroundColor: color.raised,
   },
-  bubbleLabel: {
-    fontSize: typography.sizes.lg,
-    fontFamily: fontFamily.bold,
-    color: '#fff',
-    fontVariant: ['tabular-nums'],
-  },
-  bubbleTip: {
+  previewTag: {
     position: 'absolute',
-    bottom: -6,
-    left: BUBBLE_W / 2 - 6,
-    width: 12,
-    height: 12,
-    backgroundColor: 'rgba(0,0,0,0.88)',
-    transform: [{ rotate: '45deg' }],
-    borderBottomWidth: 1,
-    borderRightWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
+    left: 0,
+    bottom: 0,
+    minWidth: 36,
+    alignItems: 'center',
+    paddingHorizontal: space.sm,
+    borderTopRightRadius: radius.cover,
+    backgroundColor: color.paper,
   },
 });

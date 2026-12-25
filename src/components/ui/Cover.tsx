@@ -8,12 +8,13 @@ export interface CoverProps {
   uri: string | null | undefined;
   title: string;
   width: number;
+  onLoad?: () => void;
   children?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
 }
 
 /** A manga cover, or its title when there is none. */
-export const Cover = memo(function Cover({ uri, title, width, children, style }: CoverProps) {
+export const Cover = memo(function Cover({ uri, title, width, onLoad, children, style }: CoverProps) {
   return (
     <View style={[styles.cover, { width, height: width * COVER_RATIO }, style]}>
       {uri ? (
@@ -22,6 +23,7 @@ export const Cover = memo(function Cover({ uri, title, width, children, style }:
           recyclingKey={uri}
           contentFit="cover"
           transition={120}
+          onLoad={onLoad}
           style={StyleSheet.absoluteFill}
           accessible={false}
         />

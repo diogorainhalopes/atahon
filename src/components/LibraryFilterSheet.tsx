@@ -1,9 +1,27 @@
-import { Modal, Pressable, ScrollView, StyleSheet, Text, Switch, View } from 'react-native';
-import { colors } from '@theme/colors';
-import { typography, fontFamily } from '@theme/typography';
-import { radius, spacing } from '@theme/spacing';
+import { StyleSheet, View } from 'react-native';
+import { space } from '@theme';
+import { Button, Chip, Segmented, Setting, Sheet } from '@ui';
+import { useSettingsStore, type GridSize, type LibraryDisplayMode } from '@stores/settingsStore';
 
 export type MangaReadingStatus = 'completed' | 'caught_up' | 'reading' | 'not_started';
+
+const STATUSES: { label: string; value: MangaReadingStatus }[] = [
+  { label: 'Reading', value: 'reading' },
+  { label: 'Not started', value: 'not_started' },
+  { label: 'Caught up', value: 'caught_up' },
+  { label: 'Completed', value: 'completed' },
+];
+
+const LAYOUTS: { label: string; value: LibraryDisplayMode }[] = [
+  { label: 'Covers', value: 'grid' },
+  { label: 'List', value: 'list' },
+];
+
+const SIZES: { label: string; value: GridSize }[] = [
+  { label: 'Small', value: 'small' },
+  { label: 'Medium', value: 'medium' },
+  { label: 'Large', value: 'large' },
+];
 
 interface LibraryFilterSheetProps {
   visible: boolean;
@@ -13,145 +31,44 @@ interface LibraryFilterSheetProps {
   onClear: () => void;
 }
 
-export default function LibraryFilterSheet({
-  visible,
-  onClose,
-  activeFilters,
-  onToggle,
-  onClear,
-}: LibraryFilterSheetProps) {
-  const statuses: Array<{ label: string; value: MangaReadingStatus }> = [
-    { label: 'Completed', value: 'completed' },
-    { label: 'Caught Up', value: 'caught_up' },
-    { label: 'Reading', value: 'reading' },
-    { label: 'Not Started', value: 'not_started' },
-  ];
-
-  const hasActiveFilters = activeFilters.size > 0;
-
+export default function LibraryFilterSheet({ visible, onClose, activeFilters, onToggle, onClear }: LibraryFilterSheetProps) {
+  const { libraryDisplayMode, setLibraryDisplayMode, gridSize, setGridSize } = useSettingsStore();
   return (
-    <>
-      {visible && <Pressable style={styles.backdropFixed} onPress={onClose} />}
-      <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-        <Pressable style={styles.sheetContainer} onPress={onClose}>
-          <Pressable style={styles.sheet} onPress={() => {}}>
-            <View style={styles.handle} />
-            <Text style={styles.sheetTitle}>Filter by Status</Text>
-
-            <ScrollView showsVerticalScrollIndicator={false}>
-              {/* Status Toggles */}
-              {statuses.map((status) => (
-                <View key={status.value} style={styles.toggleRow}>
-                  <Text style={styles.settingLabel}>{status.label}</Text>
-                  <Switch
-                    value={activeFilters.has(status.value)}
-                    onValueChange={() => onToggle(status.value)}
-                    trackColor={{
-                      false: colors.surface.DEFAULT,
-                      true: colors.accent.muted,
-                    }}
-                    thumbColor={
-                      activeFilters.has(status.value)
-                        ? colors.accent.DEFAULT
-                        : colors.text.muted
-                    }
-                  />
-                </View>
-              ))}
-
-              {/* Divider */}
-              <View style={styles.divider} />
-
-              {/* Clear All */}
-              <Pressable
-                style={[styles.clearButton, !hasActiveFilters && styles.clearButtonDisabled]}
-                onPress={onClear}
-                disabled={!hasActiveFilters}
-              >
-                <Text
-                  style={[
-                    styles.clearButtonText,
-                    !hasActiveFilters && styles.clearButtonTextDisabled,
-                  ]}
-                >
-                  Clear All
-                </Text>
-              </Pressable>
-            </ScrollView>
-          </Pressable>
-        </Pressable>
-      </Modal>
-    </>
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title="View"
+      seeThrough
+      footer={
+        <>
+          <Button label="Clear filters" kind="soft" disabled={activeFilters.size === 0} onPress={onClear} style={styles.wide} />
+          <Button label="Done" onPress={onClose} style={styles.wide} />
+        </>
+      }
+    >
+      <View style={styles.body}>
+        <Setting label="Only show" flush>
+          <View style={styles.chips}>
+            {STATUSES.map(({ label, value }) => (
+              <Chip key={value} label={label} selected={activeFilters.has(value)} onPress={() => onToggle(value)} />
+            ))}
+          </View>
+        </Setting>
+        <Setting label="Layout" flush>
+          <Segmented label="Layout" options={LAYOUTS} value={libraryDisplayMode} onChange={setLibraryDisplayMode} />
+        </Setting>
+        {libraryDisplayMode === 'grid' && (
+          <Setting label="Cover size" flush>
+            <Segmented label="Cover size" options={SIZES} value={gridSize} onChange={setGridSize} />
+          </Setting>
+        )}
+      </View>
+    </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdropFixed: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    zIndex: 999,
-  },
-  sheetContainer: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  sheet: {
-    backgroundColor: colors.background.elevated,
-    borderTopLeftRadius: radius['2xl'],
-    borderTopRightRadius: radius['2xl'],
-    paddingHorizontal: spacing[5],
-    paddingBottom: spacing[8],
-    maxHeight: '70%',
-  },
-  handle: {
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.border.DEFAULT,
-    alignSelf: 'center',
-    marginTop: spacing[2],
-    marginBottom: spacing[4],
-  },
-  sheetTitle: {
-    fontSize: typography.sizes.h2,
-    fontFamily: fontFamily.semibold,
-    fontWeight: typography.weights.semibold,
-    color: colors.text.primary,
-    letterSpacing: -0.2,
-    marginBottom: spacing[4],
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing[4],
-  },
-  settingLabel: {
-    fontSize: typography.sizes.sm,
-    fontFamily: fontFamily.medium,
-    color: colors.text.secondary,
-  },
-  divider: {
-    marginVertical: spacing[4],
-    height: 1,
-    backgroundColor: colors.border.subtle,
-  },
-  clearButton: {
-    paddingVertical: spacing[3],
-    paddingHorizontal: spacing[4],
-    borderRadius: radius.md,
-    backgroundColor: colors.surface.DEFAULT,
-    alignItems: 'center',
-  },
-  clearButtonDisabled: {
-    opacity: 0.5,
-  },
-  clearButtonText: {
-    fontSize: typography.sizes.base,
-    fontFamily: fontFamily.semibold,
-    color: colors.accent.DEFAULT,
-  },
-  clearButtonTextDisabled: {
-    color: colors.text.muted,
-  },
+  body: { paddingHorizontal: space.xl },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.sm },
+  wide: { flex: 1 },
 });

@@ -27,14 +27,14 @@ export function TabHeader({ title, note, children }: { title: string; note?: str
 }
 
 /** The bar at the top of a screen that was opened from another one. */
-export function TopBar({ title, onBack, children }: { title?: string; onBack?: () => void; children?: React.ReactNode }) {
+export function TopBar({ title, clear = false, children }: { title?: string; /** For a bar that lies on artwork. */ clear?: boolean; children?: React.ReactNode }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   // A deep link can open this screen with nothing behind it.
   const back = () => (router.canGoBack() ? router.back() : router.replace('/library'));
   return (
-    <View style={[styles.top, { paddingTop: insets.top, height: insets.top + size.topBar }]}>
-      <IconButton icon={ArrowLeft} label="Back" onPress={onBack ?? back} />
+    <View style={[styles.top, { paddingTop: insets.top, height: insets.top + size.topBar }, clear && styles.clear]}>
+      <IconButton icon={ArrowLeft} label="Back" onPress={back} floating={clear} />
       <View style={styles.topTitle}>
         {!!title && (
           <Text variant="heading" accessibilityRole="header" numberOfLines={1}>
@@ -61,5 +61,6 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   note: { fontVariant: ['tabular-nums'] },
   top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xs, backgroundColor: color.ink },
+  clear: { backgroundColor: color.clear },
   topTitle: { flex: 1, paddingHorizontal: space.sm },
 });

@@ -1,21 +1,19 @@
-import '../global.css';
-
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
-import { useFonts } from '@expo-google-fonts/exo-2';
+import { useFonts, SofiaSans_400Regular, SofiaSans_500Medium, SofiaSans_700Bold } from '@expo-google-fonts/sofia-sans';
 import {
-  Exo2_400Regular,
-  Exo2_500Medium,
-  Exo2_600SemiBold,
-  Exo2_700Bold,
-} from '@expo-google-fonts/exo-2';
+  SofiaSansExtraCondensed_700Bold,
+  SofiaSansExtraCondensed_800ExtraBold,
+} from '@expo-google-fonts/sofia-sans-extra-condensed';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { ThemeProvider } from '@theme/ThemeProvider';
+import { color } from '@theme';
+import { ToastHost } from '@ui';
+import { CoverFlightHost } from '@components/CoverFlight';
 import { MigrationErrorScreen } from '@components/MigrationErrorScreen';
 
 import { runMigrations } from '@db/client';
@@ -33,10 +31,11 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    Exo2_400Regular,
-    Exo2_500Medium,
-    Exo2_600SemiBold,
-    Exo2_700Bold,
+    SofiaSans_400Regular,
+    SofiaSans_500Medium,
+    SofiaSans_700Bold,
+    SofiaSansExtraCondensed_700Bold,
+    SofiaSansExtraCondensed_800ExtraBold,
   });
   const [appReady, setAppReady] = useState(false);
   const [migrationError, setMigrationError] = useState<Error | null>(null);
@@ -126,41 +125,31 @@ export default function RootLayout() {
   if (migrationError) {
     return (
       <SafeAreaProvider>
-        <ThemeProvider>
-          <StatusBar style="light" backgroundColor="#080808" />
-          <MigrationErrorScreen error={migrationError} onRetry={() => setAttempt((n) => n + 1)} />
-        </ThemeProvider>
+        <StatusBar style="light" />
+        <MigrationErrorScreen error={migrationError} onRetry={() => setAttempt((n) => n + 1)} />
       </SafeAreaProvider>
     );
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: color.ink }}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
-          <ThemeProvider>
-          <StatusBar style="light" backgroundColor="#080808" />
-
-          <Stack screenOptions={{ headerShown: false, animation: 'fade_from_bottom', animationDuration: 320 }}>
+          <StatusBar style="light" />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              animation: 'slide_from_right',
+              contentStyle: { backgroundColor: color.ink },
+            }}
+          >
             <Stack.Screen name="(tabs)" options={{ animation: 'none' }} />
-            <Stack.Screen name="(modals)" options={{ presentation: 'transparentModal', headerShown: false, animation: 'fade' }} />
-            <Stack.Screen name="extensions" options={{ animation: 'fade_from_bottom', animationDuration: 320 }} />
-            <Stack.Screen name="downloads" options={{ animation: 'fade_from_bottom', animationDuration: 320 }} />
-            <Stack.Screen name="settings" options={{ animation: 'fade_from_bottom', animationDuration: 320 }} />
-            <Stack.Screen name="buckets" options={{ animation: 'fade_from_bottom', animationDuration: 320 }} />
-
-            <Stack.Screen
-              name="manga/[mangaId]/index"
-              options={{ animation: 'fade_from_bottom', animationDuration: 320 }}
-            />
-
-            <Stack.Screen
-              name="manga/[mangaId]/reader/[chapterId]"
-              options={{ animation: 'fade_from_bottom', animationDuration: 300 }}
-            />
+            {/* The cover flies there by itself, so the screen around it only fades. */}
+            <Stack.Screen name="manga/[mangaId]/index" options={{ animation: 'fade', animationDuration: 220 }} />
+            <Stack.Screen name="manga/[mangaId]/reader/[chapterId]" options={{ animation: 'fade_from_bottom' }} />
           </Stack>
-          </ThemeProvider>
-
+          <CoverFlightHost />
+          <ToastHost />
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

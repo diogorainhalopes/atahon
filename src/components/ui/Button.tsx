@@ -51,7 +51,7 @@ export function Button({
     >
       {/* The label keeps its place while loading, so the button does not change width. */}
       <View style={[styles.content, loading && styles.hidden]}>
-        {IconGlyph && <IconGlyph size={compact ? 18 : size.iconSmall} color={onFill} weight="bold" />}
+        {IconGlyph && <IconGlyph size={compact ? 18 : size.iconSmall} color={onFill} weight="fill" />}
         <Text variant="label" style={[styles.label, { color: onFill }]} numberOfLines={1}>
           {label}
         </Text>

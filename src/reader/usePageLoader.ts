@@ -18,7 +18,7 @@ export function usePageLoader(
   const [enableNetworkQuery, setEnableNetworkQuery] = useState(false);
   const [isOfflineChecking, setIsOfflineChecking] = useState(!!(mangaId && chapterId));
 
-  const { data: rawPages, isLoading, error } = usePageList(sourceId, chapterId, enableNetworkQuery);
+  const { data: rawPages, isLoading, error, refetch } = usePageList(sourceId, chapterId, enableNetworkQuery);
 
   const pagesRef = useRef<Map<number, ReaderPage>>(new Map());
   const [renderKey, setRenderKey] = useState(0);
@@ -272,6 +272,7 @@ export function usePageLoader(
   }
 
   return {
+    reload: refetch,
     pages,
     totalPages,
     isLoading,
