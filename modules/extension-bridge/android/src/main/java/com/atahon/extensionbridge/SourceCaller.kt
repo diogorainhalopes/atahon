@@ -10,8 +10,6 @@ import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.model.SMangaImpl
 import eu.kanade.tachiyomi.source.online.HttpSource
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +22,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
+// One at a time: a decoded page can take over 100 MB.
 private val compressionDispatcher = Dispatchers.IO.limitedParallelism(1)
 
 object SourceCaller {
@@ -182,37 +181,13 @@ object SourceCaller {
                         val file = File(destPath.removePrefix("file://"))
                         file.parentFile?.mkdirs()
 
-                        if (quality > 0) {
-                            // Read bytes first (network I/O is already done)
-                            val imageBytes = body.byteStream().readBytes()
-
-                            // Compress on dedicated thread to avoid blocking concurrent downloads
-                            withContext(compressionDispatcher) {
-                                val raw = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
-                                    ?: throw Exception("Failed to decode image")
-
-                                val bitmap = if (maxWidth > 0 && raw.width > maxWidth) {
-                                    val ratio = maxWidth.toFloat() / raw.width
-                                    val newH = (raw.height * ratio).toInt()
-                                    Bitmap.createScaledBitmap(raw, maxWidth, newH, true).also {
-                                        if (it !== raw) raw.recycle()
-                                    }
-                                } else raw
-
-                                file.outputStream().use { out ->
-                                    val format = if (android.os.Build.VERSION.SDK_INT >= 30)
-                                        Bitmap.CompressFormat.WEBP_LOSSY
-                                    else
-                                        @Suppress("DEPRECATION") Bitmap.CompressFormat.WEBP
-                                    bitmap.compress(format, quality, out)
-                                }
-                                bitmap.recycle()
-                            }
-                        } else {
-                            file.outputStream().use { out ->
-                                body.byteStream().copyTo(out)
-                                out.flush()
-                            }
+                        val original = if (quality > 0) body.bytes() else null
+                        val smaller = original?.let {
+                            withContext(compressionDispatcher) { PageCompressor.compress(it, quality, maxWidth) }
+                        }
+                        file.outputStream().use { out ->
+                            if (original != null) out.write(smaller ?: original)
+                            else body.byteStream().copyTo(out)
                         }
                     }
                     JSONObject().put("status", 200).toString()

@@ -19,6 +19,7 @@ export interface DownloadItem {
 interface DownloadState {
   queue: DownloadItem[];
   isRunning: boolean;
+  waitingForWifi: boolean;
   cancelledChapterIds: Set<number>;
   // Actions
   enqueue: (item: Omit<DownloadItem, 'status' | 'progress' | 'addedAt'>) => void;
@@ -27,6 +28,7 @@ interface DownloadState {
   remove: (chapterId: number) => void;
   removeMany: (chapterIds: number[]) => void;
   setRunning: (running: boolean) => void;
+  setWaitingForWifi: (waiting: boolean) => void;
   clearCompleted: () => void;
   markCancelled: (chapterId: number) => void;
   clearCancelled: (chapterId: number) => void;
@@ -35,6 +37,7 @@ interface DownloadState {
 export const useDownloadStore = create<DownloadState>((set) => ({
   queue: [],
   isRunning: false,
+  waitingForWifi: false,
   cancelledChapterIds: new Set<number>(),
 
   enqueue: (item) =>
@@ -84,6 +87,7 @@ export const useDownloadStore = create<DownloadState>((set) => ({
     }),
 
   setRunning: (isRunning) => set({ isRunning }),
+  setWaitingForWifi: (waitingForWifi) => set({ waitingForWifi }),
 
   clearCompleted: () =>
     set((s) => ({ queue: s.queue.filter((q) => q.status !== 'completed') })),
