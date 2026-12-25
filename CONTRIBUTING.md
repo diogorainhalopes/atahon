@@ -10,14 +10,16 @@ same steps.
 3. **Branch from `main`** as `<type>/<issue>-<short-name>`, for example `fix/30-safe-migrations`.
 4. **Do what "Done when" asks, and nothing else.** Open a new issue for anything else you find.
 5. **Open a PR** using the template, with `Closes #<issue>`. One issue per PR.
-6. **Get the checks green.** The maintainer reviews and squash-merges.
+6. **Get the checks green.** A maintainer, or an agent working for one, squash-merges it.
 
 If you stop before finishing, comment with what is left and put `status: ready` back.
 
 An issue without a status label is waiting for something in its "Depends on" list. Once those are closed, anyone with write access can mark it `status: ready`.
 
-Only the maintainer merges, changes `status: needs decision` issues, or runs the
-release workflow.
+The maintainer reviews critical changes personally: stored library data and
+migrations, extension trust, app permissions, secrets, the release workflow, the
+license and the design direction. Only the maintainer decides
+`status: needs decision` issues and approves releases.
 
 ### Writing an issue
 
