@@ -22,12 +22,18 @@ import java.net.URI
 import java.net.URISyntaxException
 import java.security.MessageDigest
 
+/**
+ * The `*Request` and `*Parse` helpers are what library 1.4 and 1.5 extensions implement. Version 1.6
+ * dropped them, so they throw here instead of being abstract.
+ */
 @Suppress("unused")
 abstract class HttpSource : CatalogueSource {
 
     protected val network: NetworkHelper by injectLazy()
 
     abstract val baseUrl: String
+
+    open fun getHomeUrl(): String = baseUrl
 
     open val versionId = 1
 
@@ -58,9 +64,9 @@ abstract class HttpSource : CatalogueSource {
             .map { response -> popularMangaParse(response) }
     }
 
-    protected abstract fun popularMangaRequest(page: Int): Request
+    protected open fun popularMangaRequest(page: Int): Request = throw UnsupportedOperationException()
 
-    protected abstract fun popularMangaParse(response: Response): MangasPage
+    protected open fun popularMangaParse(response: Response): MangasPage = throw UnsupportedOperationException()
 
     @Deprecated("Use the non-RxJava API instead", replaceWith = ReplaceWith("getSearchManga"))
     override fun fetchSearchManga(page: Int, query: String, filters: FilterList): Observable<MangasPage> {
@@ -73,9 +79,9 @@ abstract class HttpSource : CatalogueSource {
         }.map { response -> searchMangaParse(response) }
     }
 
-    protected abstract fun searchMangaRequest(page: Int, query: String, filters: FilterList): Request
+    protected open fun searchMangaRequest(page: Int, query: String, filters: FilterList): Request = throw UnsupportedOperationException()
 
-    protected abstract fun searchMangaParse(response: Response): MangasPage
+    protected open fun searchMangaParse(response: Response): MangasPage = throw UnsupportedOperationException()
 
     @Deprecated("Use the non-RxJava API instead", replaceWith = ReplaceWith("getLatestUpdates"))
     override fun fetchLatestUpdates(page: Int): Observable<MangasPage> {
@@ -84,9 +90,9 @@ abstract class HttpSource : CatalogueSource {
             .map { response -> latestUpdatesParse(response) }
     }
 
-    protected abstract fun latestUpdatesRequest(page: Int): Request
+    protected open fun latestUpdatesRequest(page: Int): Request = throw UnsupportedOperationException()
 
-    protected abstract fun latestUpdatesParse(response: Response): MangasPage
+    protected open fun latestUpdatesParse(response: Response): MangasPage = throw UnsupportedOperationException()
 
     @Suppress("DEPRECATION")
     override suspend fun getMangaDetails(manga: SManga): SManga {
@@ -104,7 +110,7 @@ abstract class HttpSource : CatalogueSource {
         return GET(baseUrl + manga.url, headers)
     }
 
-    protected abstract fun mangaDetailsParse(response: Response): SManga
+    protected open fun mangaDetailsParse(response: Response): SManga = throw UnsupportedOperationException()
 
     @Suppress("DEPRECATION")
     override suspend fun getChapterList(manga: SManga): List<SChapter> {
@@ -122,9 +128,9 @@ abstract class HttpSource : CatalogueSource {
         return GET(baseUrl + manga.url, headers)
     }
 
-    protected abstract fun chapterListParse(response: Response): List<SChapter>
+    protected open fun chapterListParse(response: Response): List<SChapter> = throw UnsupportedOperationException()
 
-    protected abstract fun chapterPageParse(response: Response): SChapter
+    protected open fun chapterPageParse(response: Response): SChapter = throw UnsupportedOperationException()
 
     @Suppress("DEPRECATION")
     override suspend fun getPageList(chapter: SChapter): List<Page> {
@@ -142,7 +148,7 @@ abstract class HttpSource : CatalogueSource {
         return GET(baseUrl + chapter.url, headers)
     }
 
-    protected abstract fun pageListParse(response: Response): List<Page>
+    protected open fun pageListParse(response: Response): List<Page> = throw UnsupportedOperationException()
 
     @Suppress("DEPRECATION")
     open suspend fun getImageUrl(page: Page): String {
@@ -160,7 +166,7 @@ abstract class HttpSource : CatalogueSource {
         return GET(page.url, headers)
     }
 
-    protected abstract fun imageUrlParse(response: Response): String
+    protected open fun imageUrlParse(response: Response): String = throw UnsupportedOperationException()
 
     open suspend fun getImage(page: Page): Response {
         return client.newCachelessCallWithProgress(imageRequest(page), page)

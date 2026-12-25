@@ -218,7 +218,7 @@ export async function upsertChaptersFromSource(
       mangaId,
       sourceUrl: ch.url,
       name: ch.name,
-      chapterNumber: ch.chapter_number === -1 ? null : ch.chapter_number,
+      chapterNumber: ch.chapter_number >= 0 ? ch.chapter_number : null,
       volumeNumber: ch.volume_number ?? null,
       scanlator: ch.scanlator ?? null,
       uploadDate: ch.date_upload > 0 ? Math.floor(ch.date_upload / 1000) : null,

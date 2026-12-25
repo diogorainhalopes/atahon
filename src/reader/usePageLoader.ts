@@ -147,21 +147,13 @@ export function usePageLoader(
         map.set(p.index, {
           index: p.index,
           url: p.url,
-          imageUrl: p.imageUrl,
-          state: p.imageUrl ? 'ready' : 'queue',
+          state: 'queue',
         });
       }
     }
     pagesRef.current = map;
     resolvingRef.current.clear();
     setRenderKey((k) => k + 1);
-
-    // Prefetch pages that already have imageUrl
-    for (const p of rawPages) {
-      if (p.imageUrl) {
-        Image.prefetch(p.imageUrl).catch(() => {});
-      }
-    }
   }, [rawPages, isLocallyLoaded]);
 
   // Resolve URLs and prefetch when currentPage changes
@@ -196,44 +188,53 @@ export function usePageLoader(
     }
   }, [currentPage, rawPages, preloadCount]);
 
-  async function resolvePageUrl(index: number) {
+  async function resolvePageUrl(index: number, refresh = false) {
     const page = pagesRef.current.get(index);
     if (!page || page.state === 'ready' || resolvingRef.current.has(index)) return;
 
     resolvingRef.current.add(index);
 
+    // Opening another chapter replaces the map; a late result must not end up in it.
+    const map = pagesRef.current;
+
     // Update state to loading
-    pagesRef.current.set(index, { ...page, state: 'loading' });
+    map.set(index, { ...page, state: 'loading' });
     setRenderKey((k) => k + 1);
 
     try {
-      let imageUrl = page.imageUrl;
+      // `rawPages` holds the source's address; `page.imageUrl` is the local copy once loaded.
+      let remoteUrl = rawPages?.[index]?.imageUrl;
 
-      if (!imageUrl && page.url) {
-        imageUrl = await ExtensionBridge.getImageUrl(sourceId, index, page.url);
+      if (!remoteUrl && page.url) {
+        remoteUrl = await ExtensionBridge.getImageUrl(sourceId, index, page.url);
       }
 
-      if (!imageUrl) {
+      if (!remoteUrl) {
         throw new Error('No image URL available');
       }
 
-      // Prefetch into expo-image cache
-      await Image.prefetch(imageUrl);
+      const imageUrl = await ExtensionBridge.getPageImage(
+        sourceId,
+        { index, url: page.url, imageUrl: remoteUrl },
+        refresh,
+      );
 
-      pagesRef.current.set(index, {
+      map.set(index, {
         ...page,
         imageUrl,
         state: 'ready',
       });
     } catch (e) {
-      pagesRef.current.set(index, {
+      map.set(index, {
         ...page,
         state: 'error',
         error: e instanceof Error ? e.message : 'Failed to load page',
       });
     } finally {
-      resolvingRef.current.delete(index);
-      setRenderKey((k) => k + 1);
+      if (pagesRef.current === map) {
+        resolvingRef.current.delete(index);
+        setRenderKey((k) => k + 1);
+      }
     }
   }
 
@@ -257,8 +258,9 @@ export function usePageLoader(
     pagesRef.current.set(index, { ...page, state: 'queue', error: undefined });
     resolvingRef.current.delete(index);
     setRenderKey((k) => k + 1);
-    resolvePageUrl(index);
-  }, [sourceId]);
+    resolvePageUrl(index, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- resolvePageUrl changes with rawPages
+  }, [sourceId, rawPages]);
 
   // Build pages array from map for consumers
   // If loaded locally, use the map size; otherwise use rawPages length

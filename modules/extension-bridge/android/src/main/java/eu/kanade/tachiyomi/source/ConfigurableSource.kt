@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.source
 
+import androidx.preference.PreferenceScreen
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences

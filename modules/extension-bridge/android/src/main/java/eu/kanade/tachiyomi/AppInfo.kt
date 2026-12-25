@@ -1,11 +1,12 @@
 package eu.kanade.tachiyomi
 
-/**
- * Stub for eu.kanade.tachiyomi.AppInfo — required by some extensions like MangaDex
- * This provides minimal app information to satisfy extension dependencies on core constants.
- */
+/** App version, as extensions read it, mostly to build a User-Agent. */
 object AppInfo {
-    const val DEBUG = false
-    const val VERSION_NAME = "Atahon"
-    const val VERSION_CODE = 1
+
+    internal var code = 1
+    internal var name = "1.0.0"
+
+    fun getVersionCode(): Int = code
+
+    fun getVersionName(): String = name
 }
