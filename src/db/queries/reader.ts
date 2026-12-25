@@ -134,7 +134,7 @@ export interface HistoryEntry {
   chapterNumber: number | null;
 }
 
-export async function getReadingHistory(): Promise<HistoryEntry[]> {
+export async function getReadingHistory(limit: number, offset: number): Promise<HistoryEntry[]> {
   const rows = await db
     .select({
       historyId: history.id,
@@ -149,7 +149,9 @@ export async function getReadingHistory(): Promise<HistoryEntry[]> {
     .from(history)
     .innerJoin(chapter, eq(history.chapterId, chapter.id))
     .innerJoin(manga, eq(history.mangaId, manga.id))
-    .orderBy(desc(history.readAt), desc(chapter.chapterNumber), desc(chapter.id));
+    .orderBy(desc(history.readAt), desc(chapter.chapterNumber), desc(chapter.id))
+    .limit(limit)
+    .offset(offset);
 
   return rows;
 }

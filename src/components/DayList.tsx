@@ -14,11 +14,12 @@ interface DayListProps<T> {
   keyOf: (entry: T) => number;
   renderEntry: (entry: T) => React.ReactElement;
   empty: React.ReactElement;
+  onEndReached: () => void;
   refreshControl?: React.ReactElement<RefreshControlProps>;
 }
 
 /** Entries under the day they happened. Rows close the gap when one is removed. */
-export function DayList<T>({ entries, at, keyOf, renderEntry, empty, refreshControl }: DayListProps<T>) {
+export function DayList<T>({ entries, at, keyOf, renderEntry, empty, onEndReached, refreshControl }: DayListProps<T>) {
   const paddingBottom = useTabBarSpace();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `at` and `keyOf` only read a field
   const items = useMemo<Item<T>[]>(() => groupByDay(entries, at).flatMap((day) => [
@@ -33,6 +34,8 @@ export function DayList<T>({ entries, at, keyOf, renderEntry, empty, refreshCont
       renderItem={({ item }) => ('day' in item ? <SectionTitle title={item.day} /> : renderEntry(item.entry))}
       itemLayoutAnimation={listMotion.layout}
       ListEmptyComponent={empty}
+      onEndReached={onEndReached}
+      onEndReachedThreshold={5}
       refreshControl={refreshControl}
       contentContainerStyle={{ flexGrow: 1, paddingBottom }}
     />

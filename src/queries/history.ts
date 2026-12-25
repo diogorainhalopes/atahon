@@ -1,22 +1,20 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getReadingHistory,
   deleteHistoryEntry,
   clearAllHistory,
-  type HistoryEntry,
 } from '@db/queries/reader';
+import { pagedOptions } from './paged';
 
 export const historyKeys = {
   all: ['history'] as const,
   list: () => [...historyKeys.all, 'list'] as const,
 };
 
+const historyList = pagedOptions(historyKeys.list(), getReadingHistory, (entry) => entry.historyId);
+
 export function useReadingHistory() {
-  return useQuery<HistoryEntry[]>({
-    queryKey: historyKeys.list(),
-    queryFn: getReadingHistory,
-    staleTime: 0,
-  });
+  return useInfiniteQuery(historyList);
 }
 
 export function useDeleteHistoryEntry() {

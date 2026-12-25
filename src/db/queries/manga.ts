@@ -180,7 +180,7 @@ export interface UpdateEntry {
   createdAt: number;
 }
 
-export async function getLibraryUpdates(): Promise<UpdateEntry[]> {
+export async function getLibraryUpdates(limit: number, offset: number): Promise<UpdateEntry[]> {
   const rows = await db
     .select({
       chapterId: chapter.id,
@@ -197,7 +197,9 @@ export async function getLibraryUpdates(): Promise<UpdateEntry[]> {
     .from(chapter)
     .innerJoin(manga, eq(chapter.mangaId, manga.id))
     .where(eq(manga.inLibrary, true))
-    .orderBy(desc(chapter.uploadDate), desc(chapter.chapterNumber), desc(chapter.id));
+    .orderBy(desc(chapter.uploadDate), desc(chapter.chapterNumber), desc(chapter.id))
+    .limit(limit)
+    .offset(offset);
 
   return rows;
 }

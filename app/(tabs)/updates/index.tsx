@@ -12,7 +12,7 @@ import { shortChapter } from '@utils/chapterTitle';
 
 export default function UpdatesScreen() {
   const router = useRouter();
-  const { data: updates, refetch } = useLibraryUpdates();
+  const { data: updates, refetch, hasNextPage, isFetching, fetchNextPage } = useLibraryUpdates();
   const updateLibrary = useUpdateLibrary();
   useRefreshOnFocus(refetch);
 
@@ -51,6 +51,7 @@ export default function UpdatesScreen() {
           at={(entry) => entry.uploadDate ?? entry.createdAt}
           keyOf={(entry) => entry.chapterId}
           renderEntry={renderEntry}
+          onEndReached={() => hasNextPage && !isFetching && fetchNextPage()}
           refreshControl={
             <RefreshControl
               refreshing={updateLibrary.isPending}
