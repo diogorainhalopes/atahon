@@ -16,7 +16,6 @@ import {
   getLastReadChapterForResume,
   getLibraryUpdates,
   updateMangaDetails,
-  upsertChaptersFromSource,
   toggleMangaInLibrary,
   setMangaSmartDownloads,
   getLibraryChapterCounts,
@@ -25,9 +24,8 @@ import {
   type ChapterCount,
 } from '@db/queries/manga';
 import type { Manga } from '@db/schema';
-import { bulkEnqueueChapters } from '@db/queries/downloads';
-import { useDownloadStore } from '@stores/downloadStore';
-import { startWorker } from '@utils/downloadWorker';
+import { refreshChapters } from '@/library/refreshChapters';
+import { updateLibrary } from '@/library/updateLibrary';
 import { historyKeys } from '@queries/history';
 import { deleteMangaDownloads, downloadKeys } from '@queries/downloads';
 
@@ -144,42 +142,26 @@ export function useFetchChapterList() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({
-      mangaId,
-      sourceId,
-      mangaTitle,
-      smartDownloads = false,
-    }: {
-      mangaId: number;
-      sourceId: string;
-      mangaTitle?: string;
-      smartDownloads?: boolean;
-    }) => {
-      const chapters = await ExtensionBridge.getChapterList(sourceId, await getKnownManga(mangaId));
-      const newChapters = await upsertChaptersFromSource(mangaId, chapters);
-      return { mangaId, mangaTitle, sourceId, smartDownloads, newChapters };
+    mutationFn: async (manga: Parameters<typeof refreshChapters>[0]) => {
+      await refreshChapters(manga);
+      return manga.id;
     },
-    onSuccess: async ({ mangaId, mangaTitle, sourceId, smartDownloads, newChapters }) => {
+    onSuccess: (mangaId) => {
       queryClient.invalidateQueries({ queryKey: mangaKeys.chapters(mangaId) });
+      queryClient.invalidateQueries({ queryKey: downloadKeys.all });
+    },
+  });
+}
 
-      if (smartDownloads && newChapters.length > 0 && mangaTitle) {
-        await bulkEnqueueChapters(
-          newChapters.map((ch) => ({ chapterId: ch.id, mangaId })),
-        );
-        for (const ch of newChapters) {
-          useDownloadStore.getState().enqueue({
-            id: ch.id,
-            chapterId: ch.id,
-            mangaId,
-            mangaTitle,
-            chapterName: ch.name,
-            sourceId,
-            chapterUrl: ch.sourceUrl,
-          });
-        }
-        startWorker();
-        queryClient.invalidateQueries({ queryKey: mangaKeys.chapters(mangaId) });
-      }
+/** Checks the whole library now. */
+export function useUpdateLibrary() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => updateLibrary(),
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: mangaKeys.all });
+      queryClient.invalidateQueries({ queryKey: downloadKeys.all });
     },
   });
 }

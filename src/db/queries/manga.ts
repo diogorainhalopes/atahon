@@ -259,6 +259,13 @@ export async function upsertChaptersFromSource(
     .where(and(eq(chapter.mangaId, mangaId), inArray(chapter.sourceUrl, newUrls)));
 }
 
+export async function markMangaChecked(mangaId: number): Promise<void> {
+  await db
+    .update(manga)
+    .set({ lastUpdatedAt: Math.floor(Date.now() / 1000) })
+    .where(eq(manga.id, mangaId));
+}
+
 // ─── Mark all chapters of a manga as read ────────────────────────────────────
 
 export async function markAllChaptersRead(mangaId: number): Promise<void> {

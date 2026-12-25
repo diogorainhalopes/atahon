@@ -9,6 +9,7 @@ import {
 import { Stack } from 'expo-router';
 import { Minus, Plus } from 'phosphor-react-native';
 import { useSettingsStore } from '@stores/settingsStore';
+import { requestNotificationPermission } from '@utils/notificationPermission';
 import { colors } from '@theme/colors';
 import { typography, fontFamily } from '@theme/typography';
 import { radius, spacing } from '@theme/spacing';
@@ -119,6 +120,12 @@ export default function SettingsScreen() {
     setLibraryDisplayMode,
     gridSize,
     setGridSize,
+    libraryUpdateInterval,
+    setLibraryUpdateInterval,
+    updateOnWifiOnly,
+    setUpdateOnWifiOnly,
+    updateWhileChargingOnly,
+    setUpdateWhileChargingOnly,
     downloadOnWifiOnly,
     setDownloadOnWifiOnly,
     concurrentDownloads,
@@ -130,6 +137,11 @@ export default function SettingsScreen() {
     anonymousMode,
     setAnonymousMode,
   } = useSettingsStore();
+
+  const handleUpdateInterval = (hours: string) => {
+    setLibraryUpdateInterval(Number(hours));
+    if (hours !== '0') requestNotificationPermission();
+  };
 
   return (
     <>
@@ -188,6 +200,50 @@ export default function SettingsScreen() {
             <View style={styles.settingHint}>
               <Text style={styles.settingHintText}>
                 When enabled, reading history and chapter progress will not be saved.
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        {/* ─── Library updates ─── */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>New Chapters</Text>
+          <View style={styles.sectionCard}>
+            <SettingRow label="Check Every">
+              <SegmentChooser
+                options={['0', '6', '12', '24'] as const}
+                value={String(libraryUpdateInterval) as '0' | '6' | '12' | '24'}
+                onChange={handleUpdateInterval}
+                labels={['Off', '6 h', '12 h', '24 h']}
+              />
+            </SettingRow>
+            {libraryUpdateInterval > 0 && (
+              <>
+                <View style={styles.divider} />
+                <SettingRow label="Wi-Fi Only">
+                  <Switch
+                    value={updateOnWifiOnly}
+                    onValueChange={setUpdateOnWifiOnly}
+                    trackColor={{ false: colors.border.DEFAULT, true: colors.accent.muted }}
+                    thumbColor={updateOnWifiOnly ? colors.accent.DEFAULT : colors.text.muted}
+                  />
+                </SettingRow>
+                <View style={styles.divider} />
+                <SettingRow label="While Charging Only">
+                  <Switch
+                    value={updateWhileChargingOnly}
+                    onValueChange={setUpdateWhileChargingOnly}
+                    trackColor={{ false: colors.border.DEFAULT, true: colors.accent.muted }}
+                    thumbColor={updateWhileChargingOnly ? colors.accent.DEFAULT : colors.text.muted}
+                  />
+                </SettingRow>
+              </>
+            )}
+            <View style={styles.divider} />
+            <View style={styles.settingHint}>
+              <Text style={styles.settingHintText}>
+                Checks the manga in your library and tells you about new chapters. Android decides
+                the exact time. Pull down on Updates to check now.
               </Text>
             </View>
           </View>

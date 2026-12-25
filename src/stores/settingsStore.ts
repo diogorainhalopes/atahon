@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import ExtensionBridge from 'extension-bridge';
 
 export type Theme = 'dark' | 'amoled';
 export type ThemeMode = 'light' | 'dark' | 'system';
@@ -17,6 +16,8 @@ interface SettingsState {
   showUnreadBadges: boolean;
   // Library
   libraryUpdateInterval: number; // hours, 0 = manual only
+  updateOnWifiOnly: boolean;
+  updateWhileChargingOnly: boolean;
   // Downloads
   concurrentDownloads: number;
   downloadOnWifiOnly: boolean;
@@ -34,6 +35,8 @@ interface SettingsState {
   setLibraryDisplayMode: (mode: LibraryDisplayMode) => void;
   setShowUnreadBadges: (show: boolean) => void;
   setLibraryUpdateInterval: (hours: number) => void;
+  setUpdateOnWifiOnly: (wifiOnly: boolean) => void;
+  setUpdateWhileChargingOnly: (chargingOnly: boolean) => void;
   setConcurrentDownloads: (n: number) => void;
   setDownloadOnWifiOnly: (wifiOnly: boolean) => void;
   setCompressDownloads: (enabled: boolean) => void;
@@ -52,6 +55,8 @@ export const useSettingsStore = create<SettingsState>()(
       libraryDisplayMode: 'grid',
       showUnreadBadges: true,
       libraryUpdateInterval: 12,
+      updateOnWifiOnly: false,
+      updateWhileChargingOnly: false,
       concurrentDownloads: 6,
       downloadOnWifiOnly: false,
       compressDownloads: true,
@@ -65,14 +70,9 @@ export const useSettingsStore = create<SettingsState>()(
       setGridSize: (gridSize) => set({ gridSize }),
       setLibraryDisplayMode: (libraryDisplayMode) => set({ libraryDisplayMode }),
       setShowUnreadBadges: (showUnreadBadges) => set({ showUnreadBadges }),
-      setLibraryUpdateInterval: (hours) => {
-        set({ libraryUpdateInterval: hours });
-        if (hours > 0) {
-          ExtensionBridge.scheduleLibraryUpdate(hours).catch(console.error);
-        } else {
-          ExtensionBridge.cancelLibraryUpdate().catch(console.error);
-        }
-      },
+      setLibraryUpdateInterval: (libraryUpdateInterval) => set({ libraryUpdateInterval }),
+      setUpdateOnWifiOnly: (updateOnWifiOnly) => set({ updateOnWifiOnly }),
+      setUpdateWhileChargingOnly: (updateWhileChargingOnly) => set({ updateWhileChargingOnly }),
       setConcurrentDownloads: (concurrentDownloads) => set({ concurrentDownloads }),
       setDownloadOnWifiOnly: (downloadOnWifiOnly) => set({ downloadOnWifiOnly }),
       setCompressDownloads: (compressDownloads) => set({ compressDownloads }),

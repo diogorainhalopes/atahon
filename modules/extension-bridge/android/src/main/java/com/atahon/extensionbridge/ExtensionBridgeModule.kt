@@ -130,12 +130,8 @@ class ExtensionBridgeModule : Module() {
         }
 
         // ── Background library update scheduling ──────────────────────────────────
-        AsyncFunction("scheduleLibraryUpdate") { intervalHours: Int ->
-            LibraryUpdateWorker.schedule(context, intervalHours)
-        }
-
-        AsyncFunction("cancelLibraryUpdate") {
-            LibraryUpdateWorker.cancel(context)
+        AsyncFunction("notifyNewChapters") { title: String, lines: List<String> ->
+            NewChaptersNotification.show(context, title, lines)
         }
     }
 
