@@ -1,3 +1,5 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useReaderStore } from '../../src/stores/readerStore';
 import { useSettingsStore } from '../../src/stores/settingsStore';
 
 // Mock AsyncStorage
@@ -24,5 +26,20 @@ describe('settingsStore', () => {
       useSettingsStore.getState().setLibraryUpdateInterval(0);
       expect(useSettingsStore.getState().libraryUpdateInterval).toBe(0);
     });
+  });
+
+  it('still loads settings saved with options that were removed', async () => {
+    await AsyncStorage.setItem(
+      'atahon-settings',
+      JSON.stringify({ state: { gridSize: 'large', showUnreadBadges: false, defaultReadingMode: 'rtl' }, version: 0 }),
+    );
+    await AsyncStorage.setItem(
+      'atahon-reader',
+      JSON.stringify({ state: { readingMode: 'rtl', pageLayout: 'double' }, version: 0 }),
+    );
+    await useSettingsStore.persist.rehydrate();
+    await useReaderStore.persist.rehydrate();
+    expect(useSettingsStore.getState()).toMatchObject({ gridSize: 'large', concurrentDownloads: 6 });
+    expect(useReaderStore.getState()).toMatchObject({ readingMode: 'rtl', preloadCount: 3 });
   });
 });
