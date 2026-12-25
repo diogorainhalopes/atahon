@@ -126,6 +126,22 @@ export const extensionRepo = sqliteTable('extension_repo', {
   createdAt: integer('created_at').notNull().$defaultFn(() => Math.floor(Date.now() / 1000)),
 });
 
+// ─── Sync Tombstone ───────────────────────────────────────────────────────────
+// Records library removals so they propagate to other devices during sync.
+
+export const syncTombstone = sqliteTable(
+  'sync_tombstone',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sourceId: text('source_id').notNull(),
+    sourceUrl: text('source_url').notNull(),
+    removedAt: integer('removed_at').notNull().$defaultFn(() => Math.floor(Date.now() / 1000)),
+  },
+  (t) => ({
+    uniqueTombstone: uniqueIndex('unique_tombstone').on(t.sourceId, t.sourceUrl),
+  }),
+);
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export type Manga = typeof manga.$inferSelect;
@@ -136,3 +152,4 @@ export type History = typeof history.$inferSelect;
 export type Category = typeof category.$inferSelect;
 export type DownloadQueue = typeof downloadQueue.$inferSelect;
 export type ExtensionRepo = typeof extensionRepo.$inferSelect;
+export type SyncTombstoneRow = typeof syncTombstone.$inferSelect;

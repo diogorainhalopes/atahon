@@ -7,7 +7,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { PuzzlePiece, DownloadSimple, Database, GearSix, CaretRight, Info } from 'phosphor-react-native';
+import { PuzzlePiece, DownloadSimple, Database, GearSix, CaretRight, Info, ArrowsClockwise } from 'phosphor-react-native';
 import Screen from '@components/Screen';
 import PageHeader from '@components/PageHeader';
 import { useTheme } from '@theme/ThemeProvider';
@@ -86,6 +86,12 @@ export default function MoreScreen() {
               icon={GearSix}
               label="Settings"
               onPress={() => router.push('/settings')}
+            />
+            <View style={divider} />
+            <MenuItem
+              icon={ArrowsClockwise}
+              label="Sync"
+              onPress={() => router.push('/settings/sync')}
             />
             <View style={divider} />
             <MenuItem

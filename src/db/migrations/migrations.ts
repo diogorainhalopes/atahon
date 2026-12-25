@@ -39,6 +39,13 @@ export const migrationJournal = {
       tag: '0003_last_read_tracking',
       breakpoints: true,
     },
+    {
+      idx: 4,
+      version: '7',
+      when: 1700000004000,
+      tag: '0004_sync_tombstones',
+      breakpoints: true,
+    },
   ],
 };
 
@@ -141,6 +148,15 @@ export const migrationStatements = {
   '0003_last_read_tracking': `
     ALTER TABLE manga ADD COLUMN last_read_chapter_id INTEGER;
     ALTER TABLE manga ADD COLUMN last_read_page INTEGER DEFAULT 0 NOT NULL;
+  `,
+  '0004_sync_tombstones': `
+    CREATE TABLE IF NOT EXISTS \`sync_tombstone\` (
+      \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+      \`source_id\` text NOT NULL,
+      \`source_url\` text NOT NULL,
+      \`removed_at\` integer NOT NULL
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS \`unique_tombstone\` ON \`sync_tombstone\` (\`source_id\`,\`source_url\`);
   `,
 };
 

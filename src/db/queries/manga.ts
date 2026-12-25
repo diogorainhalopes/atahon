@@ -2,6 +2,7 @@ import { and, desc, eq, gt, inArray, or, sql } from 'drizzle-orm';
 import { db } from '@db/client';
 import { manga, chapter, type Manga, type Chapter } from '@db/schema';
 import type { SChapter } from '@/types/extensions';
+import { clearTombstone, recordTombstoneForManga } from '@db/queries/sync';
 
 export async function getLibraryManga(): Promise<Manga[]> {
   return db
@@ -55,6 +56,17 @@ export async function toggleMangaInLibrary(
   id: number,
   inLibrary: boolean,
 ): Promise<void> {
+  if (inLibrary) {
+    const rows = await db
+      .select({ sourceId: manga.sourceId, sourceUrl: manga.sourceUrl })
+      .from(manga)
+      .where(eq(manga.id, id))
+      .limit(1);
+    if (rows[0]) await clearTombstone(rows[0].sourceId, rows[0].sourceUrl);
+  } else {
+    await recordTombstoneForManga(id);
+  }
+
   await db
     .update(manga)
     .set({
@@ -260,6 +272,7 @@ export async function markAllChaptersRead(mangaId: number): Promise<void> {
 // ─── Delete manga from library ────────────────────────────────────────────────
 
 export async function deleteManga(mangaId: number): Promise<void> {
+  await recordTombstoneForManga(mangaId);
   await db
     .update(manga)
     .set({ inLibrary: false, libraryAddedAt: null })

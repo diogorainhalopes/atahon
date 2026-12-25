@@ -1,6 +1,7 @@
 import '../global.css';
 
 import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -22,6 +23,7 @@ import ExtensionBridge from 'extension-bridge';
 import { Logger } from '@utils/logger';
 import { startWorker, stopWorker } from '@utils/downloadWorker';
 import { useDownloadStore } from '@stores/downloadStore';
+import { exportIfDirty, runSync } from '@/sync/syncEngine';
 
 // Prevent splash from auto hiding
 SplashScreen.preventAutoHideAsync();
@@ -73,12 +75,24 @@ export default function RootLayout() {
       } finally {
         setAppReady(true);
       }
+
+      // Fire-and-forget — sync must never block or crash startup
+      runSync(queryClient).catch((e) => Logger.error('Sync', 'Startup sync failed:', e));
     }
 
     prepare();
 
+    const appStateSub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        runSync(queryClient).catch((e) => Logger.error('Sync', 'Foreground sync failed:', e));
+      } else if (state === 'background') {
+        exportIfDirty().catch((e) => Logger.error('Sync', 'Background export failed:', e));
+      }
+    });
+
     // Cleanup: stop worker on unmount
     return () => {
+      appStateSub.remove();
       stopWorker();
     };
   }, []);

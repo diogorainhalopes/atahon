@@ -34,6 +34,7 @@ export function runMigrations(): void {
         // Schema mismatch from a stale dev database — drop everything and retry fresh
         expo.execSync(`
           PRAGMA foreign_keys = OFF;
+          DROP TABLE IF EXISTS sync_tombstone;
           DROP TABLE IF EXISTS download_queue;
           DROP TABLE IF EXISTS manga_category;
           DROP TABLE IF EXISTS history;

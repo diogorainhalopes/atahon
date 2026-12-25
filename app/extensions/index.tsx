@@ -24,6 +24,8 @@ import {
   useRepos,
 } from '@queries/extensions';
 import { useSourceStore } from '@stores/sourceStore';
+import { useSyncStore } from '@stores/syncStore';
+import { missingRemoteExtensions } from '@/sync/display';
 
 // ─── ExtensionRow ─────────────────────────────────────────────────────────────
 
@@ -120,6 +122,7 @@ export default function ExtensionsScreen() {
   const installMutation = useInstallExtension();
   const uninstallMutation = useUninstallExtension();
   const enabledSourceIds = useSourceStore((s) => s.enabledSourceIds);
+  const remoteExtensions = useSyncStore((s) => s.remoteExtensions);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -130,15 +133,25 @@ export default function ExtensionsScreen() {
   }, [extensions, search]);
 
   const sections = useMemo(() => {
+    // Extensions installed on synced devices but not here (never auto-installed)
+    const installedPkgs = new Set(extensions.filter((e) => e.installed).map((e) => e.pkgName));
+    const remotePkgs = new Set(
+      missingRemoteExtensions(remoteExtensions, installedPkgs).map((e) => e.pkgName),
+    );
+
     const updates = filtered.filter((e) => e.hasUpdate);
     const installed = filtered.filter((e) => e.installed && !e.hasUpdate);
-    const available = filtered.filter((e) => !e.installed);
+    const onOtherDevices = filtered.filter((e) => !e.installed && remotePkgs.has(e.pkgName));
+    const available = filtered.filter((e) => !e.installed && !remotePkgs.has(e.pkgName));
     return [
       ...(updates.length > 0 ? [{ title: `UPDATES (${updates.length})`, data: updates }] : []),
       ...(installed.length > 0 ? [{ title: `INSTALLED (${installed.length})`, data: installed }] : []),
+      ...(onOtherDevices.length > 0
+        ? [{ title: `ON YOUR OTHER DEVICES (${onOtherDevices.length})`, data: onOtherDevices }]
+        : []),
       ...(available.length > 0 ? [{ title: `AVAILABLE (${available.length})`, data: available }] : []),
     ];
-  }, [filtered]);
+  }, [filtered, extensions, remoteExtensions]);
 
   async function handleInstall(item: ExtensionInfo) {
     setInstallingPkg(item.pkgName);
