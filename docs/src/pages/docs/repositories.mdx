@@ -10,7 +10,7 @@ Repositories are the way Atahon discovers available extensions. A repository is 
 
 ## What is a Repository?
 
-A repository is a URL pointing to an `index.min.json` file. This file contains metadata about every extension available in that repo:
+A repository is a web folder with an index file: `index.json`, or `index.min.json` in older repositories. This file contains metadata about every extension available in that repo:
 
 - Extension name and package name
 - Version and language
@@ -30,17 +30,19 @@ When you add a repo, Atahon fetches this index and shows the available extension
 
 ### URL Format
 
-Repository URLs must point to a valid `index.min.json` file. The typical format for GitHub-hosted repos is:
+Paste a link to the index file or to the folder that holds it. It must start with `https://`. The typical format for GitHub-hosted repos is:
 
 ```
-https://raw.githubusercontent.com/{owner}/{repo}/{branch}/index.min.json
+https://raw.githubusercontent.com/{owner}/{repo}/{branch}/index.json
 ```
 
 For example, a community repository might look like:
 
 ```
-https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json
+https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.json
 ```
+
+If a repository has moved from the old format to the new one, Atahon finds the new index by itself.
 
 <Callout type="warning">
   Only add repositories you trust. Extensions have access to network requests and can load arbitrary code. Stick to well-known community repositories.
@@ -72,8 +74,8 @@ Repositories are stored in the local SQLite database (`extension_repo` table) wi
 
 | Field | Description |
 |-------|-------------|
-| `url` | The full URL to `index.min.json` (unique) |
-| `name` | Auto-parsed from the URL (e.g., `keiyoushi/extensions`) |
+| `url` | The full URL of the index file (unique) |
+| `name` | Published by the repository, or taken from the URL |
 | `enabled` | Whether the repo is active |
 | `lastFetchedAt` | Timestamp of the last successful fetch |
 

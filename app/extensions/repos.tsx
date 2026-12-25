@@ -28,24 +28,6 @@ import {
 } from '@queries/extensions';
 import { DuplicateRepoModal } from '@components/DuplicateRepoModal';
 
-// ─── Helpers ──────────────────────────────────────────────────────────────
-
-function repoNameFromUrl(url: string): string {
-  try {
-    const u = new URL(url);
-    if (u.hostname === 'raw.githubusercontent.com') {
-      const parts = u.pathname.split('/').filter(Boolean);
-      return parts.length >= 2 ? `${parts[0]}/${parts[1]}` : parts[0] ?? url;
-    }
-    const parts = u.pathname
-      .split('/')
-      .filter((p) => p && p !== 'index.min.json');
-    return parts[parts.length - 1] ?? u.hostname;
-  } catch {
-    return url;
-  }
-}
-
 // ─── RepoRow ──────────────────────────────────────────────────────────────
 
 interface RepoRowProps {
@@ -122,22 +104,8 @@ export default function ReposScreen() {
   async function handleAdd() {
     const trimUrl = url.trim();
 
-    // Validation
-    if (!trimUrl.startsWith('http')) {
-      Alert.alert('Invalid URL', 'Repository URL must start with http:// or https://');
-      return;
-    }
-    if (!trimUrl.endsWith('/index.min.json')) {
-      Alert.alert(
-        'Invalid URL',
-        'Repository URL must end with /index.min.json',
-      );
-      return;
-    }
-
     try {
-      const name = repoNameFromUrl(trimUrl);
-      await addMutation.mutateAsync({ url: trimUrl, name });
+      await addMutation.mutateAsync(trimUrl);
       setUrl('');
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : 'Failed to add repository';
@@ -145,7 +113,7 @@ export default function ReposScreen() {
         setDuplicateUrl(trimUrl);
         setShowDuplicateModal(true);
       } else {
-        Alert.alert('Error', message);
+        Alert.alert('Could not add repository', message);
       }
     }
   }
@@ -245,7 +213,8 @@ export default function ReposScreen() {
           <View style={styles.inputRow}>
             <TextInput
               style={styles.input}
-              placeholder="https://example.com/repo/index.min.json"
+              placeholder="https://example.com/repo"
+              accessibilityLabel="Repository URL"
               placeholderTextColor={colors.text.muted}
               value={url}
               onChangeText={setUrl}

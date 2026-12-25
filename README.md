@@ -227,7 +227,7 @@ Atahon loads Mihon/Tachiyomi extension APKs natively via a custom Kotlin bridge 
 - Files must be marked read-only before loading (Android 14+ requirement)
 - `sourceId` is passed as `String` to avoid JavaScript precision loss with Long integers
 
-**Default Extension Repository:** [Keiyoushi](https://raw.githubusercontent.com/keiyoushi/extensions/repo)
+**Default Extension Repository:** [Keiyoushi](https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.json)
 
 ## Design System
 
