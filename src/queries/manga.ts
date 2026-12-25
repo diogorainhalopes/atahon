@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import ExtensionBridge from 'extension-bridge';
 import {
   getContinueReading,
@@ -21,13 +21,13 @@ import {
   setMangaSmartDownloads,
   getLibraryChapterCounts,
   updateMangaLastRead,
-  type UpdateEntry,
   type ChapterCount,
 } from '@db/queries/manga';
 import type { Manga } from '@db/schema';
 import { refreshChapters } from '@/library/refreshChapters';
 import { updateLibrary } from '@/library/updateLibrary';
 import { historyKeys } from '@queries/history';
+import { pagedOptions } from './paged';
 import { deleteMangaDownloads, downloadKeys } from '@queries/downloads';
 
 // ─── Query keys ───────────────────────────────────────────────────────────────
@@ -107,12 +107,10 @@ export function useLastReadChapter(mangaId: number) {
   });
 }
 
+const updatesList = pagedOptions(mangaKeys.updates(), getLibraryUpdates, (entry) => entry.chapterId);
+
 export function useLibraryUpdates() {
-  return useQuery<UpdateEntry[]>({
-    queryKey: mangaKeys.updates(),
-    queryFn: getLibraryUpdates,
-    staleTime: 0,
-  });
+  return useInfiniteQuery(updatesList);
 }
 
 // ─── Mutations ────────────────────────────────────────────────────────────────

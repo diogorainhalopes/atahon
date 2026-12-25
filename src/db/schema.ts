@@ -1,4 +1,5 @@
 import {
+  index,
   integer,
   real,
   sqliteTable,
@@ -8,28 +9,34 @@ import {
 
 // ─── Manga ────────────────────────────────────────────────────────────────────
 
-export const manga = sqliteTable('manga', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  sourceId: text('source_id').notNull(),
-  sourceUrl: text('source_url').notNull(),
-  title: text('title').notNull(),
-  author: text('author'),
-  artist: text('artist'),
-  description: text('description'),
-  status: integer('status').notNull().default(0), // 0=unknown,1=ongoing,2=completed,3=licensed,4=hiatus,5=cancelled
-  thumbnailUrl: text('thumbnail_url'),
-  genre: text('genre'), // JSON array string
-  memo: text('memo'), // JSON object owned by the source, passed back to it
-  inLibrary: integer('in_library', { mode: 'boolean' }).notNull().default(false),
-  libraryAddedAt: integer('library_added_at'), // unix timestamp
-  lastUpdatedAt: integer('last_updated_at'), // when the source was last asked for chapters
-  initialized: integer('initialized', { mode: 'boolean' }).notNull().default(false),
-  smartDownloads: integer('smart_downloads', { mode: 'boolean' }).notNull().default(false),
-  lastReadChapterId: integer('last_read_chapter_id'), // chapter.id
-  lastReadPage: integer('last_read_page').notNull().default(0), // page number in that chapter
-  createdAt: integer('created_at').notNull().$defaultFn(() => Math.floor(Date.now() / 1000)),
-  updatedAt: integer('updated_at').notNull().$defaultFn(() => Math.floor(Date.now() / 1000)),
-});
+export const manga = sqliteTable(
+  'manga',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sourceId: text('source_id').notNull(),
+    sourceUrl: text('source_url').notNull(),
+    title: text('title').notNull(),
+    author: text('author'),
+    artist: text('artist'),
+    description: text('description'),
+    status: integer('status').notNull().default(0), // 0=unknown,1=ongoing,2=completed,3=licensed,4=hiatus,5=cancelled
+    thumbnailUrl: text('thumbnail_url'),
+    genre: text('genre'), // JSON array string
+    memo: text('memo'), // JSON object owned by the source, passed back to it
+    inLibrary: integer('in_library', { mode: 'boolean' }).notNull().default(false),
+    libraryAddedAt: integer('library_added_at'), // unix timestamp
+    lastUpdatedAt: integer('last_updated_at'), // when the source was last asked for chapters
+    initialized: integer('initialized', { mode: 'boolean' }).notNull().default(false),
+    smartDownloads: integer('smart_downloads', { mode: 'boolean' }).notNull().default(false),
+    lastReadChapterId: integer('last_read_chapter_id'), // chapter.id
+    lastReadPage: integer('last_read_page').notNull().default(0), // page number in that chapter
+    createdAt: integer('created_at').notNull().$defaultFn(() => Math.floor(Date.now() / 1000)),
+    updatedAt: integer('updated_at').notNull().$defaultFn(() => Math.floor(Date.now() / 1000)),
+  },
+  (t) => ({
+    bySource: index('manga_source').on(t.sourceId, t.sourceUrl),
+  }),
+);
 
 // ─── Chapter ──────────────────────────────────────────────────────────────────
 
@@ -57,22 +64,30 @@ export const chapter = sqliteTable(
   },
   (t) => ({
     uniqueChapter: uniqueIndex('unique_chapter').on(t.mangaId, t.sourceUrl),
+    byUpload: index('chapter_upload').on(t.uploadDate, t.chapterNumber),
   }),
 );
 
 // ─── History ──────────────────────────────────────────────────────────────────
 
-export const history = sqliteTable('history', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  chapterId: integer('chapter_id')
-    .notNull()
-    .references(() => chapter.id, { onDelete: 'cascade' }),
-  mangaId: integer('manga_id')
-    .notNull()
-    .references(() => manga.id, { onDelete: 'cascade' }),
-  readAt: integer('read_at').notNull().$defaultFn(() => Math.floor(Date.now() / 1000)),
-  readDuration: integer('read_duration').notNull().default(0), // seconds
-});
+export const history = sqliteTable(
+  'history',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    chapterId: integer('chapter_id')
+      .notNull()
+      .references(() => chapter.id, { onDelete: 'cascade' }),
+    mangaId: integer('manga_id')
+      .notNull()
+      .references(() => manga.id, { onDelete: 'cascade' }),
+    readAt: integer('read_at').notNull().$defaultFn(() => Math.floor(Date.now() / 1000)),
+    readDuration: integer('read_duration').notNull().default(0), // seconds
+  },
+  (t) => ({
+    byChapter: index('history_chapter').on(t.chapterId),
+    byReadAt: index('history_read_at').on(t.readAt),
+  }),
+);
 
 // ─── Category ─────────────────────────────────────────────────────────────────
 

@@ -53,6 +53,13 @@ export const migrationJournal = {
       tag: '0005_chapter_order',
       breakpoints: true,
     },
+    {
+      idx: 6,
+      version: '7',
+      when: 1700000006000,
+      tag: '0006_indexes',
+      breakpoints: true,
+    },
   ],
 };
 
@@ -162,6 +169,12 @@ export const migrationStatements = {
   `,
   '0005_chapter_order': `
     ALTER TABLE chapter ADD COLUMN source_order INTEGER DEFAULT 0 NOT NULL;
+  `,
+  '0006_indexes': `
+    CREATE INDEX IF NOT EXISTS manga_source ON manga (source_id, source_url);
+    CREATE INDEX IF NOT EXISTS chapter_upload ON chapter (upload_date, chapter_number);
+    CREATE INDEX IF NOT EXISTS history_chapter ON history (chapter_id);
+    CREATE INDEX IF NOT EXISTS history_read_at ON history (read_at);
   `,
 };
 

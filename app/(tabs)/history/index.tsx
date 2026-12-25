@@ -13,7 +13,7 @@ import { formatTime } from '@utils/format';
 
 export default function HistoryScreen() {
   const router = useRouter();
-  const { data: entries, refetch } = useReadingHistory();
+  const { data: entries, refetch, hasNextPage, isFetching, fetchNextPage } = useReadingHistory();
   const remove = useDeleteHistoryEntry();
   const clear = useClearAllHistory();
   const [clearing, setClearing] = useState(false);
@@ -53,6 +53,7 @@ export default function HistoryScreen() {
           at={(entry) => entry.readAt}
           keyOf={(entry) => entry.historyId}
           renderEntry={renderEntry}
+          onEndReached={() => hasNextPage && !isFetching && fetchNextPage()}
           empty={
             <EmptyState
               icon={ClockCounterClockwise}
