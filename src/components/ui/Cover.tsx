@@ -1,0 +1,56 @@
+import { memo } from 'react';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image } from 'expo-image';
+import { color, COVER_RATIO, radius } from '@theme';
+import { Text } from './Text';
+
+export interface CoverProps {
+  uri: string | null | undefined;
+  title: string;
+  width: number;
+  children?: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+}
+
+/** A manga cover, or its title when there is none. */
+export const Cover = memo(function Cover({ uri, title, width, children, style }: CoverProps) {
+  return (
+    <View style={[styles.cover, { width, height: width * COVER_RATIO }, style]}>
+      {uri ? (
+        <Image
+          source={{ uri }}
+          recyclingKey={uri}
+          contentFit="cover"
+          transition={120}
+          style={StyleSheet.absoluteFill}
+          accessible={false}
+        />
+      ) : (
+        <Text
+          variant={width > 80 ? 'heading' : 'small'}
+          tone="faint"
+          numberOfLines={4}
+          maxFontSizeMultiplier={1}
+          style={[styles.placeholder, width <= 80 && styles.placeholderSmall]}
+          importantForAccessibility="no"
+        >
+          {width > 80 ? title : title.charAt(0).toUpperCase()}
+        </Text>
+      )}
+      <View style={styles.edge} />
+      {children}
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  cover: { borderRadius: radius.cover, overflow: 'hidden', backgroundColor: color.raised },
+  placeholder: { padding: 10 },
+  placeholderSmall: { padding: 6 },
+  edge: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: radius.cover,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: color.edge,
+  },
+});

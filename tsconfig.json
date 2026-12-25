@@ -30,6 +30,12 @@
       ],
       "@theme/*": [
         "src/theme/*"
+      ],
+      "@theme": [
+        "src/theme"
+      ],
+      "@ui": [
+        "src/components/ui"
       ]
     }
   },
@@ -38,7 +44,6 @@
     "**/*.tsx",
     ".expo/types/**/*.d.ts",
     "expo-env.d.ts",
-    "nativewind-env.d.ts",
     ".expo/types/**/*.ts"
   ],
   "exclude": [
