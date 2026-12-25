@@ -1,7 +1,8 @@
-import { and, desc, eq, gt, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, or, sql } from 'drizzle-orm';
 import { db } from '@db/client';
 import { manga, chapter, type Manga, type Chapter } from '@db/schema';
 import type { SChapter } from '@/types/extensions';
+import { chapterNumber } from '@utils/chapterNumber';
 
 export async function getLibraryManga(): Promise<Manga[]> {
   return db
@@ -90,7 +91,7 @@ export async function getLatestReadChapters(
 ): Promise<Record<number, { chapterNumber: number | null; name: string }>> {
   if (mangaIds.length === 0) return {};
 
-  // Get chapters with any reading progress, ordered by chapter number descending
+  // Get chapters with any reading progress, newest first
   const rows = await db
     .select({
       mangaId: chapter.mangaId,
@@ -104,9 +105,9 @@ export async function getLatestReadChapters(
         or(eq(chapter.read, true), gt(chapter.lastPageRead, 0)),
       ),
     )
-    .orderBy(desc(chapter.chapterNumber), desc(chapter.id));
+    .orderBy(desc(chapter.sourceOrder), desc(chapter.chapterNumber), asc(chapter.id));
 
-  // Pick the highest chapter per manga
+  // Pick the latest chapter per manga
   const result: Record<number, { chapterNumber: number | null; name: string }> = {};
   for (const row of rows) {
     if (!(row.mangaId in result)) {
@@ -205,6 +206,8 @@ export async function upsertChaptersFromSource(
   mangaId: number,
   chapters: SChapter[],
 ): Promise<Chapter[]> {
+  const [known] = await db.select({ title: manga.title }).from(manga).where(eq(manga.id, mangaId));
+
   // Snapshot existing sourceUrls
   const existing = await db
     .select({ sourceUrl: chapter.sourceUrl })
@@ -216,12 +219,14 @@ export async function upsertChaptersFromSource(
 
   for (let i = 0; i < chapters.length; i += BATCH_SIZE) {
     const batch = chapters.slice(i, i + BATCH_SIZE);
-    const values = batch.map((ch) => ({
+    const values = batch.map((ch, j) => ({
       mangaId,
       sourceUrl: ch.url,
       name: ch.name,
-      chapterNumber: ch.chapter_number >= 0 ? ch.chapter_number : null,
+      chapterNumber: chapterNumber(ch.chapter_number, ch.name, known?.title ?? ''),
       volumeNumber: ch.volume_number ?? null,
+      // Sources list the newest first. Counting from the oldest keeps places as chapters are added.
+      sourceOrder: chapters.length - (i + j),
       scanlator: ch.scanlator ?? null,
       uploadDate: ch.date_upload > 0 ? Math.floor(ch.date_upload / 1000) : null,
       memo: ch.memo ?? null,
@@ -237,6 +242,7 @@ export async function upsertChaptersFromSource(
           name: sql`excluded.name`,
           chapterNumber: sql`excluded.chapter_number`,
           volumeNumber: sql`excluded.volume_number`,
+          sourceOrder: sql`excluded.source_order`,
           scanlator: sql`excluded.scanlator`,
           uploadDate: sql`excluded.upload_date`,
           memo: sql`excluded.memo`,

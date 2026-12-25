@@ -44,6 +44,7 @@ export const chapter = sqliteTable(
     name: text('name').notNull(),
     chapterNumber: real('chapter_number'),
     volumeNumber: real('volume_number'),
+    sourceOrder: integer('source_order').notNull().default(0), // place in the source's list, oldest first
     scanlator: text('scanlator'),
     uploadDate: integer('upload_date'), // unix timestamp
     memo: text('memo'), // JSON object owned by the source, passed back to it

@@ -42,21 +42,14 @@ export async function getChaptersForManga(mangaId: number): Promise<Chapter[]> {
     .select()
     .from(chapter)
     .where(eq(chapter.mangaId, mangaId))
-    .orderBy(desc(chapter.chapterNumber), desc(chapter.id));
+    .orderBy(desc(chapter.sourceOrder), desc(chapter.chapterNumber), asc(chapter.id));
 }
 
 export async function getAdjacentChapters(
   mangaId: number,
-  _currentChapterNumber: number | null,
   currentId: number,
 ): Promise<{ prev: Chapter | null; next: Chapter | null }> {
-  // Fetch all chapters in reading order (ascending: Ch1, Ch2, Ch3, ...)
-  // chapterNumber ascending, fallback to descending ID (extensions insert newest-first)
-  const all = await db
-    .select()
-    .from(chapter)
-    .where(eq(chapter.mangaId, mangaId))
-    .orderBy(asc(chapter.chapterNumber), desc(chapter.id));
+  const all = (await getChaptersForManga(mangaId)).reverse();
 
   const idx = all.findIndex((c) => c.id === currentId);
   if (idx === -1) return { prev: null, next: null };

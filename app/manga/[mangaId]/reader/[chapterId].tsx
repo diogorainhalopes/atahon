@@ -73,7 +73,6 @@ export default function ReaderScreen() {
   } = useChapterNavigation({
     chapterId: numericChapterId,
     mangaId: chapter?.mangaId ?? 0,
-    chapterNumber: chapter?.chapterNumber ?? null,
     totalPages,
     smartDownloads: manga?.smartDownloads ?? false,
   });

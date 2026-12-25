@@ -127,15 +127,8 @@ function ChapterRow({
   onLongPress,
   onSelect,
 }: ChapterRowProps) {
-  const chapterLabel =
-    chapter.chapterNumber != null && chapter.chapterNumber > 0
-      ? `Chapter ${chapter.chapterNumber}`
-      : null;
-  const displayName = chapterLabel
-    ? chapterLabel !== chapter.name
-      ? `${chapterLabel} — ${chapter.name}`
-      : chapterLabel
-    : chapter.name;
+  // Names nearly always hold the number already.
+  const displayName = chapter.name || `Chapter ${chapter.chapterNumber ?? ''}`.trim();
 
   // Selection indicator animation
   const indicatorAnim = useSharedValue(isSelectionMode ? 1 : 0);
