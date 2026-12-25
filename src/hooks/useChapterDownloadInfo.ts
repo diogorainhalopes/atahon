@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { getChapterDownloadInfo, type ChapterDownloadInfo } from '@utils/downloadPaths';
 
-export function useChapterDownloadInfo(mangaId: number, chapterId: number) {
+export function useChapterDownloadInfo(mangaId: number, chapterId: number, done: boolean) {
   const [info, setInfo] = useState<ChapterDownloadInfo | undefined>(undefined);
   const [isLoading, setIsLoading] = useState(false);
 
+  // Read again when the download finishes: until then there is nothing to measure.
   useEffect(() => {
     let isMounted = true;
 
@@ -27,7 +28,7 @@ export function useChapterDownloadInfo(mangaId: number, chapterId: number) {
     return () => {
       isMounted = false;
     };
-  }, [mangaId, chapterId]);
+  }, [mangaId, chapterId, done]);
 
   return { info, isLoading };
 }

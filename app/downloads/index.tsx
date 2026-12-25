@@ -39,7 +39,7 @@ type Deleting = MangaGroup | 'all' | null;
 const NONE: never[] = [];
 
 function ChapterItem({ chapter, onDelete }: { chapter: ChapterEntry; onDelete: () => void }) {
-  const { info } = useChapterDownloadInfo(chapter.mangaId, chapter.chapterId);
+  const { info } = useChapterDownloadInfo(chapter.mangaId, chapter.chapterId, chapter.done);
   const progress = useDownloadStore((s) => s.queue.find((q) => q.chapterId === chapter.chapterId)?.progress ?? 0);
   const failed = useDownloadStore((s) => s.queue.find((q) => q.chapterId === chapter.chapterId)?.status === 'error');
   const quality = info?.isCompressed ? `${info.quality ?? 'Reduced'} quality` : 'Original quality';

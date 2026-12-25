@@ -103,7 +103,7 @@ function Toggle({ icon: Glyph, label, on, tint, onPress }: { icon: Icon; label: 
   return (
     <Press onPress={onPress} accessibilityLabel={label} accessibilityState={{ selected: on }} style={styles.toggle}>
       <Glyph size={size.icon} color={on ? tint : color.paper} weight={on ? 'fill' : 'regular'} />
-      <Text variant="caption" tone={on ? 'paper' : 'muted'} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+      <Text variant="caption" tone={on ? 'paper' : 'muted'} numberOfLines={2} maxFontSizeMultiplier={1.3} style={styles.toggleLabel}>
         {label}
       </Text>
     </Press>
@@ -490,11 +490,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingHorizontal: space.xs,
+    padding: space.xs,
     borderRadius: radius.surface,
     borderCurve: 'continuous',
     backgroundColor: color.surface,
   },
+  toggleLabel: { textAlign: 'center' },
   more: { paddingTop: space.xs },
   genres: { gap: space.sm, paddingHorizontal: space.lg },
   listHeader: { flexDirection: 'row', alignItems: 'center', paddingLeft: space.lg, paddingRight: space.xs, paddingTop: space.lg },

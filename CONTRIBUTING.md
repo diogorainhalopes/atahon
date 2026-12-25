@@ -53,7 +53,7 @@ change `app.json` or the module instead.
 ## Code
 
 - **TypeScript only**, with the path aliases from `tsconfig.json` (`@components/*`, `@db/*` and so on).
-- **Styling:** `StyleSheet` with tokens from `src/theme`. Do not add raw colours to screens or use NativeWind classes; it is being removed.
+- **Styling:** `StyleSheet` with tokens from `src/theme`. Do not add raw colours. Look in `src/components/ui` before making a new component, and read `DESIGN.md`.
 - **State:** saved preferences in Zustand stores, library data in SQLite through `src/db/queries`, and async data in the hooks in `src/queries`.
 - **Database:** add migrations to `src/db/migrations/migrations.ts` and never edit one that has shipped. Timestamps are Unix seconds.
 - **Extensions:** `sourceId` is a string everywhere, because JavaScript cannot hold it as a number.

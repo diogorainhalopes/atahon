@@ -48,7 +48,8 @@ export const CoverCard = memo(function CoverCard({
 
   return (
     <Press
-      onPress={() => cover.current?.measureInWindow((x, y, w) => onPress({ x, y, width: w }))}
+      // `measureInWindow` leaves out the status bar, and the flight is drawn over the whole screen.
+      onPress={() => cover.current?.measure((_x, _y, w, _h, x, y) => onPress({ x, y, width: w }))}
       onLongPress={onLongPress}
       accessibilityLabel={[title, unread > 0 && `${unread} unread`, badge].filter(Boolean).join(', ')}
       accessibilityState={{ selected }}

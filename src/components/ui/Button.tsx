@@ -1,6 +1,6 @@
 import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { Icon } from 'phosphor-react-native';
-import { color, radius, size, space } from '@theme';
+import { color, duration, radius, size, space } from '@theme';
 import { Press } from './Press';
 import { Text } from './Text';
 
@@ -44,7 +44,8 @@ export function Button({
       style={[
         styles.base,
         compact && styles.compact,
-        { backgroundColor: fill },
+        // The cover's colour can arrive after the button.
+        { backgroundColor: fill, transitionProperty: 'backgroundColor', transitionDuration: duration.slow },
         disabled && styles.disabled,
         style,
       ]}

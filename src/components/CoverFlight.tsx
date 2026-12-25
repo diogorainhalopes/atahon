@@ -6,7 +6,7 @@ import Animated, { interpolate, useAnimatedStyle, useReducedMotion, useSharedVal
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { create } from 'zustand';
-import { color, COVER_RATIO, ease, radius, size, space } from '@theme';
+import { COVER_RATIO, ease, radius, size, space } from '@theme';
 
 /**
  * Carries a cover between a grid and the manga screen. Reanimated's shared element transitions are
@@ -70,7 +70,7 @@ export function useOpenManga() {
 /** For the manga screen: hides its cover during the flight, and sends it back when the screen closes. */
 export function useCoverLanding(mangaId: number, uri: string | null | undefined) {
   const { top } = useSafeAreaInsets();
-  const flying = useFlightStore((s) => s.flight?.mangaId === mangaId && s.flight.outbound);
+  const flying = useFlightStore((s) => s.flight?.mangaId === mangaId);
   return {
     flying,
     onCoverReady: () => {
@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
     left: 0,
     transformOrigin: 'top left',
     borderRadius: radius.cover,
+    // No background: the cover it leaves shows through until the image is drawn.
     overflow: 'hidden',
-    backgroundColor: color.raised,
   },
 });

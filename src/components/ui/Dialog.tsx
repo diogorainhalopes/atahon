@@ -57,7 +57,7 @@ export function Dialog({ visible, onClose, title, message, children, confirm, ca
         />
       </Animated.View>
       <KeyboardAvoidingView behavior="padding" style={styles.center} pointerEvents="box-none">
-        <Animated.View style={[styles.card, card]} accessibilityViewIsModal>
+        <Animated.View style={[styles.card, card]}>
           <Text variant="heading" accessibilityRole="header">
             {content.title}
           </Text>

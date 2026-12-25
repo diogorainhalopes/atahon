@@ -121,7 +121,6 @@ export function Sheet({ visible, onClose, title, children, footer, seeThrough = 
           <Animated.View
             onLayout={(e) => handleLayout(e.nativeEvent.layout.height)}
             style={[styles.sheet, { maxHeight: windowHeight * (seeThrough ? 0.72 : 0.88) }, sheetStyle]}
-            accessibilityViewIsModal
           >
             <View style={styles.handle} />
             <Text variant="heading" accessibilityRole="header" style={styles.title}>

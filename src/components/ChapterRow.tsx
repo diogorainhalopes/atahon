@@ -56,7 +56,9 @@ export const ChapterRow = memo(function ChapterRow(props: ChapterRowProps) {
   const page = !chapter.read && chapter.lastPageRead > 0 ? `Page ${chapter.lastPageRead + 1}` : null;
   // Many chapters have a number and no name. The date is then the most useful thing to say.
   const main = title ?? date ?? `Chapter ${number}`;
-  const details = [page, main !== date && date, chapter.scanlator].filter(Boolean).join(' · ');
+  // Some sources send "Unknown" instead of leaving the group out.
+  const group = chapter.scanlator?.toLowerCase() === 'unknown' ? null : chapter.scanlator;
+  const details = [page, main !== date && date, group].filter(Boolean).join(' · ');
 
   return (
     <ListRow
