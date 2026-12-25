@@ -179,7 +179,7 @@ object SourceCaller {
                     httpSource(src).getImage(page(params)).use { response ->
                         val body = response.body
                         val file = File(destPath.removePrefix("file://"))
-                        file.parentFile?.mkdirs()
+                        // The folder is not created here: when it is gone, the download was cancelled.
 
                         val original = if (quality > 0) body.bytes() else null
                         val smaller = original?.let {

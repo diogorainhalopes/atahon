@@ -7,10 +7,12 @@ import {
   getActiveDownloads,
   getCompletedDownloads,
   deleteAllCompletedDownloads,
+  countDownloads,
+  resetMangaDownloads,
   type ActiveDownload,
 } from '@db/queries/downloads';
-import { deleteChapterFiles } from '@utils/downloadPaths';
-import { useDownloadStore } from '@stores/downloadStore';
+import { deleteChapterFiles, deleteMangaFiles } from '@utils/downloadPaths';
+import { useDownloadStore, type DownloadItem } from '@stores/downloadStore';
 import { startWorker } from '@utils/downloadWorker';
 import { mangaKeys } from './manga';
 
@@ -18,6 +20,7 @@ export const downloadKeys = {
   all: ['downloads'] as const,
   active: () => [...downloadKeys.all, 'active'] as const,
   completed: () => [...downloadKeys.all, 'completed'] as const,
+  count: (mangaIds: number[]) => [...downloadKeys.all, 'count', ...mangaIds] as const,
 };
 
 /**
@@ -41,6 +44,40 @@ export function useCompletedDownloads() {
     queryFn: getCompletedDownloads,
     staleTime: 0,
   });
+}
+
+export function useDownloadCount(mangaIds: number[]) {
+  return useQuery({
+    queryKey: downloadKeys.count(mangaIds),
+    queryFn: () => countDownloads(mangaIds),
+    enabled: mangaIds.length > 0,
+    staleTime: 0,
+  });
+}
+
+/**
+ * Stops the manga's downloads. Synchronous, so the worker cannot start its next chapter meanwhile.
+ * Returns the chapters that were taken off the queue.
+ */
+function stopMangaDownloads(mangaId: number): DownloadItem[] {
+  const store = useDownloadStore.getState();
+  const stopped = store.queue.filter(
+    (q) => q.mangaId === mangaId && (q.status === 'queued' || q.status === 'downloading'),
+  );
+  // Only the running ones have a job left to stop. A mark on a queued one would never be cleared
+  // and would cancel the chapter the next time it is downloaded.
+  for (const q of stopped) if (q.status === 'downloading') store.markCancelled(q.chapterId);
+  store.removeMany(stopped.map((q) => q.chapterId));
+  return stopped;
+}
+
+/** Stops and deletes every download of a manga, leaving no files behind. */
+export async function deleteMangaDownloads(mangaId: number): Promise<void> {
+  stopMangaDownloads(mangaId);
+  const store = useDownloadStore.getState();
+  store.removeMany(store.queue.filter((q) => q.mangaId === mangaId).map((q) => q.chapterId));
+  await deleteMangaFiles(mangaId);
+  await resetMangaDownloads(mangaId);
 }
 
 /**
@@ -263,38 +300,15 @@ export function useCancelMangaDownloads() {
 
   return useMutation({
     mutationFn: async ({ mangaId }: { mangaId: number }) => {
-      const store = useDownloadStore.getState();
-      const itemsToCancel = store.queue.filter(
-        (q) =>
-          q.mangaId === mangaId &&
-          q.status !== 'completed' &&
-          q.status !== 'error',
-      );
+      const stopped = stopMangaDownloads(mangaId);
+      const cancelledIds = stopped.map((q) => q.chapterId);
 
-      if (itemsToCancel.length === 0) {
-        return { mangaId, cancelledCount: 0 };
+      // Clean up partial files for chapters that were mid-download.
+      for (const q of stopped) {
+        if (q.status === 'downloading') await deleteChapterFiles(mangaId, q.chapterId);
       }
 
-      const cancelledIds = itemsToCancel.map((q) => q.chapterId);
-      const downloadingIds = itemsToCancel
-        .filter((q) => q.status === 'downloading')
-        .map((q) => q.chapterId);
-
-      // SYNC FIRST: mark every targeted chapter as cancelled and drop them
-      // from the queue before yielding to the event loop. This closes the race
-      // where the worker's pump() picks up the next queued chapter while we're
-      // still awaiting filesystem/DB cleanup.
-      for (const id of cancelledIds) {
-        store.markCancelled(id);
-      }
-      store.removeMany(cancelledIds);
-
-      // ASYNC: clean up partial files for chapters that were mid-download.
-      for (const id of downloadingIds) {
-        await deleteChapterFiles(mangaId, id);
-      }
-
-      // ASYNC: clear DB queue rows and reset chapter.downloadStatus to 0.
+      // Clear DB queue rows and reset chapter.downloadStatus to 0.
       await bulkDeleteDownloadEntries(cancelledIds);
 
       return { mangaId, cancelledCount: cancelledIds.length };

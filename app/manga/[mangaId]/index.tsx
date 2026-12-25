@@ -71,6 +71,7 @@ import {
   requestNotificationPermission,
 } from '@utils/notificationPermission';
 import { BucketPickerModal } from '@components/BucketPickerModal';
+import { RemoveFromLibraryDialog } from '@components/RemoveFromLibraryDialog';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const COVER_HEIGHT = 280;
@@ -260,6 +261,7 @@ export default function MangaDetailScreen() {
 
   // UI state
   const [sortAsc, setSortAsc] = useState(false);
+  const [removingIds, setRemovingIds] = useState<number[] | null>(null);
   const [descExpanded, setDescExpanded] = useState(false);
   const [filterMode, setFilterMode] = useState<'all' | 'unread' | 'downloaded'>('all');
   const [filterModalVisible, setFilterModalVisible] = useState(false);
@@ -639,10 +641,9 @@ export default function MangaDetailScreen() {
                 manga.inLibrary && styles.libraryBtnActive,
               ]}
               onPress={() =>
-                toggleLibrary.mutate({
-                  mangaId: manga.id,
-                  inLibrary: !manga.inLibrary,
-                })
+                manga.inLibrary
+                  ? setRemovingIds([manga.id])
+                  : toggleLibrary.mutate({ mangaId: manga.id, inLibrary: true })
               }
               activeOpacity={0.7}
             >
@@ -917,6 +918,8 @@ export default function MangaDetailScreen() {
           </View>
         </Animated.View>
       </View>
+
+      <RemoveFromLibraryDialog mangaIds={removingIds} onClose={() => setRemovingIds(null)} />
 
       {/* Wi-Fi Only Modal */}
       <Modal

@@ -268,15 +268,6 @@ export async function markAllChaptersRead(mangaId: number): Promise<void> {
     .where(and(eq(chapter.mangaId, mangaId), eq(chapter.read, false)));
 }
 
-// ─── Delete manga from library ────────────────────────────────────────────────
-
-export async function deleteManga(mangaId: number): Promise<void> {
-  await db
-    .update(manga)
-    .set({ inLibrary: false, libraryAddedAt: null })
-    .where(eq(manga.id, mangaId));
-}
-
 // ─── Library chapter counts ────────────────────────────────────────────────
 
 export interface ChapterCount {
