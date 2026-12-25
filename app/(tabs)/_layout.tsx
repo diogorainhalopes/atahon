@@ -2,7 +2,7 @@ import { Tabs, usePathname, router } from 'expo-router';
 import { View, Pressable, Text, StyleSheet } from 'react-native';
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BookOpen, Compass, Bell, Clock, DotsThree } from 'phosphor-react-native';
+import { BookOpen, Compass, Bell, Clock, DotsThree, type Icon as IconType } from 'phosphor-react-native';
 import { useTheme } from '@theme/ThemeProvider';
 import { fontFamily } from '@theme/typography';
 
@@ -10,7 +10,7 @@ type Tab = {
   name: string;
   route: string;
   title: string;
-  icon: React.ElementType;
+  icon: IconType;
 };
 
 const tabs: Tab[] = [
