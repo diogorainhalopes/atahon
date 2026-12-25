@@ -1,4 +1,4 @@
-import { Dimensions } from 'react-native';
+import { Dimensions, PixelRatio } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import ExtensionBridge from 'extension-bridge';
 import { Logger } from '@utils/logger';
@@ -7,10 +7,13 @@ import { useSettingsStore } from '@stores/settingsStore';
 import { updateDownloadProgress, markDownloadComplete, markDownloadError } from '@db/queries/downloads';
 import { getKnownChapter } from '@db/queries/reader';
 import { chapterDir, indexPath, pagePath, PageIndex } from '@utils/downloadPaths';
+import { downloadsAllowed, whenDownloadsAllowed } from '@utils/downloadNetwork';
 import { queryClient } from '../../app/_layout';
 import { mangaKeys } from '@queries/manga';
+import { downloadKeys } from '@queries/downloads';
 
-const SCREEN_WIDTH = Dimensions.get('window').width;
+// In pixels, so a page still fills the screen sharply.
+const SCREEN_WIDTH_PX = Math.round(PixelRatio.getPixelSizeForLayoutSize(Dimensions.get('window').width));
 
 const MODULE = 'DownloadWorker';
 
@@ -19,6 +22,12 @@ class DownloadCancelledError extends Error {
     super(`Download cancelled for chapter ${chapterId}`);
     this.name = 'DownloadCancelledError';
   }
+}
+
+class WaitingForWifiError extends Error {}
+
+async function throwIfNoWifi(): Promise<void> {
+  if (!(await downloadsAllowed())) throw new WaitingForWifiError();
 }
 
 function throwIfCancelled(chapterId: number): void {
@@ -32,7 +41,9 @@ let activeJobsCount = 0;
 let workerTotalCount = 0;
 let workerCompletedCount = 0;
 
-export function startWorker(): void {
+export async function startWorker(): Promise<void> {
+  if (isWorkerRunning) return;
+  if (!(await downloadsAllowed())) return waitForWifi();
   const store = useDownloadStore.getState();
   if (!isWorkerRunning) {
     isWorkerRunning = true;
@@ -46,6 +57,20 @@ export function startWorker(): void {
   } else {
     Logger.debug(MODULE, '⚠️ Worker already running');
   }
+}
+
+/** Leaves the queue as it is and carries on once Wi-Fi is back. */
+function waitForWifi(): void {
+  const store = useDownloadStore.getState();
+  isWorkerRunning = false;
+  store.setRunning(false);
+  if (!store.queue.some((item) => item.status === 'queued' || item.status === 'downloading')) return;
+  store.setWaitingForWifi(true);
+  Logger.info(MODULE, 'Waiting for Wi-Fi');
+  whenDownloadsAllowed(() => {
+    useDownloadStore.getState().setWaitingForWifi(false);
+    startWorker();
+  });
 }
 
 export function stopWorker(): void {
@@ -105,6 +130,7 @@ function pump(): void {
       })
       .finally(() => {
         activeJobsCount--;
+        if (!isWorkerRunning && activeJobsCount === 0) ExtensionBridge.stopDownloadService();
         Logger.debug(MODULE, `✅ Chapter ${queuedItem.chapterId} completed. Active jobs: ${activeJobsCount}`);
         // Try to pick up the next item after this one completes
         if (isWorkerRunning) {
@@ -128,7 +154,9 @@ async function downloadChapter(item: ReturnType<typeof useDownloadStore.getState
 
     // Step 1: Update status to downloading
     throwIfCancelled(chapterId);
+    // Before anything async, or pump() would start this chapter again.
     useDownloadStore.getState().updateStatus(chapterId, 'downloading');
+    await throwIfNoWifi();
     await updateDownloadProgress(chapterId, 0, 1); // 1 = downloading
 
     // Step 2: Fetch page list from extension
@@ -144,7 +172,7 @@ async function downloadChapter(item: ReturnType<typeof useDownloadStore.getState
     const { compressDownloads, downloadQuality } = useSettingsStore.getState();
     const ext = compressDownloads ? 'webp' : 'jpg';
     const quality = compressDownloads ? downloadQuality : 0;
-    const maxWidth = compressDownloads ? Math.round(SCREEN_WIDTH * 1.5) : 0;
+    const maxWidth = compressDownloads ? SCREEN_WIDTH_PX : 0;
 
     // Step 4: Create chapter directory
     const dir = chapterDir(mangaId, chapterId);
@@ -162,6 +190,7 @@ async function downloadChapter(item: ReturnType<typeof useDownloadStore.getState
     const BATCH_SIZE = 3;
     for (let i = 0; i < pages.length; i += BATCH_SIZE) {
       throwIfCancelled(chapterId);
+      await throwIfNoWifi();
       const batch = pages.slice(i, i + BATCH_SIZE);
 
       // Resolve image URLs in parallel
@@ -247,6 +276,7 @@ async function downloadChapter(item: ReturnType<typeof useDownloadStore.getState
 
     // Invalidate chapters query cache so UI reflects the completion
     queryClient.invalidateQueries({ queryKey: mangaKeys.chapters(item.mangaId) });
+    queryClient.invalidateQueries({ queryKey: downloadKeys.all });
 
     // Step 8: Update store
     useDownloadStore.getState().updateStatus(chapterId, 'completed');
@@ -264,6 +294,14 @@ async function downloadChapter(item: ReturnType<typeof useDownloadStore.getState
       return;
     }
 
+    // Losing Wi-Fi also fails the page that was on its way.
+    if (e instanceof WaitingForWifiError || !(await downloadsAllowed())) {
+      await updateDownloadProgress(chapterId, 0, 0); // 0 = queued
+      useDownloadStore.getState().updateStatus(chapterId, 'queued');
+      waitForWifi();
+      return;
+    }
+
     const errorMessage = e instanceof Error ? e.message : String(e);
     Logger.error(MODULE, `✗ Failed to download chapter ${chapterId}:`, errorMessage);
 
@@ -272,6 +310,7 @@ async function downloadChapter(item: ReturnType<typeof useDownloadStore.getState
 
     // Invalidate chapters query cache so UI reflects the error
     queryClient.invalidateQueries({ queryKey: mangaKeys.chapters(item.mangaId) });
+    queryClient.invalidateQueries({ queryKey: downloadKeys.all });
 
     useDownloadStore.getState().updateStatus(chapterId, 'error', errorMessage);
   } finally {

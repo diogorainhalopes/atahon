@@ -487,6 +487,9 @@ export default function DownloadsScreen() {
         {hasDownloads && (
           <DownloadsSummary totalSize={totalSize} isLoading={isSizeLoading} />
         )}
+        {downloadStore.waitingForWifi && (
+          <Text style={styles.waitingText}>Downloads continue when you are on Wi-Fi.</Text>
+        )}
         {hasDownloads ? (
           <SectionList
             sections={sections}
@@ -548,6 +551,14 @@ const styles = StyleSheet.create({
     fontSize: typography.sizes.base,
     color: colors.text.primary,
     fontFamily: fontFamily.semibold,
+  },
+
+  waitingText: {
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[3],
+    fontSize: typography.sizes.sm,
+    fontFamily: fontFamily.regular,
+    color: colors.text.secondary,
   },
 
   // Section header (manga group)
