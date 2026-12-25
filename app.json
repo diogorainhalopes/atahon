@@ -52,6 +52,7 @@
         "expo-build-properties",
         {
           "android": {
+            "minSdkVersion": 26,
             "kotlinVersion": "2.2.21"
           }
         }
