@@ -1,29 +1,8 @@
 ---
-import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Button from '../components/Button.astro';
-import Feature from '../components/Feature.astro';
 import Recording from '../components/Recording.astro';
 import { base, DOWNLOAD } from '../guide';
-import onePiece from '../assets/covers/one-piece.webp';
-import dandadan from '../assets/covers/dandadan.webp';
-import frieren from '../assets/covers/frieren.webp';
-import jujutsu from '../assets/covers/jujutsu-kaisen.webp';
-import kagurabachi from '../assets/covers/kagurabachi.webp';
-import spy from '../assets/covers/spy-x-family.webp';
-
-/** A cover, how many chapters are unread, and how much is read. */
-const library = [
-  { cover: frieren, unread: 55, read: 63 },
-  { cover: onePiece, unread: 15, read: 98 },
-  { cover: jujutsu, unread: 0, read: 100 },
-  { cover: spy, unread: 85, read: 33 },
-];
-const updates = [
-  { cover: onePiece, title: 'One Piece', chapter: 'Ch. 1168' },
-  { cover: dandadan, title: 'Dandadan', chapter: 'Ch. 218' },
-  { cover: kagurabachi, title: 'Kagurabachi', chapter: 'Ch. 108' },
-];
 ---
 
 <BaseLayout>
@@ -40,54 +19,24 @@ const updates = [
   </section>
 
   <section class="features" aria-label="What Atahon does">
-    <Feature title="Your library, on your phone">
-      <div class="covers" slot="art">
-        {
-          library.map(({ cover, unread, read }) => (
-            <div>
-              <Image src={cover} alt="" width={200} height={300} />
-              {unread > 0 && <span>{unread}</span>}
-              <i style={`width: ${read}%`} />
-            </div>
-          ))
-        }
-      </div>
-      No sign-up, no cloud and no tracking. What you read never leaves the device.
-    </Feature>
-
-    <Feature title="New chapters come to you">
-      <ul class="rows" slot="art">
-        {
-          updates.map(({ cover, title, chapter }) => (
-            <li>
-              <Image src={cover} alt="" width={88} height={132} />
-              <span><b>{title}</b>{chapter}</span>
-              <i class="dot" />
-            </li>
-          ))
-        }
-      </ul>
-      Atahon checks your library in the background and tells you what came out.
-    </Feature>
-
-    <Feature title="Ready to read offline">
-      <div class="settings" slot="art">
-        <p><span><b>Delete after reading</b>When you finish a chapter</span><i class="switch" /></p>
-        <div>
-          <b>Storage limit</b>
-          <p class="choices"><span>None</span><span>2 GB</span><span class="on">5 GB</span><span>10 GB</span></p>
-        </div>
-      </div>
-      New chapters can download by themselves, and finished ones make room for them.
-    </Feature>
-
-    <Feature title="Bring your own sources">
-      <div class="settings" slot="art">
-        <p class="field">https://example.com/index.json</p>
-        <p class="add">Add repository</p>
-      </div>
-      Atahon comes with no manga. Add a repository you trust, and pick from <a href={`${base}/docs/extensions/`}>extensions made for Tachiyomi and Mihon</a>.
-    </Feature>
+    <div>
+      <h2>Your library stays yours</h2>
+      <p>No sign-up, no cloud and no tracking. What you read never leaves your phone.</p>
+    </div>
+    <div>
+      <h2>New chapters come to you</h2>
+      <p>Atahon checks your library in the background and tells you what came out.</p>
+    </div>
+    <div>
+      <h2>Ready to read offline</h2>
+      <p>New chapters can download by themselves, and finished ones make room for them.</p>
+    </div>
+    <div>
+      <h2>Bring your own sources</h2>
+      <p>
+        Atahon comes with no manga. Add a repository you trust, and pick from <a href={`${base}/docs/extensions/`}>extensions made for Tachiyomi and Mihon</a>.
+      </p>
+    </div>
   </section>
 
   <section class="end">
@@ -151,146 +100,29 @@ const updates = [
   }
 
   .features {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
     margin-top: clamp(88px, 12vw, 144px);
+  }
+  .features div {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 12px 48px;
+    align-items: baseline;
+    padding: clamp(28px, 3.4vw, 44px) 0;
+    border-top: 1px solid var(--edge);
+  }
+  .features h2 {
+    font-size: clamp(1.625rem, 3.2vw, 2.5rem);
+    line-height: 1.15;
+  }
+  .features p {
+    max-width: 44ch;
+    color: var(--muted);
+    font-size: 1.125rem;
+    line-height: 1.5;
+    text-wrap: pretty;
   }
   .features a {
     color: var(--paper);
-  }
-
-  .covers {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
-  }
-  .covers div {
-    position: relative;
-  }
-  .covers img {
-    width: 100%;
-  }
-  .covers span {
-    position: absolute;
-    top: 0;
-    left: 0;
-    padding: 3px 6px;
-    background: var(--paper);
-    color: var(--on-paper);
-    font-size: 0.8125rem;
-    font-weight: 700;
-    line-height: 1.2;
-    font-variant-numeric: tabular-nums;
-  }
-  .covers i {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    height: 3px;
-    background: var(--accent);
-  }
-
-  .rows {
-    display: grid;
-    gap: 14px;
-    padding: 0;
-    list-style: none;
-  }
-  .rows li {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-  .rows img {
-    flex: none;
-    width: 44px;
-    height: 66px;
-  }
-  .rows span,
-  .settings span {
-    flex: 1;
-    min-width: 0;
-    color: var(--muted);
-    font-size: 0.9375rem;
-    line-height: 1.4;
-  }
-  b {
-    display: block;
-    color: var(--paper);
-    font-size: 1rem;
-    font-weight: 600;
-  }
-  .dot {
-    flex: none;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--accent);
-  }
-
-  .settings {
-    display: grid;
-    gap: 24px;
-  }
-  .settings > p {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-  .switch {
-    flex: none;
-    width: 52px;
-    height: 32px;
-    padding: 4px;
-    border-radius: 999px;
-    background: var(--accent);
-  }
-  .switch::before {
-    content: '';
-    display: block;
-    width: 24px;
-    height: 24px;
-    margin-left: auto;
-    border-radius: 50%;
-    background: var(--on-paper);
-  }
-  .choices {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    margin-top: 12px;
-    padding: 4px;
-    border-radius: 999px;
-    background: var(--raised);
-  }
-  .choices span {
-    padding: 9px 0;
-    border-radius: 999px;
-    font-weight: 600;
-    text-align: center;
-  }
-  .choices .on {
-    background: var(--accent);
-    color: var(--on-paper);
-  }
-  .settings:has(.field) {
-    gap: 10px;
-  }
-  .settings .field,
-  .settings .add {
-    min-height: 52px;
-    padding: 0 20px;
-    border-radius: 999px;
-  }
-  .field {
-    background: var(--raised);
-    color: var(--muted);
-  }
-  .settings .add {
-    justify-content: center;
-    background: var(--pressed);
-    color: var(--paper);
-    font-weight: 600;
   }
 
   .end {
@@ -319,7 +151,7 @@ const updates = [
     .actions {
       justify-content: center;
     }
-    .features {
+    .features div {
       grid-template-columns: minmax(0, 1fr);
     }
   }
