@@ -55,10 +55,9 @@ class ExtensionBridgeModule : Module() {
         }
 
         // ── Download + install a private extension ───────────────────────────────
-        AsyncFunction("installExtension") { apkUrl: String, pkgName: String ->
-            val extDir  = ExtensionLoader.getExtFile(context, pkgName).parentFile!!.also { it.mkdirs() }
-            val tmpFile = extDir.resolve("$pkgName.tmp")
-            val extFile = ExtensionLoader.getExtFile(context, pkgName)  // $pkgName.ext
+        AsyncFunction("installExtension") { apkUrl: String, pkgName: String, versionCode: Int ->
+            val tmpFile = ExtensionLoader.getDownloadFile(context, pkgName)
+            val extFile = ExtensionLoader.getExtFile(context, pkgName)
 
             try {
                 // 1. Download APK bytes to a temp file
@@ -71,14 +70,15 @@ class ExtensionBridgeModule : Module() {
                         out.flush()
                     }
                 }
-                ExtensionLoader.requireSupportedLib(context, tmpFile)
+                ExtensionLoader.checkDownload(context, tmpFile, pkgName, versionCode)
 
                 // 2. Swap it in. Android 14+ only loads read-only files.
-                val previous = extDir.resolve("$pkgName.bak")
-                if (extFile.exists()) extFile.renameTo(previous)
+                val previous = ExtensionLoader.getBackupFile(context, pkgName)
+                if (extFile.exists()) check(extFile.renameTo(previous)) { "Could not save the extension." }
                 val ext = try {
                     check(tmpFile.renameTo(extFile)) { "Could not save the extension." }
                     extFile.setReadOnly()
+                    ExtensionLoader.deleteCompiledCode(context, pkgName)
                     ExtensionLoader.loadFromFile(context, extFile).getOrThrow().also {
                         if (it.sources.isEmpty()) throw it.failure ?: ExtensionException("This extension has no sources.")
                     }
@@ -86,6 +86,7 @@ class ExtensionBridgeModule : Module() {
                     // 3. Keep the version that worked
                     extFile.delete()
                     if (previous.exists()) previous.renameTo(extFile)
+                    ExtensionLoader.deleteCompiledCode(context, pkgName)
                     throw e
                 }
                 previous.delete()
@@ -103,8 +104,9 @@ class ExtensionBridgeModule : Module() {
         }
 
         AsyncFunction("uninstallExtension") { pkgName: String ->
-            ExtensionRegistry.unregister(pkgName)
             ExtensionLoader.getExtFile(context, pkgName).delete()
+            ExtensionLoader.deleteCompiledCode(context, pkgName)
+            ExtensionRegistry.unregister(pkgName)
             Logger.i("ExtensionBridge", "Uninstalled $pkgName")
         }
 

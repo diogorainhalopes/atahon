@@ -57,6 +57,9 @@ export function repoNameFromUrl(url: string): string {
   return path[path.length - 1] ?? host;
 }
 
+/** An Android package name. The app names a file after it. */
+const PACKAGE_NAME = /^[a-z]\w*(\.[a-z]\w*)+$/i;
+
 const isHttps = (url: unknown): url is string =>
   typeof url === 'string' && /^https:\/\//i.test(url);
 
@@ -101,7 +104,7 @@ export function parseRepoIndex(data: unknown, url: string): RepoIndex {
     entries.flatMap((entry) => {
       try {
         const ext = parse(entry);
-        const valid = ext.pkgName && ext.name && Number.isFinite(ext.versionCode) && isHttps(ext.apkUrl);
+        const valid = PACKAGE_NAME.test(ext.pkgName) && ext.name && Number.isFinite(ext.versionCode) && isHttps(ext.apkUrl);
         return valid ? [ext] : [];
       } catch {
         return [];

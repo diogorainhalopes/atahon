@@ -22,6 +22,8 @@ export default function ExtensionsScreen() {
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
   const [installing, setInstalling] = useState<Set<string>>(new Set());
+  /** Why the last install of an extension failed, by package name. */
+  const [failures, setFailures] = useState<Record<string, string>>({});
   const { data: repos, isLoading: reposLoading } = useRepos();
   const { data: extensions, isLoading, isError, failedRepos, retryFailed } = useMergedExtensions(repos ?? NO_REPOS);
   const install = useInstallExtension();
@@ -48,12 +50,15 @@ export default function ExtensionsScreen() {
 
   const handleInstall = async (ext: ExtensionInfo) => {
     setInstalling((before) => new Set(before).add(ext.pkgName));
+    setFailures(({ [ext.pkgName]: _, ...others }) => others);
     try {
-      await install.mutateAsync({ apkUrl: ext.apkUrl, pkgName: ext.pkgName });
+      await install.mutateAsync(ext);
       // The sources of a new extension are off, and that screen is where they are turned on.
       if (!ext.installed) open(ext);
     } catch (e) {
       Logger.error('Extensions', 'Install failed:', e);
+      const reason = e instanceof Error ? e.message : 'Something went wrong. Try again.';
+      setFailures((before) => ({ ...before, [ext.pkgName]: reason }));
       showToast(`Could not install ${ext.name}`);
     } finally {
       setInstalling((before) => {
@@ -76,7 +81,8 @@ export default function ExtensionsScreen() {
       <ListRow
         leading={<SourceIcon name={ext.name} uri={ext.iconUrl} />}
         title={ext.name}
-        subtitle={facts.filter(Boolean).join(' · ')}
+        subtitle={failures[ext.pkgName] ?? facts.filter(Boolean).join(' · ')}
+        subtitleLines={failures[ext.pkgName] ? 8 : 1}
         opens={ext.installed && !canInstall}
         onPress={ext.installed ? () => open(ext) : undefined}
         trailing={
@@ -111,7 +117,7 @@ export default function ExtensionsScreen() {
       ) : (
         <FlashList
           data={items}
-          extraData={[installing, enabledIds]}
+          extraData={[installing, failures, enabledIds]}
           keyExtractor={(item) => item.key}
           getItemType={(item) => ('extension' in item ? 'extension' : 'title')}
           renderItem={({ item }) =>

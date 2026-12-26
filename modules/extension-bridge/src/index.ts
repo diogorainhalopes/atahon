@@ -35,7 +35,7 @@ export interface ExtensionBridgeNativeModule {
   loadInstalledExtensions(): Promise<InstalledExtensionInfo[]>;
   getInstalledExtensions(): Promise<InstalledExtensionInfo[]>;
   getInstalledSources(): Promise<SourceInfo[]>;
-  installExtension(apkUrl: string, pkgName: string): Promise<InstalledExtensionInfo>;
+  installExtension(apkUrl: string, pkgName: string, versionCode: number): Promise<InstalledExtensionInfo>;
   uninstallExtension(pkgName: string): Promise<void>;
   callSource(sourceId: string, method: string, params: Record<string, unknown>): Promise<string>;
   startDownloadService(totalCount: number): Promise<void>;
@@ -70,9 +70,10 @@ class ExtensionBridgeAPI {
     return this.native().getInstalledSources();
   }
 
-  async installExtension(apkUrl: string, pkgName: string): Promise<InstalledExtensionInfo> {
+  /** Fails if the APK is not the package and version that the repository listed. */
+  async installExtension(apkUrl: string, pkgName: string, versionCode: number): Promise<InstalledExtensionInfo> {
     try {
-      return await this.native().installExtension(apkUrl, pkgName);
+      return await this.native().installExtension(apkUrl, pkgName, versionCode);
     } catch (e) {
       throw new Error(bridgeErrorMessage(e));
     }
