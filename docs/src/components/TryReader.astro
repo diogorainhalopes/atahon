@@ -5,7 +5,13 @@ import two from '../assets/pages/2.webp';
 import three from '../assets/pages/3.webp';
 import four from '../assets/pages/4.webp';
 
-const pages = [one, two, three, four];
+/** From the first episode of Give My Regards to Black Jack. */
+const pages = [
+  { src: one, alt: 'A young doctor promises to try his best, and the hospital director welcomes him' },
+  { src: two, alt: 'He bows and introduces himself to a doctor who is busy eating' },
+  { src: three, alt: 'The other doctor tells him to sleep when he can, and leaves him alone in the night duty room' },
+  { src: four, alt: 'The emergency entrance, and the young doctor looking around the large, quiet hospital' },
+];
 
 /** Named as in the app's reading settings. */
 const directions = [
@@ -25,12 +31,12 @@ const backgrounds = [
 {/* Radio buttons and :has() do all of it, so it works without JavaScript. */}
 <div class="try">
   <div class="screen">
-    <div class="pages" tabindex="0" role="region" aria-label="Four pages of Pepper&Carrot, to scroll through">
+    <div class="pages" tabindex="0" role="region" aria-label="Four pages of Give My Regards to Black Jack, to scroll through">
       {
-        pages.map((page, i) => (
+        pages.map((page) => (
           <Picture
-            src={page}
-            alt={`Page ${i + 1} of Pepper&Carrot episode 37, The Tears of the Phoenix`}
+            src={page.src}
+            alt={page.alt}
             formats={['avif']}
             fallbackFormat="webp"
             widths={[400, 640]}

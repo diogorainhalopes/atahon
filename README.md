@@ -67,6 +67,6 @@ Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explain
 
 [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for credits.
 
-The covers in the screenshots belong to their authors and publishers, listed in the [credits](https://diogorainhalopes.github.io/atahon/credits/). The comic page is from [Pepper&Carrot](https://www.peppercarrot.com) by David Revoy, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The covers in the screenshots belong to their authors and publishers, listed in the [credits](https://diogorainhalopes.github.io/atahon/credits/). The comic page is from [Give My Regards to Black Jack](https://densho810.com/free/) by SHUHO SATO.
 
 Atahon hosts no manga and is not affiliated with any source. Make sure you have the right to read what you open with it.
