@@ -97,9 +97,13 @@ const [before, after] = [pages[here - 1], pages[here + 1]];
     color: var(--faint);
     text-decoration: none;
   }
-  .toc a:hover,
   .toc a:target-current {
     color: var(--paper);
+  }
+  @media (hover: hover) {
+    .toc a:hover {
+      color: var(--paper);
+    }
   }
 
   .menu {
@@ -121,8 +125,10 @@ const [before, after] = [pages[here - 1], pages[here + 1]];
     text-decoration: none;
     transition: background 0.2s;
   }
-  .pager a:hover {
-    background: var(--raised);
+  @media (hover: hover) {
+    .pager a:hover {
+      background: var(--raised);
+    }
   }
   .pager span {
     display: block;

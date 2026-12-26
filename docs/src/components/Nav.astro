@@ -39,10 +39,14 @@ const inGuide = Astro.url.pathname.startsWith(`${base}/docs`);
     text-decoration: none;
     transition: color 0.2s;
   }
-  a:hover,
   a[aria-current],
   .brand {
     color: var(--paper);
+  }
+  @media (hover: hover) {
+    a:hover {
+      color: var(--paper);
+    }
   }
   .brand {
     display: flex;

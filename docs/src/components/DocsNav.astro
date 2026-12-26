@@ -44,9 +44,11 @@ import { base, groups, isHere } from '../guide';
     text-decoration: none;
     transition: background 0.2s, color 0.2s;
   }
-  a:hover {
-    color: var(--paper);
-    background: var(--surface);
+  @media (hover: hover) {
+    a:hover {
+      color: var(--paper);
+      background: var(--surface);
+    }
   }
   a[aria-current] {
     background: var(--accent);

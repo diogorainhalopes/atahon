@@ -1,5 +1,5 @@
 ---
-import Copy from '@phosphor-icons/core/regular/copy.svg';
+import Copy from '@phosphor-icons/core/bold/copy-bold.svg';
 import Check from '@phosphor-icons/core/bold/check-bold.svg';
 
 interface Props {
@@ -40,7 +40,7 @@ const { text } = Astro.props;
     align-items: center;
     gap: 10px;
     padding: 14px;
-    border-radius: 20px;
+    border-radius: 36px; /* the button's 22px and the padding */
     background: var(--surface);
   }
   copy-text code {
@@ -51,7 +51,7 @@ const { text } = Astro.props;
   }
   button {
     min-height: 44px;
-    padding: 0 18px;
+    padding: 0 18px 0 16px;
     border: 0;
     border-radius: 999px;
     background: var(--raised);
@@ -60,8 +60,10 @@ const { text } = Astro.props;
     cursor: pointer;
     transition: background 0.2s;
   }
-  button:hover {
-    background: var(--pressed);
+  @media (hover: hover) {
+    button:hover {
+      background: var(--pressed);
+    }
   }
   span {
     display: inline-flex;
