@@ -67,6 +67,6 @@ Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explain
 
 [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for credits.
 
-The screenshots show [Pepper&Carrot](https://www.peppercarrot.com) by David Revoy, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), and prints from the [Cleveland Museum of Art](https://www.clevelandart.org/open-access), CC0.
+The covers in the screenshots belong to their authors and publishers, listed in the [credits](https://diogorainhalopes.github.io/atahon/credits/). The comic page is from [Pepper&Carrot](https://www.peppercarrot.com) by David Revoy, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 Atahon hosts no manga and is not affiliated with any source. Make sure you have the right to read what you open with it.

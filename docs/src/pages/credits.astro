@@ -1,0 +1,54 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { REPO } from '../guide';
+
+/** Every series whose cover can be seen in a screenshot. */
+const series = [
+  { title: 'Blue Lock', by: 'Muneyuki Kaneshiro and Yusuke Nomura', publisher: 'Kodansha' },
+  { title: 'Chainsaw Man', by: 'Tatsuki Fujimoto', publisher: 'Shueisha' },
+  { title: 'Dandadan', by: 'Yukinobu Tatsu', publisher: 'Shueisha' },
+  { title: 'Frieren: Beyond Journey’s End', by: 'Kanehito Yamada and Tsukasa Abe', publisher: 'Shogakukan' },
+  { title: 'Jujutsu Kaisen', by: 'Gege Akutami', publisher: 'Shueisha' },
+  { title: 'Kagurabachi', by: 'Takeru Hokazono', publisher: 'Shueisha' },
+  { title: 'One Piece', by: 'Eiichiro Oda', publisher: 'Shueisha' },
+  { title: 'SPY x FAMILY', by: 'Tatsuya Endo', publisher: 'Shueisha' },
+  { title: 'Witch Hat Atelier', by: 'Kamome Shirahama', publisher: 'Kodansha' },
+];
+---
+
+<BaseLayout title="Credits · Atahon" description="Who made the manga shown on this site.">
+  <div class="credits">
+    <h1>Credits</h1>
+    <div class="prose">
+      <p>
+        The screenshots show covers of these manga, to give an idea of a real library. The covers belong to their authors
+        and publishers, who have no part in Atahon and do not endorse it. Atahon does not come with any manga.
+      </p>
+      <table>
+        <thead><tr><th>Manga</th><th>By</th><th>Publisher</th></tr></thead>
+        <tbody>
+          {series.map(({ title, by, publisher }) => <tr><td><strong>{title}</strong></td><td>{by}</td><td>{publisher}</td></tr>)}
+        </tbody>
+      </table>
+      <p>If you own one of these covers and want it removed, <a href={`${REPO}/issues`}>open an issue</a> and it will be replaced.</p>
+      <h2>Pepper&amp;Carrot</h2>
+      <p>
+        The pages you can read on the home page, and the example in the quick start, are from{' '}
+        <a href="https://www.peppercarrot.com">Pepper&amp;Carrot</a> by David Revoy, shared under{' '}
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Pages were made smaller.
+      </p>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .credits {
+    width: var(--page);
+    margin: 0 auto;
+    padding: 48px 0 120px;
+  }
+  h1 {
+    margin-bottom: 28px;
+    font-size: clamp(3rem, 7vw, 4.25rem);
+  }
+</style>
