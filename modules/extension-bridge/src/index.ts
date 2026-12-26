@@ -32,7 +32,6 @@ export interface InstalledExtensionInfo {
 }
 
 export interface ExtensionBridgeNativeModule {
-  loadInstalledExtensions(): Promise<InstalledExtensionInfo[]>;
   getInstalledExtensions(): Promise<InstalledExtensionInfo[]>;
   getInstalledSources(): Promise<SourceInfo[]>;
   installExtension(apkUrl: string, pkgName: string, versionCode: number): Promise<InstalledExtensionInfo>;
@@ -58,10 +57,7 @@ class ExtensionBridgeAPI {
     return NativeExtensionBridge;
   }
 
-  async loadInstalledExtensions(): Promise<InstalledExtensionInfo[]> {
-    return this.native().loadInstalledExtensions();
-  }
-
+  /** Loads them the first time. Calls to a source wait for that by themselves. */
   async getInstalledExtensions(): Promise<InstalledExtensionInfo[]> {
     return this.native().getInstalledExtensions();
   }

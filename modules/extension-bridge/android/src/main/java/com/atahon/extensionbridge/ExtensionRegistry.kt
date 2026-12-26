@@ -1,16 +1,46 @@
 package com.atahon.extensionbridge
 
+import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
 /**
  * In-memory, thread-safe registry of all loaded extension APKs and their sources.
- * Populated at app startup by scanning the extensions directory, and updated
- * when extensions are installed/uninstalled at runtime.
+ * Filled once per process by [ensureLoaded], and updated when extensions are
+ * installed/uninstalled at runtime.
  */
 object ExtensionRegistry {
 
     private val extensionsByPkg = ConcurrentHashMap<String, ExtensionLoader.LoadedExtension>()
     private val sourcesById = ConcurrentHashMap<Long, ExtensionLoader.LoadedSource>()
+
+    private val loading = Mutex()
+
+    @Volatile
+    private var loaded = false
+
+    /**
+     * Loads every installed extension the first time, and waits for that to finish. The app is
+     * already on screen by then, so whatever needs an extension has to call this first.
+     */
+    suspend fun ensureLoaded(context: Context) {
+        if (loaded) return
+        loading.withLock {
+            if (loaded) return
+            // Not on the queue that Expo modules share: files and settings would wait too.
+            withContext(Dispatchers.IO) {
+                // A private extension wins over the same one installed on the system.
+                val extensions = (ExtensionLoader.loadAllFromDir(context) + ExtensionLoader.loadAllInstalledExtensions(context))
+                    .distinctBy { it.pkgName }
+                extensions.forEach(::register)
+                Logger.i("ExtensionRegistry", "Loaded ${extensions.size} extension(s)")
+            }
+            loaded = true
+        }
+    }
 
     fun register(ext: ExtensionLoader.LoadedExtension) {
         extensionsByPkg[ext.pkgName] = ext
@@ -36,9 +66,4 @@ object ExtensionRegistry {
     fun getExtension(pkgName: String): ExtensionLoader.LoadedExtension? = extensionsByPkg[pkgName]
 
     fun getAllExtensions(): Collection<ExtensionLoader.LoadedExtension> = extensionsByPkg.values
-
-    fun clear() {
-        extensionsByPkg.clear()
-        sourcesById.clear()
-    }
 }

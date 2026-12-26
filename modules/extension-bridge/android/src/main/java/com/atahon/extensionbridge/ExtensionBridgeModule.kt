@@ -3,6 +3,7 @@ package com.atahon.extensionbridge
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
@@ -23,32 +24,14 @@ class ExtensionBridgeModule : Module() {
     override fun definition() = ModuleDefinition {
         Name("ExtensionBridge")
 
-        // ── Load all extensions on startup ──────────────────────────────────────
-        AsyncFunction("loadInstalledExtensions") {
-            ExtensionRegistry.clear()
-
-            // 1. Load from app-private exts/ directory (downloaded .ext files)
-            val dirExtensions = ExtensionLoader.loadAllFromDir(context)
-            // 2. Also load system-installed extension packages (e.g. user has Mihon installed)
-            val pmExtensions  = ExtensionLoader.loadAllInstalledExtensions(context)
-            // Deduplicate: prefer private (dir) over system-installed when same pkgName
-            val seen = mutableSetOf<String>()
-            val extensions = (dirExtensions + pmExtensions).filter { seen.add(it.pkgName) }
-
-            for (ext in extensions) ExtensionRegistry.register(ext)
-
-            Logger.i("ExtensionBridge",
-                "Loaded ${extensions.size} extension(s) " +
-                "(${dirExtensions.size} private, ${pmExtensions.size} system-installed)")
-
-            extensions.map { extensionToMap(it) }
-        }
-
-        AsyncFunction("getInstalledExtensions") {
+        // Each of these waits until the installed extensions are loaded.
+        AsyncFunction("getInstalledExtensions") Coroutine { ->
+            ExtensionRegistry.ensureLoaded(context)
             ExtensionRegistry.getAllExtensions().map { extensionToMap(it) }
         }
 
-        AsyncFunction("getInstalledSources") {
+        AsyncFunction("getInstalledSources") Coroutine { ->
+            ExtensionRegistry.ensureLoaded(context)
             ExtensionRegistry.getAllExtensions()
                 .flatMap { it.sources }
                 .map { sourceToMap(it) }
@@ -56,6 +39,7 @@ class ExtensionBridgeModule : Module() {
 
         // ── Download + install a private extension ───────────────────────────────
         AsyncFunction("installExtension") { apkUrl: String, pkgName: String, versionCode: Int ->
+            runBlocking { ExtensionRegistry.ensureLoaded(context) }
             val tmpFile = ExtensionLoader.getDownloadFile(context, pkgName)
             val extFile = ExtensionLoader.getExtFile(context, pkgName)
 
@@ -104,6 +88,7 @@ class ExtensionBridgeModule : Module() {
         }
 
         AsyncFunction("uninstallExtension") { pkgName: String ->
+            runBlocking { ExtensionRegistry.ensureLoaded(context) }
             ExtensionLoader.getExtFile(context, pkgName).delete()
             ExtensionLoader.deleteCompiledCode(context, pkgName)
             ExtensionRegistry.unregister(pkgName)
@@ -113,6 +98,7 @@ class ExtensionBridgeModule : Module() {
         // ── Dispatch a method call to an extension source ────────────────────────
         // sourceId arrives as a String from JS (route params stringify numbers).
         AsyncFunction("callSource") Coroutine { sourceId: String, method: String, params: Map<String, Any?> ->
+            ExtensionRegistry.ensureLoaded(context)
             val source = ExtensionRegistry.getSource(sourceId.toLong())
                 ?: throw ExtensionException("The extension for this source is not installed.")
             SourceCaller.call(context, source, method, params)

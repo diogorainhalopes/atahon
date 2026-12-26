@@ -31,8 +31,7 @@ async function run(olderThan: number): Promise<LibraryUpdate> {
   const result: LibraryUpdate = { news: [], failedSources: 0 };
   if (due.length === 0) return result;
 
-  let extensions = await ExtensionBridge.getInstalledExtensions();
-  if (extensions.length === 0) extensions = await ExtensionBridge.loadInstalledExtensions();
+  const extensions = await ExtensionBridge.getInstalledExtensions();
   const installed = new Set(extensions.flatMap((e) => e.sources.map((s) => s.id)));
 
   const bySource = new Map<string, Manga[]>();

@@ -31,6 +31,14 @@ import { useDownloadStore } from '@stores/downloadStore';
 // Prevent splash from auto hiding
 SplashScreen.preventAutoHideAsync();
 
+/** Puts the saved download queue back and carries on with it. */
+async function resumeDownloads(): Promise<void> {
+  const saved = await restoreQueueOnStartup();
+  if (saved.length === 0) return;
+  for (const item of saved) useDownloadStore.getState().enqueue({ id: item.chapterId, ...item });
+  startWorker();
+}
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     SofiaSans_400Regular,
@@ -39,57 +47,32 @@ export default function RootLayout() {
     SofiaSansExtraCondensed_700Bold,
     SofiaSansExtraCondensed_800ExtraBold,
   });
-  const [appReady, setAppReady] = useState(false);
+  const [databaseChecked, setDatabaseChecked] = useState(false);
   const [migrationError, setMigrationError] = useState<Error | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    async function prepare() {
-      try {
-        runMigrations();
-        setMigrationError(null);
-      } catch (e) {
-        // Nothing else may touch a database that is not up to date.
-        Logger.error('Boot', 'Migration failed:', e);
-        setMigrationError(e instanceof Error ? e : new Error(String(e)));
-        setAppReady(true);
-        return;
-      }
-
-      try {
-        await ExtensionBridge.loadInstalledExtensions();
-
-        // Restore download queue from DB and start worker
-        const queueItems = await restoreQueueOnStartup();
-        if (queueItems.length > 0) {
-          Logger.debug('Boot', `Restoring ${queueItems.length} downloads from queue`);
-          for (const item of queueItems) {
-            useDownloadStore.getState().enqueue({
-              id: item.chapterId,
-              chapterId: item.chapterId,
-              mangaId: item.mangaId,
-              mangaTitle: item.mangaTitle,
-              chapterName: item.chapterName,
-              sourceId: item.sourceId,
-              chapterUrl: item.chapterUrl,
-            });
-          }
-          startWorker();
-        }
-      } catch (e) {
-        Logger.error('Boot', 'Prepare failed:', e);
-      } finally {
-        setAppReady(true);
-      }
+    try {
+      runMigrations();
+      setMigrationError(null);
+    } catch (e) {
+      // Nothing else may touch a database that is not up to date.
+      Logger.error('Boot', 'Migration failed:', e);
+      setMigrationError(e instanceof Error ? e : new Error(String(e)));
     }
-
-    prepare();
-
-    // Cleanup: stop worker on unmount
-    return () => {
-      stopWorker();
-    };
+    setDatabaseChecked(true);
   }, [attempt]);
+
+  const visible = databaseChecked && (fontsLoaded || !!fontError);
+  const usable = visible && !migrationError;
+
+  // The Library needs neither extensions nor the queue, so they come after it is on screen.
+  useEffect(() => {
+    if (!usable) return;
+    ExtensionBridge.getInstalledExtensions().catch((e) => Logger.error('Boot', 'Loading extensions failed:', e));
+    resumeDownloads().catch((e) => Logger.error('Boot', 'Restoring downloads failed:', e));
+    return stopWorker;
+  }, [usable]);
 
   // Keep the background check in step with the setting, once the saved one is known.
   useEffect(() => {
@@ -115,14 +98,11 @@ export default function RootLayout() {
     return () => subscription.remove();
   }, []);
 
-  // Hide splash once both app and fonts are ready
   useEffect(() => {
-    if (appReady && (fontsLoaded || fontError)) {
-      SplashScreen.hideAsync();
-    }
-  }, [appReady, fontsLoaded, fontError]);
+    if (visible) SplashScreen.hideAsync();
+  }, [visible]);
 
-  if (!appReady || (!fontsLoaded && !fontError)) return null;
+  if (!visible) return null;
 
   if (migrationError) {
     return (
