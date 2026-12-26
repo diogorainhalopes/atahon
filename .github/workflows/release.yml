@@ -55,9 +55,9 @@ jobs:
           keytool -list -keystore android/app/release.keystore \
             -storepass "${{ secrets.KEYSTORE_PASSWORD }}"
 
-      - name: Build release APK
+      - name: Build release APKs
         run: |
-          cd android && ./gradlew assembleRelease \
+          cd android && ./gradlew assembleRelease -PapkPerCpu \
             -Pandroid.injected.signing.store.file=${{ github.workspace }}/android/app/release.keystore \
             -Pandroid.injected.signing.store.password=${{ secrets.KEYSTORE_PASSWORD }} \
             -Pandroid.injected.signing.key.alias=${{ secrets.KEYSTORE_ALIAS }} \
@@ -70,26 +70,23 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           python scripts/release.py notes > release-notes.md
 
+      # Before the tag, so a build that is not complete never becomes a release.
+      - name: Name and check the APKs
+        env:
+          VERSION: ${{ steps.release_info.outputs.version }}
+        run: scripts/name-apks.sh "${VERSION#v}" android/app/build/outputs/apk/release apks
+
       - name: Create tag
         run: |
           git tag ${{ steps.release_info.outputs.version }}
           git push origin ${{ steps.release_info.outputs.version }}
 
-      - name: Rename APK to Atahon-{version}.apk
-        run: |
-          VERSION="${{ steps.release_info.outputs.version }}"
-          # Remove leading 'v' for the filename (e.g. v0.1.0 → 0.1.0)
-          SEMVER="${VERSION#v}"
-          mv android/app/build/outputs/apk/release/app-release.apk \
-             android/app/build/outputs/apk/release/Atahon-${SEMVER}.apk
-
       - name: Create GitHub Release
         run: |
           VERSION="${{ steps.release_info.outputs.version }}"
-          SEMVER="${VERSION#v}"
-          gh release create ${{ steps.release_info.outputs.version }} \
-            android/app/build/outputs/apk/release/Atahon-${SEMVER}.apk \
-            --title "${{ steps.release_info.outputs.version }}" \
+          cat scripts/which-apk.md >> release-notes.md
+          gh release create "$VERSION" apks/*.apk \
+            --title "$VERSION" \
             --notes-file release-notes.md
         env:
           GH_TOKEN: ${{ github.token }}
