@@ -1,0 +1,65 @@
+---
+import Phone from './Phone.astro';
+
+interface Props {
+  /** A screenshot in src/assets/screens, showing what the reader should see. */
+  shot?: string;
+  alt?: string;
+  /** Show only the top of the screen. */
+  top?: boolean;
+}
+const { shot, alt = '', top = false } = Astro.props;
+---
+
+<section class:list={{ pictured: shot }}>
+  <div class="words"><slot /></div>
+  {shot && <Phone shot={shot} alt={alt} size={230} top={top} />}
+</section>
+
+<style>
+  section {
+    counter-increment: step;
+    position: relative;
+    padding: 0 0 72px 60px;
+  }
+  section::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 40px;
+    color: var(--accent);
+    font: 800 3.4rem/0.8 var(--tall);
+    font-variant-numeric: tabular-nums;
+  }
+  .pictured {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 244px;
+    gap: 40px;
+    align-items: start;
+  }
+  .words > :global(* + *) {
+    margin-top: 1rem;
+  }
+  .words > :global(h2) {
+    margin-top: 0;
+    padding-top: 2px;
+  }
+  @media (max-width: 620px) {
+    section {
+      padding: 0 0 56px;
+    }
+    section::before {
+      position: static;
+      display: block;
+      margin-bottom: 14px;
+    }
+    .pictured {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+    }
+    .pictured > :global(.phone) {
+      width: 244px;
+    }
+  }
+</style>

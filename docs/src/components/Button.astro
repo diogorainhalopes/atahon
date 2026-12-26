@@ -1,0 +1,50 @@
+---
+interface Props {
+  href: string;
+  /** Main is purple; use it once per view. */
+  kind?: 'main' | 'quiet';
+  small?: boolean;
+}
+const { href, kind = 'main', small = false } = Astro.props;
+---
+
+<a class:list={[kind, { small }]} href={href}><slot /></a>
+
+<style>
+  a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: 0 28px;
+    border-radius: 999px;
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.2s, scale 0.3s var(--settle);
+  }
+  a:active {
+    scale: 0.97;
+  }
+  .small {
+    min-height: 44px;
+    padding: 0 20px;
+    font-size: 0.97rem;
+  }
+  .main {
+    background: var(--accent);
+    color: var(--on-paper);
+  }
+  .main:hover {
+    background: #b3a8ff;
+  }
+  .quiet {
+    background: var(--raised);
+    color: var(--paper);
+  }
+  .quiet:hover {
+    background: var(--pressed);
+  }
+</style>

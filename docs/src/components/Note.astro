@@ -1,0 +1,32 @@
+---
+import Info from '@phosphor-icons/core/regular/info.svg';
+import Warning from '@phosphor-icons/core/regular/warning.svg';
+
+interface Props {
+  kind?: 'info' | 'warning';
+}
+const { kind = 'info' } = Astro.props;
+const Icon = kind === 'warning' ? Warning : Info;
+---
+
+<div class="note" role="note">
+  <Icon width={24} height={24} aria-hidden="true" />
+  <div><slot /></div>
+</div>
+
+<style>
+  .note {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 14px;
+    padding: 16px 20px;
+    border-radius: 20px;
+    background: var(--raised);
+    color: var(--paper);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  .note :global(p + p) {
+    margin-top: 0.6rem;
+  }
+</style>

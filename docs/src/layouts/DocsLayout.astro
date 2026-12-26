@@ -1,90 +1,181 @@
 ---
+import CaretDown from '@phosphor-icons/core/bold/caret-down-bold.svg';
 import BaseLayout from './BaseLayout.astro';
-import DocsSidebar from '../components/DocsSidebar.astro';
-import TableOfContents from '../components/TableOfContents.astro';
+import DocsNav from '../components/DocsNav.astro';
+import { base, pages, isHere } from '../guide';
 
 interface Props {
-  frontmatter: {
-    title: string;
-    description?: string;
-  };
-  headings: Array<{ depth: number; slug: string; text: string }>;
+  frontmatter: { title: string; description?: string };
+  headings: { depth: number; slug: string; text: string }[];
 }
 
 const { frontmatter, headings } = Astro.props;
+const sections = headings.filter((h) => h.depth === 2);
+const here = pages.findIndex((page) => isHere(page.href, Astro.url.pathname));
+const [before, after] = [pages[here - 1], pages[here + 1]];
 ---
 
-<BaseLayout title={`${frontmatter.title} — Atahon Docs`} description={frontmatter.description}>
-  <div class="mx-auto max-w-7xl px-6 pt-28 pb-16">
-    <div class="flex gap-10">
-      <!-- Sidebar -->
-      <aside class="hidden w-56 shrink-0 lg:block">
-        <div class="sticky top-28">
-          <DocsSidebar />
-        </div>
-      </aside>
+<BaseLayout title={`${frontmatter.title} · Atahon guide`} description={frontmatter.description}>
+  <div class="docs">
+    <aside class="side"><DocsNav /></aside>
 
-      <!-- Mobile sidebar toggle -->
-      <div class="fixed bottom-6 right-6 z-40 lg:hidden">
-        <button
-          id="docs-sidebar-toggle"
-          class="flex h-12 w-12 items-center justify-center rounded-full bg-accent text-white shadow-lg shadow-accent/25"
-          aria-label="Toggle docs navigation"
-        >
-          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
-          </svg>
-        </button>
-      </div>
+    <details class="menu">
+      <summary>{frontmatter.title}<CaretDown width={16} height={16} /></summary>
+      <DocsNav />
+    </details>
 
-      <!-- Mobile sidebar overlay -->
-      <div
-        id="docs-sidebar-overlay"
-        class="fixed inset-0 z-50 hidden bg-background/80 backdrop-blur-sm lg:hidden"
-      >
-        <div class="absolute left-0 top-0 h-full w-72 border-r border-border bg-background-secondary p-6 pt-20">
-          <button
-            id="docs-sidebar-close"
-            class="absolute top-6 right-6 text-text-muted hover:text-text-primary"
-            aria-label="Close sidebar"
-          >
-            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-          <DocsSidebar />
-        </div>
-      </div>
+    <article>
+      <h1>{frontmatter.title}</h1>
+      {frontmatter.description && <p class="lead">{frontmatter.description}</p>}
+      <div class="prose"><slot /></div>
 
-      <!-- Content -->
-      <article class="min-w-0 flex-1">
-        <div class="prose max-w-none">
-          <h1>{frontmatter.title}</h1>
-          <slot />
-        </div>
-      </article>
+      <nav class="pager" aria-label="Previous and next page">
+        {before && <a href={`${base}${before.href}`}><span>Previous</span>{before.label}</a>}
+        {after && <a class="next" href={`${base}${after.href}`}><span>Next</span>{after.label}</a>}
+      </nav>
+    </article>
 
-      <!-- Table of Contents -->
-      <aside class="hidden w-48 shrink-0 xl:block">
-        <div class="sticky top-28">
-          <TableOfContents headings={headings} />
-        </div>
-      </aside>
-    </div>
+    {
+      sections.length > 1 && (
+        <aside class="toc">
+          <nav aria-label="On this page">
+            <p>On this page</p>
+            <ul>
+              {sections.map((h) => (
+                <li>
+                  <a href={`#${h.slug}`}>{h.text}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </aside>
+      )
+    }
   </div>
-
-  <script>
-    const toggle = document.getElementById('docs-sidebar-toggle');
-    const overlay = document.getElementById('docs-sidebar-overlay');
-    const close = document.getElementById('docs-sidebar-close');
-
-    function openSidebar() { overlay?.classList.remove('hidden'); }
-    function closeSidebar() { overlay?.classList.add('hidden'); }
-
-    toggle?.addEventListener('click', openSidebar);
-    close?.addEventListener('click', closeSidebar);
-    overlay?.addEventListener('click', (e) => {
-      if (e.target === overlay) closeSidebar();
-    });
-  </script>
 </BaseLayout>
+
+<style>
+  .docs {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr) 180px;
+    gap: clamp(32px, 5vw, 72px);
+    width: var(--page);
+    margin: 0 auto;
+    padding: 48px 0 120px;
+  }
+  .side > :global(*),
+  .toc > * {
+    position: sticky;
+    top: 104px;
+  }
+  h1 {
+    font-size: clamp(3rem, 7vw, 4.25rem);
+  }
+  .lead {
+    max-width: 52ch;
+    margin: 14px 0 40px;
+    color: var(--muted);
+    font-size: 1.2rem;
+    text-wrap: pretty;
+  }
+
+  .toc p {
+    font-weight: 700;
+    font-size: 0.94rem;
+  }
+  .toc ul {
+    display: grid;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 0;
+    list-style: none;
+    font-size: 0.94rem;
+    line-height: 1.35;
+    scroll-target-group: auto;
+  }
+  .toc a {
+    color: var(--faint);
+    text-decoration: none;
+  }
+  .toc a:hover,
+  .toc a:target-current {
+    color: var(--paper);
+  }
+
+  .menu {
+    display: none;
+  }
+
+  .pager {
+    display: flex;
+    gap: var(--gutter);
+    max-width: 70ch;
+    margin-top: 72px;
+  }
+  .pager a {
+    flex: 1;
+    padding: 18px 20px;
+    border-radius: var(--cut);
+    background: var(--surface);
+    font: 700 1.5rem/1.1 var(--tall);
+    text-decoration: none;
+    transition: background 0.2s;
+  }
+  .pager a:hover {
+    background: var(--raised);
+  }
+  .pager span {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--faint);
+    font: 500 0.9rem/1.3 var(--text);
+  }
+  .next {
+    text-align: right;
+  }
+
+  @media (max-width: 1100px) {
+    .docs {
+      grid-template-columns: 200px minmax(0, 1fr);
+    }
+    .toc {
+      display: none;
+    }
+  }
+  @media (max-width: 800px) {
+    .docs {
+      grid-template-columns: minmax(0, 1fr);
+      padding-top: 20px;
+    }
+    .side {
+      display: none;
+    }
+    .menu {
+      display: block;
+      border-radius: 20px;
+      background: var(--surface);
+    }
+    .menu summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 52px;
+      padding: 0 18px;
+      font-weight: 700;
+      cursor: pointer;
+      list-style: none;
+    }
+    .menu summary::-webkit-details-marker {
+      display: none;
+    }
+    .menu summary svg {
+      transition: rotate 0.3s var(--settle);
+    }
+    .menu[open] summary svg {
+      rotate: 180deg;
+    }
+    .menu > :global(nav) {
+      padding: 4px 8px 16px;
+    }
+  }
+</style>

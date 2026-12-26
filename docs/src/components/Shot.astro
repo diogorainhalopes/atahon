@@ -1,0 +1,36 @@
+---
+import Phone from './Phone.astro';
+
+interface Props {
+  shot: string;
+  alt: string;
+  top?: boolean;
+}
+---
+
+{/* Text with the screen it is about beside it. */}
+<div class="shot">
+  <div><slot /></div>
+  <Phone {...Astro.props} size={230} />
+</div>
+
+<style>
+  .shot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 244px;
+    gap: 40px;
+    align-items: start;
+  }
+  .shot > div:first-child > :global(* + *) {
+    margin-top: 1.1rem;
+  }
+  @media (max-width: 620px) {
+    .shot {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+    }
+    .shot > :global(.phone) {
+      width: 244px;
+    }
+  }
+</style>
