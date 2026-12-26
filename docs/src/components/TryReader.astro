@@ -1,0 +1,236 @@
+---
+import { Picture } from 'astro:assets';
+import one from '../assets/pages/1.webp';
+import two from '../assets/pages/2.webp';
+import three from '../assets/pages/3.webp';
+import four from '../assets/pages/4.webp';
+
+const pages = [one, two, three, four];
+
+/** Named as in the app's reading settings. */
+const directions = [
+  { id: 'strip', label: 'Strip', about: 'One long page to scroll, for webtoons.' },
+  { id: 'right', label: 'Right', about: 'The next page is on the right, for western comics.' },
+  { id: 'left', label: 'Left', about: 'The next page is on the left, as manga is printed.' },
+  { id: 'down', label: 'Down', about: 'One whole page at a time, from top to bottom.' },
+];
+const backgrounds = [
+  { id: 'black', label: 'Black', value: '#000000' },
+  { id: 'dark', label: 'Dark grey', value: '#1a1a1a' },
+  { id: 'grey', label: 'Grey', value: '#333333' },
+  { id: 'white', label: 'White', value: '#ffffff' },
+];
+---
+
+{/* Radio buttons and :has() do all of it, so it works without JavaScript. */}
+<div class="try">
+  <div class="screen">
+    <div class="pages" tabindex="0" role="region" aria-label="Four pages of Pepper&Carrot, to scroll through">
+      {
+        pages.map((page, i) => (
+          <Picture
+            src={page}
+            alt={`Page ${i + 1} of Pepper&Carrot episode 37, The Tears of the Phoenix`}
+            formats={['avif']}
+            fallbackFormat="webp"
+            widths={[400, 640]}
+            sizes="380px"
+            quality={55}
+            loading="lazy"
+          />
+        ))
+      }
+    </div>
+  </div>
+
+  <form>
+    <fieldset>
+      <legend>Pages go</legend>
+      <div class="segments">
+        {
+          directions.map(({ id, label }, i) => (
+            <label>
+              <input type="radio" name="direction" value={id} checked={i === 0} />
+              {label}
+            </label>
+          ))
+        }
+      </div>
+      {directions.map(({ id, about }) => <p class={`about ${id}`}>{about}</p>)}
+    </fieldset>
+
+    <fieldset>
+      <legend>Background</legend>
+      <div class="swatches">
+        {
+          backgrounds.map(({ id, label, value }, i) => (
+            <label style={`--swatch: ${value}`} title={label}>
+              <input type="radio" name="background" value={id} checked={i === 0} aria-label={label} />
+            </label>
+          ))
+        }
+      </div>
+    </fieldset>
+  </form>
+</div>
+
+<script>
+  // Another direction starts at the first page again.
+  for (const box of document.querySelectorAll('.try')) {
+    box.querySelectorAll('input[name=direction]').forEach((input) =>
+      input.addEventListener('change', () => box.querySelector('.pages')?.scrollTo({ top: 0, left: 0, behavior: 'instant' })),
+    );
+  }
+</script>
+
+<style>
+  .try {
+    --back: #000;
+    display: grid;
+    gap: 32px;
+  }
+  .try:has([value='dark']:checked) {
+    --back: #1a1a1a;
+  }
+  .try:has([value='grey']:checked) {
+    --back: #333;
+  }
+  .try:has([value='white']:checked) {
+    --back: #fff;
+  }
+
+  .screen {
+    overflow: hidden;
+    width: min(100%, 394px);
+    padding: 7px;
+    border-radius: 34px;
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1px var(--edge);
+  }
+  .pages {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: min(640px, 76vh);
+    overflow: auto;
+    overscroll-behavior: contain;
+    border-radius: 27px;
+    background: var(--back);
+    scrollbar-width: none;
+    transition: background 0.3s;
+  }
+  .pages:focus-visible {
+    border-radius: 27px;
+    outline-offset: -3px;
+  }
+  .pages :global(picture) {
+    flex: none;
+  }
+  .pages :global(img) {
+    width: 100%;
+  }
+
+  .try:not(:has([value='strip']:checked)) .pages {
+    gap: 0;
+    scroll-snap-type: both mandatory;
+  }
+  .try:not(:has([value='strip']:checked)) .pages :global(picture) {
+    display: grid;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  .try:has([value='right']:checked) .pages,
+  .try:has([value='left']:checked) .pages {
+    flex-direction: row;
+  }
+  .try:has([value='left']:checked) .pages {
+    direction: rtl;
+  }
+
+  form {
+    display: grid;
+    gap: 28px;
+    align-content: center;
+    max-width: 440px;
+  }
+  fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  legend {
+    margin-bottom: 12px;
+    padding: 0;
+    font-weight: 700;
+  }
+  .segments {
+    display: flex;
+    padding: 5px;
+    border-radius: 999px;
+    background: var(--raised);
+  }
+  .segments label {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    min-height: 48px;
+    border-radius: 999px;
+    color: var(--muted);
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.25s, color 0.25s;
+  }
+  .segments label:hover {
+    color: var(--paper);
+  }
+  .segments label:has(:checked) {
+    background: var(--accent);
+    color: var(--on-paper);
+  }
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  label:has(:focus-visible) {
+    outline: 2px solid var(--paper);
+    outline-offset: 2px;
+  }
+  .about {
+    display: none;
+    margin-top: 12px;
+    color: var(--muted);
+  }
+  .try:has([value='strip']:checked) .about.strip,
+  .try:has([value='right']:checked) .about.right,
+  .try:has([value='left']:checked) .about.left,
+  .try:has([value='down']:checked) .about.down {
+    display: block;
+  }
+  .swatches {
+    display: flex;
+    gap: 12px;
+  }
+  .swatches label {
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--pressed);
+    border-radius: 50%;
+    background: var(--swatch);
+    cursor: pointer;
+  }
+  .swatches label:has(:checked) {
+    border: 3px solid var(--accent);
+  }
+
+  @media (min-width: 860px) {
+    .try {
+      grid-template-columns: 394px 1fr;
+      gap: clamp(48px, 8vw, 112px);
+    }
+  }
+</style>

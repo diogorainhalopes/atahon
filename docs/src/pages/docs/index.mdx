@@ -1,44 +1,19 @@
 ---
 layout: ../../layouts/DocsLayout.astro
-title: Documentation
-description: Learn how to set up and use Atahon, a modern manga reader for Android.
+title: The Atahon guide
+description: Everything you need to set up Atahon and get the most out of it.
 ---
 
-Atahon is a modern manga reader for Android, built with Expo and React Native. It's designed around an **offline-first architecture** with full **Tachiyomi/Mihon extension compatibility**, giving you access to hundreds of community-maintained manga sources.
+New here? Start with the [quick start](/atahon/docs/quick-start/). It takes you from the download to your first chapter in about five minutes.
 
-## Key Features
+## Using Atahon
 
-- **Extension ecosystem** — Install Tachiyomi & Mihon-compatible extension APKs to access manga from hundreds of sources
-- **Library management** — Organize your collection with custom categories, track reading progress, and filter by status
-- **4 reading modes** — Webtoon (vertical scroll), Left-to-Right, Right-to-Left, and Vertical paged
-- **13+ reader settings** — Scale type, page layout, preload count, background color, fullscreen, and more
-- **Smart downloads** — Automatically queue new chapters for manga you follow
-- **Chapter compression** — Convert downloaded pages to WebP with adjustable quality to save storage
-- **Privacy mode** — Anonymous mode disables history tracking; all data stays on-device
+- **[Extensions](/atahon/docs/extensions/)**: where manga comes from, how to add sources, and what to be careful with.
+- **[Your library](/atahon/docs/library/)**: adding manga, buckets, new chapters, and reading without a trace.
+- **[Reading](/atahon/docs/reading/)**: page direction, zoom, and the other reading settings.
+- **[Downloads](/atahon/docs/downloads/)**: reading offline and keeping storage under control.
 
-## Quick Start
+## For developers
 
-New to Atahon? The [Quick Start guide](/atahon/docs/quick-start/) walks you from install to your first chapter in about 5 minutes.
-
-## Architecture Overview
-
-Atahon is built with a modern tech stack:
-
-| Layer | Technology |
-|-------|-----------|
-| Framework | Expo SDK 55 + React Native 0.83 |
-| UI | NativeWind (Tailwind CSS for RN) |
-| Database | SQLite via expo-sqlite + Drizzle ORM |
-| State | Zustand (persisted with AsyncStorage) |
-| Data fetching | TanStack Query v5 |
-| Extensions | Native Kotlin Expo Module bridge |
-
-Your entire library, reading history, and downloaded chapters live in a local SQLite database on your device. No account required, no cloud sync, no telemetry.
-
-## Documentation Sections
-
-- **[How It Works](/atahon/docs/how-it-works/)** — Architecture deep-dive: extension bridge, data flow, and storage
-- **[Adding Repositories](/atahon/docs/repositories/)** — How to add extension repositories
-- **[Enabling Extensions](/atahon/docs/extensions/)** — Installing, updating, and managing extensions
-- **[Smart Downloads](/atahon/docs/smart-downloads/)** — Auto-downloading new chapters
-- **[Chapter Compression](/atahon/docs/compression/)** — WebP compression and quality settings
+- **[How it works](/atahon/docs/how-it-works/)**: the extension bridge, the database and the files on the device.
+- The [source code](https://github.com/diogorainhalopes/atahon) is on GitHub. Problems and ideas go in its [issues](https://github.com/diogorainhalopes/atahon/issues).

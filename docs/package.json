@@ -9,20 +9,10 @@
   },
   "dependencies": {
     "@astrojs/mdx": "^8.2.1",
-    "@astrojs/react": "^7.1.11",
-    "@react-three/drei": "^10.7.7",
-    "@react-three/fiber": "^9.6.1",
-    "@tailwindcss/vite": "^4.2.2",
-    "@types/react": "^19.2.14",
-    "@types/react-dom": "^19.2.3",
-    "astro": "^7.5.3",
-    "react": "^19.2.4",
-    "react-dom": "^19.2.4",
-    "tailwindcss": "^4.2.2",
-    "three": "^0.171.0"
-  },
-  "devDependencies": {
-    "@types/three": "^0.171.0"
+    "@fontsource-variable/sofia-sans": "^6.0.0",
+    "@fontsource-variable/sofia-sans-extra-condensed": "^6.0.0",
+    "@phosphor-icons/core": "^2.1.1",
+    "astro": "^7.5.3"
   },
   "overrides": {
     "svgo": {

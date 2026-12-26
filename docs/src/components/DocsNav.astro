@@ -1,0 +1,61 @@
+---
+import { base, groups, isHere } from '../guide';
+---
+
+<nav aria-label="Guide">
+  {
+    groups.map((group) => (
+      <section>
+        <p>{group.title}</p>
+        <ul>
+          {group.pages.map(({ label, href }) => (
+            <li>
+              <a href={`${base}${href}`} aria-current={isHere(href, Astro.url.pathname) ? 'page' : undefined}>
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</nav>
+
+<style>
+  section + section {
+    margin-top: 24px;
+  }
+  p {
+    padding: 0 14px 6px;
+    color: var(--faint);
+    font-size: 0.9rem;
+  }
+  ul {
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    color: var(--muted);
+    text-decoration: none;
+    transition: background 0.2s, color 0.2s;
+  }
+  a:hover {
+    color: var(--paper);
+    background: var(--surface);
+  }
+  a[aria-current] {
+    background: var(--accent);
+    color: var(--on-paper);
+    font-weight: 700;
+  }
+  @media (max-width: 800px) {
+    a {
+      min-height: 48px;
+    }
+  }
+</style>

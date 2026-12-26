@@ -1,0 +1,78 @@
+---
+import Copy from '@phosphor-icons/core/regular/copy.svg';
+import Check from '@phosphor-icons/core/bold/check-bold.svg';
+
+interface Props {
+  text: string;
+}
+const { text } = Astro.props;
+---
+
+<copy-text>
+  <code>{text}</code>
+  <button type="button" hidden>
+    <span class="before"><Copy width={20} height={20} aria-hidden="true" />Copy</span>
+    <span class="after"><Check width={20} height={20} aria-hidden="true" />Copied</span>
+  </button>
+</copy-text>
+
+<script>
+  customElements.define(
+    'copy-text',
+    class extends HTMLElement {
+      connectedCallback() {
+        const button = this.querySelector('button')!;
+        button.hidden = false;
+        button.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(this.querySelector('code')!.textContent!);
+          this.toggleAttribute('copied', true);
+          setTimeout(() => this.removeAttribute('copied'), 2000);
+        });
+      }
+    },
+  );
+</script>
+
+<style>
+  copy-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 20px;
+    background: var(--surface);
+  }
+  copy-text code {
+    flex: 1 1 220px;
+    padding: 0 6px;
+    background: none !important;
+    line-height: 1.5;
+  }
+  button {
+    min-height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--raised);
+    color: var(--paper);
+    font: 700 1rem var(--text);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  button:hover {
+    background: var(--pressed);
+  }
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .after,
+  [copied] .before {
+    display: none;
+  }
+  [copied] .after {
+    display: inline-flex;
+  }
+</style>

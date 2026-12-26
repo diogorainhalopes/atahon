@@ -1,118 +1,56 @@
 ---
 layout: ../../layouts/DocsLayout.astro
-title: How It Works
-description: Understand Atahon's architecture — the extension bridge, data flow, and offline-first design.
+title: How it works
+description: What is inside Atahon, for people who want to read or change its code.
 ---
 
-import Callout from '../../components/Callout.astro';
+import Note from '../../components/Note.astro';
 
-Atahon is built around three core principles: **offline-first storage**, a **native extension bridge**, and a **reactive UI layer**. This page explains how these pieces fit together.
+Atahon is a React Native app built with Expo. Three parts matter most: a local database, a native bridge that runs extensions, and the files of downloaded chapters.
 
-## Offline-First Database
+## The database
 
-All data lives in a local **SQLite database** on your device, managed through [Drizzle ORM](https://orm.drizzle.team/). There is no cloud backend — your library, reading history, and progress are yours alone.
+Everything Atahon knows is in one SQLite database on the device, used through [Drizzle](https://orm.drizzle.team/). There is no server.
 
-The database contains these tables:
+| Table | Holds |
+|---|---|
+| `manga` | Manga you added or opened, and where you stopped |
+| `chapter` | Their chapters: read, progress and download state |
+| `history` | When you opened a chapter |
+| `category`, `manga_category` | Buckets and what is in them |
+| `download_queue` | Downloads that are not finished |
+| `extension_repo` | Repository addresses |
 
-| Table | Purpose |
-|-------|---------|
-| `manga` | Library entries with metadata, status, progress |
-| `chapter` | Chapter listings per manga, download status |
-| `history` | Reading history with timestamps |
-| `category` | User-created categories (buckets) |
-| `manga_category` | Many-to-many link between manga and categories |
-| `download_queue` | Persistent download queue |
-| `extension_repo` | Extension repository URLs |
+Settings are kept apart, in Zustand stores saved with AsyncStorage. Screens read the database and the sources through TanStack Query.
 
-When you add a manga to your library, its metadata and chapter list are stored locally. When you read a chapter, your progress (page number) is saved to the `manga` record. History entries are created with timestamps so you can resume where you left off.
+## The extension bridge
 
-## The Extension Bridge
+Extensions are Android packages written against the Tachiyomi API. The Kotlin module in `modules/extension-bridge` provides that API and runs them.
 
-Extensions are the heart of Atahon. They provide access to manga sources — each extension is a **Tachiyomi/Mihon-compatible APK** that gets loaded at runtime through a native Kotlin module.
+1. An extension is downloaded, checked against what the repository listed, and stored as `<package>.ext` in the app's private folder.
+2. A class loader opens it, looking in the extension first and in Atahon second.
+3. Its sources are created and registered by ID.
+4. The app calls a source by ID and method, such as `getChapterList`, and gets JSON back.
 
-### How extensions are loaded
+Extensions load after the first screen is up, once each time the app starts. A call to a source waits until they are ready.
 
-1. Extension APKs are stored on-device as `.ext` files in the app's private storage
-2. A **ChildFirstPathClassLoader** loads the extension's DEX code, giving extension classes priority over the host app
-3. The extension's main class is instantiated, providing one or more **Source** objects
-4. Each Source implements methods like `getPopularManga()`, `searchManga()`, `getChapterList()`, and `getPageList()`
+<Note kind="warning">
+The class loader is not a sandbox. An extension runs in Atahon's process, with its permissions. Signatures are not checked yet ([#37](https://github.com/diogorainhalopes/atahon/issues/37)).
+</Note>
 
-### The bridge layer
+## Downloaded chapters
 
-The native Kotlin module (`ExtensionBridge`) exposes these operations to JavaScript:
-
-```
-loadInstalledExtensions()  → Scan and load all installed extensions
-installExtension(url, pkg) → Download APK, store as .ext, load
-uninstallExtension(pkg)    → Remove the .ext file and unload
-callSource(id, method, params) → Invoke a source method (JSON in/out)
-```
-
-When you browse a source, the JavaScript layer calls `callSource()` with the source ID and method name. The Kotlin bridge dispatches to the correct extension, serializes the result as JSON, and returns it to React Native.
-
-<Callout type="info">
-  Extensions run in the same process as the app but in an isolated classloader. They can't access your data — they only respond to specific API calls.
-</Callout>
-
-## Data Flow
-
-Here's how data moves through the app when you browse manga from a source:
+Each chapter has its own folder:
 
 ```
-User action (Browse tab)
-    ↓
-React Query hook (usePopularManga, useSearchManga, etc.)
-    ↓
-ExtensionBridge.callSource(sourceId, "getPopularManga", { page })
-    ↓
-Kotlin bridge → Extension APK → Source.getPopularManga()
-    ↓
-JSON response → Parsed in JS → Rendered in UI
+manga/<manga id>/<chapter id>/
+  0.webp
+  1.webp
+  pages.json
 ```
 
-When you add a manga to your library:
+`pages.json` lists the pages and is written last. A folder without it is a download that did not finish. When you open a chapter, the reader looks for that file first and only asks the source if it is missing.
 
-```
-"Add to Library" tap
-    ↓
-Drizzle ORM → INSERT into manga table
-    ↓
-Fetch full details: getMangaDetails() + getChapterList()
-    ↓
-Store chapters in chapter table
-    ↓
-React Query cache invalidated → UI updates
-```
+## Build it yourself
 
-## State Management
-
-Atahon uses **Zustand** stores for client-side state, persisted to AsyncStorage:
-
-| Store | Manages |
-|-------|---------|
-| `settingsStore` | App preferences: theme, grid size, download settings, privacy |
-| `readerStore` | Reader session + persisted settings (reading mode, scale type, etc.) |
-| `downloadStore` | Download queue and worker status |
-| `sourceStore` | Enabled/disabled sources |
-
-Server state (manga data, extensions, history) is managed through **TanStack Query** with SQLite as the cache backing store rather than a remote API.
-
-## Downloaded Chapters
-
-When you download a chapter, the pages are stored on the device's file system:
-
-```
-{documentsDir}/manga/{mangaId}/{chapterId}/
-  ├── 0.webp (or .jpg)
-  ├── 1.webp
-  ├── 2.webp
-  ├── ...
-  └── pages.json   ← completion sentinel + metadata
-```
-
-The `pages.json` file serves as both a completion marker and metadata store. It records:
-- Page count and filenames
-- Whether compression was applied
-- The quality setting used
-
-The reader checks for `pages.json` to determine if a chapter is available offline. If the file exists, pages are loaded from the local file system instead of fetching from the source.
+[BUILD.md](https://github.com/diogorainhalopes/atahon/blob/main/BUILD.md) has the setup, and [CONTRIBUTING.md](https://github.com/diogorainhalopes/atahon/blob/main/CONTRIBUTING.md) explains how changes get in.
