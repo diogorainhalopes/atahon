@@ -12,6 +12,7 @@ export default defineConfig({
   redirects: {
     '/docs/repositories': `${base}/docs/extensions/`,
     '/docs/smart-downloads': `${base}/docs/downloads/`,
+    '/docs/how-it-works': `${base}/docs/`,
     '/docs/compression': `${base}/docs/downloads/`,
   },
 });

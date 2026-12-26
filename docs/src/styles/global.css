@@ -38,6 +38,8 @@
 }
 
 html {
+  /* Short pages keep the room of a scrollbar, so nothing moves sideways between pages. */
+  scrollbar-gutter: stable;
   scroll-padding-top: 88px;
   -webkit-text-size-adjust: 100%;
 }

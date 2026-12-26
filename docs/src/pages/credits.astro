@@ -2,7 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { REPO } from '../guide';
 
-/** Every series whose cover can be seen in a screenshot. */
+/** Every series whose cover can be seen in a screenshot or the recording. */
 const series = [
   { title: 'Blue Lock', by: 'Muneyuki Kaneshiro and Yusuke Nomura', publisher: 'Kodansha' },
   { title: 'Chainsaw Man', by: 'Tatsuki Fujimoto', publisher: 'Shueisha' },
@@ -10,7 +10,9 @@ const series = [
   { title: 'Frieren: Beyond Journey’s End', by: 'Kanehito Yamada and Tsukasa Abe', publisher: 'Shogakukan' },
   { title: 'Jujutsu Kaisen', by: 'Gege Akutami', publisher: 'Shueisha' },
   { title: 'Kagurabachi', by: 'Takeru Hokazono', publisher: 'Shueisha' },
+  { title: 'Just Once More, Give My Regards to Black Jack', by: 'SHUHO SATO', publisher: 'Shogakukan' },
   { title: 'One Piece', by: 'Eiichiro Oda', publisher: 'Shueisha' },
+  { title: 'Sakamoto Days', by: 'Yuto Suzuki', publisher: 'Shueisha' },
   { title: 'SPY x FAMILY', by: 'Tatsuya Endo', publisher: 'Shueisha' },
   { title: 'Witch Hat Atelier', by: 'Kamome Shirahama', publisher: 'Kodansha' },
 ];
@@ -21,7 +23,7 @@ const series = [
     <h1>Credits</h1>
     <div class="prose">
       <p>
-        The screenshots show covers of these manga, to give an idea of a real library. The covers belong to their authors
+        The screenshots and the recording show covers of these manga, to give an idea of a real library. The covers belong to their authors
         and publishers, who have no part in Atahon and do not endorse it. Atahon does not come with any manga.
       </p>
       <table>
@@ -33,15 +35,9 @@ const series = [
       <p>If you own one of these covers and want it removed, <a href={`${REPO}/issues`}>open an issue</a> and it will be replaced.</p>
       <h2>Give My Regards to Black Jack</h2>
       <p>
-        The pages you can read on the home page, and the ones in pictures of the reader, are from Give My Regards to Black
-        Jack by SHUHO SATO. The author lets everyone use them, under <a href="https://densho810.com/free/">these terms</a>.
+        The example in the quick start, and the pages in the recording and in pictures of the reader, are from Give My
+        Regards to Black Jack by SHUHO SATO. The author lets everyone use them, under <a href="https://densho810.com/free/">these terms</a>.
         Pages were made smaller.
-      </p>
-      <h2>Pepper&amp;Carrot</h2>
-      <p>
-        The example in the quick start is{' '}
-        <a href="https://www.peppercarrot.com">Pepper&amp;Carrot</a> by David Revoy, shared under{' '}
-        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
       </p>
     </div>
   </div>

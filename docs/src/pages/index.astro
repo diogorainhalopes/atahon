@@ -3,7 +3,7 @@ import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Button from '../components/Button.astro';
 import Feature from '../components/Feature.astro';
-import TryReader from '../components/TryReader.astro';
+import Recording from '../components/Recording.astro';
 import { base, DOWNLOAD } from '../guide';
 import onePiece from '../assets/covers/one-piece.webp';
 import dandadan from '../assets/covers/dandadan.webp';
@@ -28,17 +28,15 @@ const updates = [
 
 <BaseLayout>
   <section class="hero">
-    <h1>All your manga. No&nbsp;account.</h1>
-    <p>A free, open source manga reader for Android. It reads offline and keeps everything on your phone.</p>
-    <div class="actions">
-      <Button href={DOWNLOAD}>Download</Button>
-      <Button href={`${base}/docs/quick-start/`} kind="quiet">Quick start</Button>
+    <div class="intro">
+      <h1>All your manga. No&nbsp;account.</h1>
+      <p>A free, open source manga reader for Android. It reads offline and keeps everything on your phone.</p>
+      <div class="actions">
+        <Button href={DOWNLOAD}>Download</Button>
+        <Button href={`${base}/docs/quick-start/`} kind="quiet">Quick start</Button>
+      </div>
     </div>
-  </section>
-
-  <section class="read" aria-label="Try the reader">
-    <TryReader />
-    <p class="from">Pages from <cite>Give My Regards to Black Jack</cite> by SHUHO SATO</p>
+    <Recording />
   </section>
 
   <section class="features" aria-label="What Atahon does">
@@ -106,18 +104,22 @@ const updates = [
 
   .hero {
     display: grid;
-    justify-items: center;
-    padding: clamp(48px, 9vh, 88px) 0 clamp(40px, 7vh, 64px);
-    text-align: center;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 48px;
+    align-items: center;
+    padding-top: 32px;
+  }
+  .hero > :global(app-recording) {
+    justify-self: center;
   }
   h1 {
-    max-width: 14ch;
-    font-size: clamp(2.75rem, 6.4vw, 4.5rem);
+    max-width: 12ch;
+    font-size: clamp(2.75rem, 6.2vw, 5rem);
     line-height: 1.05;
   }
-  .hero p {
+  .intro p {
     max-width: 44ch;
-    margin-top: 20px;
+    margin-top: 24px;
     color: var(--muted);
     font-size: 1.1875rem;
     line-height: 1.5;
@@ -126,18 +128,17 @@ const updates = [
   .actions {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
     gap: 12px;
-    margin-top: 28px;
+    margin-top: 32px;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .hero > * {
+    .intro > * {
       animation: arrive 0.3s ease-out both;
     }
-    .hero > :nth-child(2) {
+    .intro > :nth-child(2) {
       animation-delay: 0.1s;
     }
-    .hero > :nth-child(3) {
+    .intro > :nth-child(3) {
       animation-delay: 0.2s;
     }
   }
@@ -147,14 +148,6 @@ const updates = [
       filter: blur(4px);
       translate: 0 12px;
     }
-  }
-
-  .from {
-    margin-top: 4px;
-    color: var(--faint);
-    font-size: 0.9375rem;
-    text-align: center;
-    text-wrap: balance;
   }
 
   .features {
@@ -314,6 +307,18 @@ const updates = [
   }
 
   @media (max-width: 760px) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr);
+      padding-top: 48px;
+      text-align: center;
+    }
+    .intro {
+      display: grid;
+      justify-items: center;
+    }
+    .actions {
+      justify-content: center;
+    }
     .features {
       grid-template-columns: minmax(0, 1fr);
     }

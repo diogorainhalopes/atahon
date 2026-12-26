@@ -66,7 +66,12 @@ const [before, after] = [pages[here - 1], pages[here + 1]];
   .side > :global(*),
   .toc > * {
     position: sticky;
-    top: 104px;
+    /* Where they already are at the top of the page: the 64px header plus the padding above. */
+    top: 112px;
+  }
+  /* Stays put while the page changes beside it. */
+  .side > :global(nav) {
+    view-transition-name: guide-menu;
   }
   h1 {
     font-size: clamp(2.25rem, 5vw, 3rem);

@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import font from '@fontsource-variable/sofia-sans/files/sofia-sans-latin-wght-normal.woff2?url';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 
@@ -26,6 +27,8 @@ const preview = new URL(`${base}/preview.jpg`, Astro.site);
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#000000" />
+    {/* Ready before the first paint, or the text changes width when it arrives. */}
+    <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
     <link rel="icon" type="image/png" href={`${base}/favicon.png`} />
     <link rel="canonical" href={url} />
 

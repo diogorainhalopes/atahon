@@ -57,8 +57,6 @@ Atahon is an Expo and React Native app with a Kotlin module that runs the extens
 | `modules/extension-bridge/` | The Kotlin module and the API that extensions expect |
 | `docs/` | The website and guide, made with Astro |
 
-[How it works](https://diogorainhalopes.github.io/atahon/docs/how-it-works/) explains the main parts.
-
 ## Contributing
 
 Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to pick up an issue and open a pull request. Report security problems as [SECURITY.md](SECURITY.md) describes.

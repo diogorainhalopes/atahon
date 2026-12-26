@@ -20,7 +20,6 @@ export const groups = [
       { label: 'Downloads', href: '/docs/downloads/' },
     ],
   },
-  { title: 'For developers', pages: [{ label: 'How it works', href: '/docs/how-it-works/' }] },
 ];
 
 export const pages = groups.flatMap((group) => group.pages);
