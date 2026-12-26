@@ -1,5 +1,5 @@
 import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import type { Icon } from 'phosphor-react-native';
+import type { Icon } from '@icons';
 import { color, duration, radius, size, space } from '@theme';
 import { Press } from './Press';
 import { Text } from './Text';

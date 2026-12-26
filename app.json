@@ -53,6 +53,9 @@
         {
           "android": {
             "minSdkVersion": 26,
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "extraProguardRules": "# Expo starts background tasks by this class name, from its manifest.\n-keep class expo.modules.adapters.react.apploader.RNHeadlessAppLoader { *; }",
             "kotlinVersion": "2.2.21"
           }
         }

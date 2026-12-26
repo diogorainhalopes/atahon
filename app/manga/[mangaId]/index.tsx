@@ -17,7 +17,7 @@ import {
   Stack,
   Stop,
   type Icon,
-} from 'phosphor-react-native';
+} from '@icons';
 import { color, radius, size, space } from '@theme';
 import {
   Banner,

@@ -1,6 +1,6 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import type { Icon } from 'phosphor-react-native';
+import type { Icon } from '@icons';
 import { color, duration, space } from '@theme';
 import { Button, type ButtonProps } from './Button';
 import { Text } from './Text';

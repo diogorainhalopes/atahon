@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Check, CheckCircle, CircleIcon, Clock, DownloadSimple, WarningCircle } from 'phosphor-react-native';
+import { Check, CheckCircle, CircleIcon, Clock, DownloadSimple, WarningCircle } from '@icons';
 import { color, size, space } from '@theme';
 import { IconButton, ListRow, ProgressRing, Text } from '@ui';
 import type { Chapter } from '@db/schema';

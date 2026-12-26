@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PuzzlePiece, Trash } from 'phosphor-react-native';
+import { PuzzlePiece, Trash } from '@icons';
 import { color, space } from '@theme';
 import { Button, Dialog, EmptyState, IconButton, RowsSkeleton, SectionTitle, SwitchRow, Text, TopBar } from '@ui';
 import { SourceIcon } from '@components/SourceIcon';

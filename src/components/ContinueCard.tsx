@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Play } from 'phosphor-react-native';
+import { Play } from '@icons';
 import { color, radius, space } from '@theme';
 import { Cover, Press, Text } from '@ui';
 import { useCoverTint } from '@hooks/useCoverTint';

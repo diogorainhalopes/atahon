@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ClockCounterClockwise, Trash, X } from 'phosphor-react-native';
+import { ClockCounterClockwise, Trash, X } from '@icons';
 import { color } from '@theme';
 import { Cover, Dialog, EmptyState, IconButton, ListRow, RowsSkeleton, TabHeader } from '@ui';
 import { DayList } from '@components/DayList';

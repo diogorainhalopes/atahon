@@ -2,7 +2,7 @@ import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import Constants from 'expo-constants';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BookOpenText, GithubLogo } from 'phosphor-react-native';
+import { BookOpenText, GithubLogo } from '@icons';
 import { color, space } from '@theme';
 import { ListRow, Text, TopBar } from '@ui';
 

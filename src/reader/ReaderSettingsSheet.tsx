@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Check } from 'phosphor-react-native';
+import { Check } from '@icons';
 import { color, radius, size, space } from '@theme';
 import { Segmented, Setting, Sheet, SwitchRow } from '@ui';
 import { useReaderStore, type ReadingMode, type ScaleType } from '@stores/readerStore';

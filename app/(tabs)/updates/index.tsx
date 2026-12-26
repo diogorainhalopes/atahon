@@ -1,6 +1,6 @@
 import { RefreshControl, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Bell } from 'phosphor-react-native';
+import { Bell } from '@icons';
 import { color, radius } from '@theme';
 import { Cover, EmptyState, ListRow, RowsSkeleton, showToast, TabHeader } from '@ui';
 import { DayList } from '@components/DayList';

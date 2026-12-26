@@ -4,7 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import PagerView from 'react-native-pager-view';
 import type { FlashListRef } from '@shopify/flash-list';
-import { WarningCircle } from 'phosphor-react-native';
+import { WarningCircle } from '@icons';
 import { color, radius, space } from '@theme';
 import { EmptyState, Text, TopBar } from '@ui';
 import { useReaderStore } from '@stores/readerStore';

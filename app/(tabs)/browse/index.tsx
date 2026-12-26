@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Compass, PuzzlePiece } from 'phosphor-react-native';
+import { Compass, PuzzlePiece } from '@icons';
 import { color } from '@theme';
 import { EmptyState, IconButton, ListRow, RowsSkeleton, TabHeader } from '@ui';
 import { SourceIcon } from '@components/SourceIcon';

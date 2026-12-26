@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Bell, Books, ClockCounterClockwise, Compass, DotsThreeCircle, type Icon } from 'phosphor-react-native';
+import { Bell, Books, ClockCounterClockwise, Compass, DotsThreeCircle, type Icon } from '@icons';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { create } from 'zustand';
 import { color, duration, ease, radius, size } from '@theme';

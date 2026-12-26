@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { Minus, Plus } from 'phosphor-react-native';
+import { Minus, Plus } from '@icons';
 import { color, radius } from '@theme';
 import { haptic } from '@utils/haptics';
 import { IconButton } from './IconButton';
