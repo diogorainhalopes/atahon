@@ -10,8 +10,7 @@ jest.mock('@/library/refreshChapters', () => ({ refreshChapters: jest.fn() }));
 jest.mock('extension-bridge', () => ({
   __esModule: true,
   default: {
-    getInstalledExtensions: jest.fn(async () => []),
-    loadInstalledExtensions: jest.fn(async () => [{ sources: [{ id: 'good' }, { id: 'down' }] }]),
+    getInstalledExtensions: jest.fn(async () => [{ sources: [{ id: 'good' }, { id: 'down' }] }]),
     notifyNewChapters: jest.fn(async () => {}),
   },
 }));
