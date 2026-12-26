@@ -1,5 +1,5 @@
 import { StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
-import { MagnifyingGlass, X } from 'phosphor-react-native';
+import { MagnifyingGlass, X } from '@icons';
 import { color, radius, size, space, type } from '@theme';
 import { IconButton } from './IconButton';
 import { Text } from './Text';

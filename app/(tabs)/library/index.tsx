@@ -3,7 +3,7 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
 import { useQueryClient } from '@tanstack/react-query';
-import { Books, FolderOpen, FunnelSimple, SlidersHorizontal, Stack, Trash } from 'phosphor-react-native';
+import { Books, FolderOpen, FunnelSimple, SlidersHorizontal, Stack, Trash } from '@icons';
 import { color, space } from '@theme';
 import { Cover, CoverGridSkeleton, EmptyState, IconButton, ListRow, TabHeader, Text } from '@ui';
 import { BucketPickerModal } from '@components/BucketPickerModal';

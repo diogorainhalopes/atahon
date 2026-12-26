@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowLeft } from 'phosphor-react-native';
+import { ArrowLeft } from '@icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color, size, space } from '@theme';
 import { IconButton } from './IconButton';

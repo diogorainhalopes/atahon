@@ -29,4 +29,14 @@ export default [
       'no-console': ['warn', { allow: ['warn', 'error'] }],
     },
   },
+  {
+    files: ['**/*.ts', '**/*.tsx'],
+    ignores: ['src/components/icons.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { name: 'phosphor-react-native', message: "It bundles every icon. Add yours to src/components/icons.ts and import it from '@icons'." },
+      ],
+    },
+  },
 ];

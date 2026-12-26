@@ -18,6 +18,7 @@ module.exports = function (api) {
             '@theme': './src/theme',
             '@hooks': './src/hooks',
             '@ui': './src/components/ui',
+            '@icons': './src/components/icons',
           },
         },
       ],

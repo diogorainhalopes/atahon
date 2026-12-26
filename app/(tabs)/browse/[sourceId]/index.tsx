@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
-import { MagnifyingGlass, SlidersHorizontal, WarningCircle, X } from 'phosphor-react-native';
+import { MagnifyingGlass, SlidersHorizontal, WarningCircle, X } from '@icons';
 import { color, space } from '@theme';
 import {
   Banner,

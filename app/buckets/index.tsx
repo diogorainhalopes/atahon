@@ -3,7 +3,7 @@ import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Plus, Stack } from 'phosphor-react-native';
+import { Plus, Stack } from '@icons';
 import { color, radius, space } from '@theme';
 import { Dialog, EmptyState, IconButton, Press, Text, TextField, TopBar } from '@ui';
 import { useBucketPreviews, useCategories, useCategoryMangaCounts, useCreateCategory } from '@queries/categories';

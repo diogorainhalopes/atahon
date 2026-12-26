@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { X, type Icon } from 'phosphor-react-native';
+import { X, type Icon } from '@icons';
 import { color, duration, ease, size, space } from '@theme';
 import { Button, IconButton, Text } from '@ui';
 

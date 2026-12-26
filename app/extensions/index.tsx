@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Database, PuzzlePiece, WarningCircle } from 'phosphor-react-native';
+import { Database, PuzzlePiece, WarningCircle } from '@icons';
 import { color, space } from '@theme';
 import { Banner, Button, EmptyState, IconButton, ListRow, RowsSkeleton, SearchField, SectionTitle, showToast, TopBar } from '@ui';
 import { SourceIcon } from '@components/SourceIcon';

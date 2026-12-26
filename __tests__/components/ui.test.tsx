@@ -1,5 +1,5 @@
 import 'react-native-gesture-handler/jestSetup';
-import { TrashIcon } from 'phosphor-react-native';
+import { Trash } from '@icons';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Button, Chip, Dialog, EmptyState, IconButton, ListRow, SearchField, Segmented, Sheet, SwitchRow, Text } from '@ui';
 
@@ -23,7 +23,7 @@ it('Button runs its action, but not while loading or disabled', async () => {
 
 it('IconButton says what it does', async () => {
   const onPress = jest.fn();
-  await render(<IconButton icon={TrashIcon} label="Delete all" onPress={onPress} />);
+  await render(<IconButton icon={Trash} label="Delete all" onPress={onPress} />);
   await fireEvent.press(screen.getByRole('button', { name: 'Delete all' }));
   expect(onPress).toHaveBeenCalled();
 });

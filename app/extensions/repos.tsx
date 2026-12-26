@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ClipboardText, Trash } from 'phosphor-react-native';
+import { ClipboardText, Trash } from '@icons';
 import { color, space } from '@theme';
 import { Button, Dialog, IconButton, RowsSkeleton, SectionTitle, SwitchRow, Text, TextField, TopBar } from '@ui';
 import type { ExtensionRepo } from '@db/schema';

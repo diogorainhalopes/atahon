@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { ArrowClockwise } from 'phosphor-react-native';
+import { ArrowClockwise } from '@icons';
 import { color, space } from '@theme';
 import { Button, Text } from '@ui';
 

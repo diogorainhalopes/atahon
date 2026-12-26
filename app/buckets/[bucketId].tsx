@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Stack, Trash } from 'phosphor-react-native';
+import { Stack, Trash } from '@icons';
 import { color, space } from '@theme';
 import { CoverGridSkeleton, Dialog, EmptyState, IconButton, TopBar } from '@ui';
 import { CoverCard, useCoverGrid } from '@components/CoverCard';

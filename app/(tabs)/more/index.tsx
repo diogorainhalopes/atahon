@@ -1,6 +1,6 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Database, DownloadSimple, GearSix, Info, PuzzlePiece, Stack } from 'phosphor-react-native';
+import { Database, DownloadSimple, GearSix, Info, PuzzlePiece, Stack } from '@icons';
 import { color } from '@theme';
 import { ListRow, TabHeader } from '@ui';
 import { useTabBarSpace } from '@components/TabBar';

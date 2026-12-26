@@ -1,6 +1,6 @@
 import { memo, useRef } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Check } from 'phosphor-react-native';
+import { Check } from '@icons';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { color, duration, radius, space } from '@theme';
 import { Cover, Press, Text } from '@ui';

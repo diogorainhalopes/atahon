@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, View, type AccessibilityRole, type StyleProp, type ViewStyle } from 'react-native';
-import { CaretRight, type Icon } from 'phosphor-react-native';
+import { CaretRight, type Icon } from '@icons';
 import { color, size, space } from '@theme';
 import { haptic } from '@utils/haptics';
 import { Text } from './Text';

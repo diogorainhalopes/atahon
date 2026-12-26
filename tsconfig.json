@@ -36,6 +36,12 @@
       ],
       "@ui": [
         "src/components/ui"
+      ],
+      "@icons": [
+        "src/components/icons"
+      ],
+      "phosphor-react-native/src/icons/*": [
+        "node_modules/phosphor-react-native/lib/typescript/icons/*"
       ]
     }
   },

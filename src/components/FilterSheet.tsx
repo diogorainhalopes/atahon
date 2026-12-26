@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { ArrowDown, ArrowUp, CaretDown, CaretUp, CheckSquare, MinusSquare, Square } from 'phosphor-react-native';
+import { ArrowDown, ArrowUp, CaretDown, CaretUp, CheckSquare, MinusSquare, Square } from '@icons';
 import { color, space } from '@theme';
 import { Button, ListRow, RowsSkeleton, Sheet, Text, TextField } from '@ui';
 import type { Filter } from '@/types/extensions';

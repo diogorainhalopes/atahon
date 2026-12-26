@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CaretDown, CaretRight, DownloadSimple, Trash, X } from 'phosphor-react-native';
+import { CaretDown, CaretRight, DownloadSimple, Trash, X } from '@icons';
 import { color, listMotion, space } from '@theme';
 import { Banner, Cover, Dialog, EmptyState, IconButton, ListRow, ProgressBar, RowsSkeleton, Text, TopBar } from '@ui';
 import { useChapterDownloadInfo } from '@hooks/useChapterDownloadInfo';
