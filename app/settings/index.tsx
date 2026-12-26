@@ -20,6 +20,12 @@ const INTERVALS = [
   { label: '12 h', value: '12' },
   { label: '24 h', value: '24' },
 ];
+const LIMITS = [
+  { label: 'None', value: '0' },
+  { label: '2 GB', value: '2' },
+  { label: '5 GB', value: '5' },
+  { label: '10 GB', value: '10' },
+];
 const QUALITIES = [
   { label: 'Low', value: '65' },
   { label: 'Medium', value: '80' },
@@ -62,7 +68,10 @@ export default function SettingsScreen() {
           )}
         </Section>
 
-        <Section title="Downloads">
+        <Section
+          title="Downloads"
+          note="Over the limit, new downloads replace the oldest chapters you have read. Unread chapters are never deleted."
+        >
           <SwitchRow label="Only on Wi-Fi" value={s.downloadOnWifiOnly} onChange={s.setDownloadOnWifiOnly} />
           <View style={styles.row}>
             <View style={styles.fill}>
@@ -89,6 +98,20 @@ export default function SettingsScreen() {
               />
             </Setting>
           )}
+          <SwitchRow
+            label="Delete after reading"
+            hint="When you leave a chapter you finished, or mark it as read"
+            value={s.deleteAfterReading}
+            onChange={s.setDeleteAfterReading}
+          />
+          <Setting label="Storage limit">
+            <Segmented
+              label="Storage limit"
+              options={LIMITS}
+              value={String(s.downloadLimitGb)}
+              onChange={(gb) => s.setDownloadLimitGb(Number(gb))}
+            />
+          </Setting>
         </Section>
 
         <Section title="Privacy">

@@ -77,6 +77,13 @@ export async function deleteChapterFiles(mangaId: number, chapterId: number): Pr
   }
 }
 
+/** Bytes used by one chapter, or by every download. */
+export async function downloadedBytes(mangaId?: number, chapterId?: number): Promise<number> {
+  const path = mangaId === undefined || chapterId === undefined ? MANGA_DIR : chapterDir(mangaId, chapterId);
+  const info = await FileSystem.getInfoAsync(path);
+  return info.exists ? info.size : 0;
+}
+
 /** Everything downloaded for a manga, including unfinished chapters. */
 export async function deleteMangaFiles(mangaId: number): Promise<void> {
   await FileSystem.deleteAsync(`${MANGA_DIR}${mangaId}/`, { idempotent: true });

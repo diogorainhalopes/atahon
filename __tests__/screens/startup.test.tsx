@@ -7,6 +7,7 @@ jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-router', () => ({ Stack: Object.assign(() => null, { Screen: () => null }) }));
 jest.mock('@db/client', () => ({ runMigrations: jest.fn() }));
 jest.mock('@db/queries/downloads', () => ({ restoreQueueOnStartup: jest.fn(async () => []) }));
+jest.mock('@/library/cleanUpDownloads', () => ({ deleteReadDownloads: jest.fn(async () => {}) }));
 jest.mock('@/library/backgroundTask', () => ({ scheduleLibraryUpdates: jest.fn(async () => {}) }));
 jest.mock('@utils/downloadWorker', () => ({ startWorker: jest.fn(), stopWorker: jest.fn() }));
 jest.mock('@components/CoverFlight', () => ({ CoverFlightHost: () => null }));
@@ -18,6 +19,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import ExtensionBridge from 'extension-bridge';
 import { runMigrations } from '@db/client';
 import { restoreQueueOnStartup } from '@db/queries/downloads';
+import { deleteReadDownloads } from '@/library/cleanUpDownloads';
 import { useDownloadStore } from '@stores/downloadStore';
 import { startWorker } from '@utils/downloadWorker';
 import RootLayout from '../../app/_layout';
@@ -33,6 +35,7 @@ it('shows the app and resumes downloads while extensions are still loading', asy
 
   await waitFor(() => expect(startWorker).toHaveBeenCalledTimes(1));
   expect(SplashScreen.hideAsync).toHaveBeenCalled();
+  expect(deleteReadDownloads).toHaveBeenCalledTimes(1);
   expect(useDownloadStore.getState().queue).toMatchObject([{ id: 7, ...item, status: 'queued' }]);
 });
 
@@ -46,5 +49,6 @@ it('starts nothing when the database could not be brought up to date', async () 
 
   expect(SplashScreen.hideAsync).toHaveBeenCalled();
   expect(ExtensionBridge.getInstalledExtensions).not.toHaveBeenCalled();
+  expect(deleteReadDownloads).not.toHaveBeenCalled();
   expect(restoreQueueOnStartup).not.toHaveBeenCalled();
 });

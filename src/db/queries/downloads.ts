@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, not } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, not } from 'drizzle-orm';
 import { db } from '@db/client';
 import { downloadQueue, chapter, manga } from '@db/schema';
 
@@ -274,6 +274,37 @@ export async function getCompletedDownloads(): Promise<
     .orderBy(desc(chapter.downloadedAt), desc(chapter.chapterNumber));
 
   return rows;
+}
+
+export interface ReadDownload {
+  chapterId: number;
+  mangaId: number;
+  smartDownloads: boolean;
+  /** Finished since it was downloaded. False when it was downloaded again to reread it. */
+  finished: boolean;
+  /** It was read before the app kept track of when. */
+  readLongAgo: boolean;
+}
+
+/** Downloaded chapters that were read, the oldest download first. Bookmarked ones are left out. */
+export async function getReadDownloads(): Promise<ReadDownload[]> {
+  const rows = await db
+    .select({
+      chapterId: chapter.id,
+      mangaId: chapter.mangaId,
+      smartDownloads: manga.smartDownloads,
+      readAt: chapter.readAt,
+      downloadedAt: chapter.downloadedAt,
+    })
+    .from(chapter)
+    .innerJoin(manga, eq(chapter.mangaId, manga.id))
+    .where(and(eq(chapter.downloadStatus, 3), eq(chapter.read, true), eq(chapter.bookmark, false)))
+    .orderBy(asc(chapter.downloadedAt), asc(chapter.id));
+  return rows.map(({ readAt, downloadedAt, ...row }) => ({
+    ...row,
+    finished: readAt !== null && readAt >= (downloadedAt ?? 0),
+    readLongAgo: readAt === null,
+  }));
 }
 
 /**

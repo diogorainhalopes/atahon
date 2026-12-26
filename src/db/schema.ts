@@ -56,6 +56,7 @@ export const chapter = sqliteTable(
     uploadDate: integer('upload_date'), // unix timestamp
     memo: text('memo'), // JSON object owned by the source, passed back to it
     read: integer('read', { mode: 'boolean' }).notNull().default(false),
+    readAt: integer('read_at'), // when it was last finished or marked as read
     lastPageRead: integer('last_page_read').notNull().default(0),
     bookmark: integer('bookmark', { mode: 'boolean' }).notNull().default(false),
     downloadStatus: integer('download_status').notNull().default(0), // 0=none,1=queued,2=downloading,3=done,4=error

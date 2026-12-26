@@ -11,6 +11,7 @@ import { downloadsAllowed, whenDownloadsAllowed } from '@utils/downloadNetwork';
 import { queryClient } from '@utils/queryClient';
 import { mangaKeys } from '@queries/manga';
 import { downloadKeys } from '@queries/downloads';
+import { keepWithinLimit } from '@/library/cleanUpDownloads';
 
 // In pixels, so a page still fills the screen sharply.
 const SCREEN_WIDTH_PX = Math.round(PixelRatio.getPixelSizeForLayoutSize(Dimensions.get('window').width));
@@ -280,6 +281,7 @@ async function downloadChapter(item: ReturnType<typeof useDownloadStore.getState
 
     // Step 8: Update store
     useDownloadStore.getState().updateStatus(chapterId, 'completed');
+    keepWithinLimit().catch((e) => Logger.error(MODULE, 'Making room failed:', e));
 
     Logger.info(MODULE, `✓ Downloaded chapter ${chapterId}`);
   } catch (e) {

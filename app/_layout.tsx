@@ -23,6 +23,7 @@ import { restoreQueueOnStartup } from '@db/queries/downloads';
 import ExtensionBridge from 'extension-bridge';
 import { Logger } from '@utils/logger';
 import { queryClient } from '@utils/queryClient';
+import { deleteReadDownloads } from '@/library/cleanUpDownloads';
 import { scheduleLibraryUpdates } from '@/library/backgroundTask';
 import { useSettingsStore } from '@stores/settingsStore';
 import { startWorker, stopWorker } from '@utils/downloadWorker';
@@ -70,6 +71,8 @@ export default function RootLayout() {
   useEffect(() => {
     if (!usable) return;
     ExtensionBridge.getInstalledExtensions().catch((e) => Logger.error('Boot', 'Loading extensions failed:', e));
+    // The app may have been closed before the last chapter was cleaned up.
+    deleteReadDownloads().catch((e) => Logger.error('Boot', 'Cleaning up downloads failed:', e));
     resumeDownloads().catch((e) => Logger.error('Boot', 'Restoring downloads failed:', e));
     return stopWorker;
   }, [usable]);

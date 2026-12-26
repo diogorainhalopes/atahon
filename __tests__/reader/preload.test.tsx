@@ -9,24 +9,30 @@ jest.mock('extension-bridge', () => ({
 jest.mock('expo-image', () => ({ Image: { prefetch: jest.fn(async () => true) } }));
 jest.mock('expo-network', () => ({ getNetworkStateAsync: async () => ({ isConnected: true }) }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ replace: jest.fn() }) }));
+let mockAnonymous = true;
 jest.mock('@stores/settingsStore', () => ({
-  useSettingsStore: (pick: (s: object) => unknown) => pick({ anonymousMode: true }),
+  useSettingsStore: (pick: (s: object) => unknown) => pick({ anonymousMode: mockAnonymous }),
 }));
+jest.mock('@/library/cleanUpDownloads', () => ({ deleteReadDownloads: jest.fn(async () => {}) }));
 jest.mock('@utils/downloadPaths', () => ({
   readChapterIndex: jest.fn(),
   chapterDir: () => '/downloads/',
-  deleteChapterFiles: jest.fn(),
 }));
 jest.mock('@db/queries/downloads', () => ({}));
-jest.mock('@db/queries/manga', () => ({}));
+jest.mock('@db/queries/manga', () => ({ updateMangaLastRead: jest.fn(async () => {}) }));
 jest.mock('@db/queries/reader', () => ({
   getKnownChapter: async (id: number) => ({ url: `/${id}`, name: `Chapter ${id}` }),
+  markChapterRead: jest.fn(async () => {}),
+  saveReadingProgress: jest.fn(async () => {}),
+  upsertHistory: jest.fn(async () => {}),
   getAdjacentChapters: async () => ({ prev: null, next: { id: 2 } }),
 }));
 
 import ExtensionBridge from 'extension-bridge';
 import { usePageLoader } from '@reader/usePageLoader';
 import { useChapterNavigation } from '@reader/useChapterNavigation';
+import { deleteReadDownloads } from '@/library/cleanUpDownloads';
+import { markChapterRead } from '@db/queries/reader';
 import { readChapterIndex } from '@utils/downloadPaths';
 
 const getPageList = jest.mocked(ExtensionBridge.getPageList);
@@ -44,6 +50,7 @@ const settle = () => act(async () => { await new Promise((resolve) => setTimeout
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockAnonymous = true;
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   getPageList.mockResolvedValue(PAGES as never);
   getPageImage.mockImplementation(async (_source, page) => `file:///cache/${page.index}`);
@@ -101,5 +108,38 @@ describe('next chapter', () => {
     open(99);
     await settle();
     expect(getPageList).not.toHaveBeenCalled();
+  });
+});
+
+describe('cleaning up', () => {
+  const read = (...pages: number[]) => {
+    const { result, unmount } = renderHook(
+      () => useChapterNavigation({ chapterId: 1, mangaId: 1, sourceId: '1', currentPage: 0, totalPages: 100 }),
+      { wrapper },
+    );
+    act(() => pages.forEach((page) => result.current.handlePageChange(page)));
+    return unmount;
+  };
+
+  it('waits until a finished chapter is left, so going back a page still works', async () => {
+    mockAnonymous = false;
+    const leave = read(98, 99, 98);
+    await settle();
+    expect(markChapterRead).toHaveBeenCalledWith(1);
+    expect(deleteReadDownloads).not.toHaveBeenCalled();
+
+    leave();
+    await settle();
+    expect(deleteReadDownloads).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves everything as it is for an unfinished chapter, or when reading without a trace', async () => {
+    mockAnonymous = false;
+    read(50)();
+    mockAnonymous = true;
+    read(99)();
+    await settle();
+    expect(markChapterRead).not.toHaveBeenCalled();
+    expect(deleteReadDownloads).not.toHaveBeenCalled();
   });
 });
