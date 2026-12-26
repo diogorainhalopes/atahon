@@ -6,6 +6,8 @@ import expo.modules.kotlin.exception.CodedException
 /** Carries a message that can be shown to the user as it is. */
 class ExtensionException(message: String, cause: Throwable? = null) : CodedException(message, cause)
 
+private val CLASS_NAME = Regex("""class "([^"]+)"""")
+
 /**
  * Turns whatever an extension threw into a message a reader can act on. Extensions are separate
  * programs, so this must handle any [Throwable]: a missing class is an [Error], not an [Exception].
@@ -15,11 +17,15 @@ fun readableError(e: Throwable): ExtensionException {
     val chain = generateSequence(e) { it.cause.takeIf { cause -> cause !== it } }.take(10).toList()
 
     // A class that failed to initialize is a LinkageError too, but its cause says what went wrong.
-    chain.firstOrNull { it is LinkageError && it !is ExceptionInInitializerError }?.let {
+    chain.firstOrNull {
+        it is ClassNotFoundException || it is LinkageError && it !is ExceptionInInitializerError
+    }?.let {
+        // "Didn't find class "a.B" on path: ..." goes on to list files, and only the class matters.
+        val missing = it.message?.let { text -> CLASS_NAME.find(text)?.groupValues?.get(1) ?: text.lineSequence().first() }
         return ExtensionException(
             "This extension does not work with this version of Atahon. " +
                 "Update the extension and Atahon, and report it if it still fails. " +
-                "(Missing: ${it.message?.lineSequence()?.first() ?: it.javaClass.simpleName})",
+                "(Missing: ${missing ?: it.javaClass.simpleName})",
             e,
         )
     }

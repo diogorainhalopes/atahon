@@ -13,6 +13,7 @@ import kotlinx.serialization.protobuf.ProtoBuf
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.addSingleton
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 
 object ExtensionLoader {
 
@@ -21,6 +22,12 @@ object ExtensionLoader {
     // and satisfies Android 14+'s requirement that loaded files be read-only.
     private const val EXTENSIONS_DIR = "exts"
     private const val EXTENSION_EXT = "ext"
+    private const val DOWNLOAD_EXT = "tmp"
+    private const val BACKUP_EXT = "bak"
+    private val COMPILED_EXTS = listOf("odex", "vdex", "art", "ext.prof", "ext.cur.prof")
+
+    // The name comes from a repository and becomes a file name, so nothing else may get through.
+    private val PACKAGE_NAME = Regex("""[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+""")
 
     // Versions of keiyoushi/extensions-lib whose API is under eu.kanade.tachiyomi in this module.
     private const val MIN_LIB = 1.4
@@ -56,13 +63,49 @@ object ExtensionLoader {
     private fun getExtDir(context: Context): File =
         context.filesDir.resolve(EXTENSIONS_DIR).also { it.mkdirs() }
 
-    fun getExtFile(context: Context, pkgName: String): File =
-        getExtDir(context).resolve("$pkgName.$EXTENSION_EXT")
+    fun getExtFile(context: Context, pkgName: String): File = resolve(context, pkgName, EXTENSION_EXT)
+
+    /** Where a download waits until it is checked. */
+    fun getDownloadFile(context: Context, pkgName: String): File = resolve(context, pkgName, DOWNLOAD_EXT)
+
+    /** The version that worked, while an update is being tried. */
+    fun getBackupFile(context: Context, pkgName: String): File = resolve(context, pkgName, BACKUP_EXT)
+
+    private fun resolve(context: Context, pkgName: String, extension: String): File {
+        if (!PACKAGE_NAME.matches(pkgName)) throw ExtensionException("The repository gave an invalid extension name.")
+        return getExtDir(context).resolve("$pkgName.$extension")
+    }
+
+    /**
+     * Android keeps compiled code next to the file. Android 8 can go on running it after the file
+     * changed, so it has to go whenever the file does.
+     */
+    fun deleteCompiledCode(context: Context, pkgName: String) {
+        val names = COMPILED_EXTS.map { "$pkgName.$it" }
+        getExtDir(context).walkTopDown().filter { it.isFile && it.name in names }.toList().forEach { it.delete() }
+    }
+
+    private val recovered = AtomicBoolean(false)
+
+    /**
+     * If the app was closed during an update, go back to the version that worked.
+     * Only at the first load: later on, these files can belong to an update that is running.
+     */
+    private fun recoverInterruptedInstalls(context: Context, dir: File) {
+        if (!recovered.compareAndSet(false, true)) return
+        dir.listFiles { f -> f.extension == DOWNLOAD_EXT }?.forEach { it.delete() }
+        dir.listFiles { f -> f.extension == BACKUP_EXT }?.forEach { backup ->
+            Logger.w("ExtensionLoader", "Restoring ${backup.nameWithoutExtension} after an interrupted update")
+            backup.renameTo(dir.resolve("${backup.nameWithoutExtension}.$EXTENSION_EXT"))
+            deleteCompiledCode(context, backup.nameWithoutExtension)
+        }
+    }
 
     // --- Load all private (.ext) extensions from the app's exts directory ---
 
     fun loadAllFromDir(context: Context): List<LoadedExtension> {
         val dir = getExtDir(context)
+        recoverInterruptedInstalls(context, dir)
         val files = dir.listFiles { f -> f.isFile && f.extension == EXTENSION_EXT } ?: emptyArray()
         val extensions = mutableListOf<LoadedExtension>()
         for (file in files) {
@@ -219,10 +262,7 @@ object ExtensionLoader {
             pkgName     = pkgInfo.packageName,
             name        = extName,
             versionName = pkgInfo.versionName ?: "unknown",
-            versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
-                pkgInfo.longVersionCode.toInt()
-            else
-                @Suppress("DEPRECATION") pkgInfo.versionCode,
+            versionCode = versionCodeOf(pkgInfo),
             lang        = sources.map { it.lang }.distinct().singleOrNull() ?: "all",
             isNsfw      = isNsfw,
             sources     = sources,
@@ -245,8 +285,28 @@ object ExtensionLoader {
         } ?: throw ExtensionException("The downloaded file is not a valid extension.")
     }
 
-    /** Refuses an APK this app cannot run, before it replaces a working one. */
-    fun requireSupportedLib(context: Context, extFile: File) = requireSupportedLib(readPackage(context, extFile))
+    private fun versionCodeOf(pkgInfo: PackageInfo): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            pkgInfo.longVersionCode.toInt()
+        } else {
+            @Suppress("DEPRECATION")
+            pkgInfo.versionCode
+        }
+
+    /** Refuses an APK that is not what the repository offered, or that this app cannot run. */
+    fun checkDownload(context: Context, file: File, pkgName: String, versionCode: Int) {
+        val pkgInfo = readPackage(context, file)
+        if (pkgInfo.packageName != pkgName) {
+            Logger.w("ExtensionLoader", "Expected $pkgName but got ${pkgInfo.packageName}")
+            throw ExtensionException("The repository sent a different extension than it lists.")
+        }
+        if (versionCodeOf(pkgInfo) != versionCode) {
+            throw ExtensionException(
+                "The repository sent a different version than it lists. Refresh the list and try again.",
+            )
+        }
+        requireSupportedLib(pkgInfo)
+    }
 
     private fun requireSupportedLib(pkgInfo: PackageInfo) {
         // 1.6 declares it; before that it is the first part of the version name, as in "1.4.52".

@@ -93,8 +93,8 @@ export function useInstalledExtensions() {
 export function useInstallExtension() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ apkUrl, pkgName }: { apkUrl: string; pkgName: string }) =>
-      ExtensionBridge.installExtension(apkUrl, pkgName),
+    mutationFn: ({ apkUrl, pkgName, versionCode }: Pick<ExtensionInfo, 'apkUrl' | 'pkgName' | 'versionCode'>) =>
+      ExtensionBridge.installExtension(apkUrl, pkgName, versionCode),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: extensionKeys.installed() });
     },

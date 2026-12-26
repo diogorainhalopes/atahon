@@ -99,6 +99,11 @@ describe('parseRepoIndex', () => {
     expect(extensions.map((e) => e.name)).toEqual(['en.good']);
   });
 
+  it.each(['../../databases/atahon', 'a/b.c', 'single', 'en..a', 'en.a\n', ''])('skips the package name %j', (packageName) => {
+    const { extensions } = parseRepoIndex(currentIndex(entry('en.bad', { packageName })), FOLDER);
+    expect(extensions).toEqual([]);
+  });
+
   it.each([null, {}, 'text', { extensionList: {} }])('rejects other JSON', (data) =>
     expect(() => parseRepoIndex(data, FOLDER)).toThrow('not an extension repository'),
   );
