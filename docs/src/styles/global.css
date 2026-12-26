@@ -1,5 +1,4 @@
 @import '@fontsource-variable/sofia-sans/index.css';
-@import '@fontsource-variable/sofia-sans-extra-condensed/index.css';
 
 /* The app's own look. Keep in step with ../src/theme and DESIGN.md. */
 :root {
@@ -14,12 +13,11 @@
   --on-paper: #0a0a0a;
   --edge: rgb(255 255 255 / 0.1);
 
-  --gutter: 6px;
   --cut: 3px;
+  --round: 24px;
   --page: min(1200px, 100% - 2 * clamp(20px, 5vw, 40px));
 
   --text: 'Sofia Sans Variable', system-ui, sans-serif;
-  --tall: 'Sofia Sans Extra Condensed Variable', 'Arial Narrow', sans-serif;
   --code: ui-monospace, 'Cascadia Code', 'Roboto Mono', Menlo, monospace;
 
   --settle: cubic-bezier(0.16, 1, 0.3, 1);
@@ -56,10 +54,10 @@ h1,
 h2,
 h3 {
   margin: 0;
-  font-family: var(--tall);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.005em;
+  font-family: var(--text);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
@@ -131,14 +129,13 @@ a {
   h2 {
     margin-top: 3.25rem;
     color: var(--paper);
-    font-size: 2.1rem;
+    font-size: 1.625rem;
   }
 
   h3 {
     margin-top: 2.1rem;
     color: var(--paper);
-    font-size: 1.55rem;
-    font-weight: 700;
+    font-size: 1.25rem;
   }
 
   h2 + *,
@@ -148,7 +145,7 @@ a {
 
   strong {
     color: var(--paper);
-    font-weight: 700;
+    font-weight: 600;
   }
 
   a {

@@ -39,7 +39,7 @@ import { base, groups, isHere } from '../guide';
     align-items: center;
     min-height: 40px;
     padding: 0 14px;
-    border-radius: 999px;
+    border-radius: 10px;
     color: var(--muted);
     text-decoration: none;
     transition: background 0.2s, color 0.2s;
@@ -51,9 +51,9 @@ import { base, groups, isHere } from '../guide';
     }
   }
   a[aria-current] {
-    background: var(--accent);
-    color: var(--on-paper);
-    font-weight: 700;
+    background: var(--raised);
+    color: var(--paper);
+    font-weight: 600;
   }
   @media (max-width: 800px) {
     a {

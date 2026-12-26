@@ -69,13 +69,14 @@ const [before, after] = [pages[here - 1], pages[here + 1]];
     top: 104px;
   }
   h1 {
-    font-size: clamp(3rem, 7vw, 4.25rem);
+    font-size: clamp(2.25rem, 5vw, 3rem);
+    line-height: 1.1;
   }
   .lead {
     max-width: 52ch;
     margin: 14px 0 40px;
     color: var(--muted);
-    font-size: 1.2rem;
+    font-size: 1.1875rem;
     text-wrap: pretty;
   }
 
@@ -112,16 +113,16 @@ const [before, after] = [pages[here - 1], pages[here + 1]];
 
   .pager {
     display: flex;
-    gap: var(--gutter);
+    gap: 12px;
     max-width: 70ch;
     margin-top: 72px;
   }
   .pager a {
     flex: 1;
     padding: 18px 20px;
-    border-radius: var(--cut);
+    border-radius: 16px;
     background: var(--surface);
-    font: 700 1.5rem/1.1 var(--tall);
+    font-weight: 600;
     text-decoration: none;
     transition: background 0.2s;
   }

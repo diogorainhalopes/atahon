@@ -1,5 +1,5 @@
 ---
-import Phone from './Phone.astro';
+import Screen from './Screen.astro';
 
 interface Props {
   /** A screenshot in src/assets/screens, showing what the reader should see. */
@@ -13,23 +13,28 @@ const { shot, alt = '', top = false } = Astro.props;
 
 <section class:list={{ pictured: shot }}>
   <div class="words"><slot /></div>
-  {shot && <Phone shot={shot} alt={alt} size={230} top={top} />}
+  {shot && <Screen shot={shot} alt={alt} top={top} />}
 </section>
 
 <style>
   section {
     counter-increment: step;
     position: relative;
-    padding: 0 0 72px 60px;
+    padding: 0 0 72px 52px;
   }
   section::before {
     content: counter(step);
     position: absolute;
     left: 0;
     top: 0;
-    width: 40px;
-    color: var(--accent);
-    font: 800 3.4rem/0.8 var(--tall);
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--raised);
+    font-weight: 600;
+    line-height: 1;
     font-variant-numeric: tabular-nums;
   }
   .pictured {
@@ -43,7 +48,6 @@ const { shot, alt = '', top = false } = Astro.props;
   }
   .words > :global(h2) {
     margin-top: 0;
-    padding-top: 2px;
   }
   @media (max-width: 620px) {
     section {
@@ -51,14 +55,16 @@ const { shot, alt = '', top = false } = Astro.props;
     }
     section::before {
       position: static;
-      display: block;
       margin-bottom: 14px;
     }
     .pictured {
       grid-template-columns: minmax(0, 1fr);
       gap: 24px;
     }
-    .pictured > :global(.phone) {
+    .pictured::before {
+      margin-bottom: -10px;
+    }
+    .pictured > :global(.screen) {
       width: 244px;
     }
   }

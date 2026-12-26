@@ -1,6 +1,5 @@
 ---
 import { base, REPO } from '../guide';
-import Button from './Button.astro';
 
 const inGuide = Astro.url.pathname.startsWith(`${base}/docs`);
 ---
@@ -8,12 +7,11 @@ const inGuide = Astro.url.pathname.startsWith(`${base}/docs`);
 <header>
   <nav aria-label="Main">
     <a class="brand" href={`${base}/`}>
-      <img src={`${base}/icon.png`} alt="" width="34" height="34" />
+      <img src={`${base}/icon.png`} alt="" width="30" height="30" />
       Atahon
     </a>
     <a href={`${base}/docs/`} aria-current={inGuide ? 'true' : undefined}>Guide</a>
     <a href={REPO}>GitHub</a>
-    <span class="get"><Button href={`${base}/docs/quick-start/`} kind="quiet" small>Get started</Button></span>
   </nav>
 </header>
 
@@ -30,7 +28,7 @@ const inGuide = Astro.url.pathname.startsWith(`${base}/docs`);
     align-items: center;
     gap: clamp(20px, 3vw, 32px);
     width: var(--page);
-    height: 72px;
+    height: 64px;
     margin: 0 auto;
   }
   a {
@@ -51,16 +49,12 @@ const inGuide = Astro.url.pathname.startsWith(`${base}/docs`);
   .brand {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     margin-right: auto;
-    font: 800 1.75rem/1 var(--tall);
+    font-size: 1.1875rem;
+    font-weight: 650;
   }
   .brand img {
-    border-radius: 9px;
-  }
-  @media (max-width: 560px) {
-    .get {
-      display: none;
-    }
+    border-radius: 8px;
   }
 </style>

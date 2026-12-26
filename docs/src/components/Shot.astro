@@ -1,5 +1,5 @@
 ---
-import Phone from './Phone.astro';
+import Screen from './Screen.astro';
 
 interface Props {
   shot: string;
@@ -11,7 +11,7 @@ interface Props {
 {/* Text with the screen it is about beside it. */}
 <div class="shot">
   <div><slot /></div>
-  <Phone {...Astro.props} size={230} />
+  <Screen {...Astro.props} />
 </div>
 
 <style>
@@ -29,7 +29,7 @@ interface Props {
       grid-template-columns: minmax(0, 1fr);
       gap: 24px;
     }
-    .shot > :global(.phone) {
+    .shot > :global(.screen) {
       width: 244px;
     }
   }

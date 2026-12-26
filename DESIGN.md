@@ -42,4 +42,4 @@ Short sentences in plain words, sentence case. A button names what it does ("Del
 
 ## Images
 
-App screenshots and freely licensed manga art only. No AI-generated art, and no copyrighted covers in anything public. The logo does not change without the owner's approval.
+App screenshots and freely licensed manga art. No AI-generated art. The website and README may also show covers of current series, if the website's credits page lists them. The logo does not change without the owner's approval.

@@ -1,0 +1,31 @@
+---
+import { Picture } from 'astro:assets';
+import { screen } from '../screens';
+
+interface Props {
+  shot: string;
+  alt: string;
+  /** Show only the top of the screen, when the rest is empty. */
+  top?: boolean;
+}
+const { shot, alt, top = false } = Astro.props;
+---
+
+{/* A capture of the app. Its width is set by whatever it sits in. */}
+<div class:list={['screen', { top }]}>
+  <Picture src={screen(shot)} alt={alt} formats={['avif']} fallbackFormat="webp" widths={[244, 488]} sizes="244px" loading="lazy" />
+</div>
+
+<style>
+  .screen {
+    overflow: hidden;
+    border: 1px solid var(--edge);
+    border-radius: 20px;
+  }
+  .top {
+    aspect-ratio: 1 / 1.12;
+  }
+  .screen :global(img) {
+    width: 100%;
+  }
+</style>

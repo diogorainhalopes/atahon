@@ -1,5 +1,7 @@
 ---
 import { Picture } from 'astro:assets';
+import CaretLeft from '@phosphor-icons/core/bold/caret-left-bold.svg';
+import CaretRight from '@phosphor-icons/core/bold/caret-right-bold.svg';
 import one from '../assets/pages/1.webp';
 import two from '../assets/pages/2.webp';
 import three from '../assets/pages/3.webp';
@@ -15,232 +17,313 @@ const pages = [
 
 /** Named as in the app's reading settings. */
 const directions = [
-  { id: 'strip', label: 'Strip', about: 'One long page to scroll, for webtoons.' },
-  { id: 'right', label: 'Right', about: 'The next page is on the right, for western comics.' },
   { id: 'left', label: 'Left', about: 'The next page is on the left, as manga is printed.' },
+  { id: 'right', label: 'Right', about: 'The next page is on the right, for western comics.' },
   { id: 'down', label: 'Down', about: 'One whole page at a time, from top to bottom.' },
-];
-const backgrounds = [
-  { id: 'black', label: 'Black', value: '#000000' },
-  { id: 'dark', label: 'Dark grey', value: '#1a1a1a' },
-  { id: 'grey', label: 'Grey', value: '#333333' },
-  { id: 'white', label: 'White', value: '#ffffff' },
+  { id: 'strip', label: 'Strip', about: 'One long page to scroll, for webtoons.' },
 ];
 ---
 
-{/* Radio buttons and :has() do all of it, so it works without JavaScript. */}
-<div class="try">
-  <div class="screen">
+{/* Radio buttons and :has() change the direction, so it works without JavaScript. The arrows need it. */}
+<try-reader>
+  <div class="stage">
     <div class="pages" tabindex="0" role="region" aria-label="Four pages of Give My Regards to Black Jack, to scroll through">
       {
-        pages.map((page) => (
+        pages.map((page, i) => (
           <Picture
             src={page.src}
             alt={page.alt}
             formats={['avif']}
             fallbackFormat="webp"
-            widths={[400, 640]}
-            sizes="380px"
+            widths={[480, 600, 800]}
+            sizes="(max-width: 600px) 290px, 440px"
             quality={55}
-            loading="lazy"
+            loading={i < 3 ? 'eager' : 'lazy'}
+            fetchpriority={i === 1 ? 'high' : 'auto'}
           />
         ))
       }
     </div>
   </div>
 
-  <form>
+  <div class="controls">
+    <button type="button" data-step="left" aria-label="Page to the left" hidden><CaretLeft width={18} height={18} aria-hidden="true" /></button>
     <fieldset>
-      <legend>Pages go</legend>
-      <div class="segments">
-        {
-          directions.map(({ id, label }, i) => (
-            <label>
-              <input type="radio" name="direction" value={id} checked={i === 0} />
-              {label}
-            </label>
-          ))
-        }
-      </div>
-      {directions.map(({ id, about }) => <p class={`about ${id}`}>{about}</p>)}
+      <legend>Page direction</legend>
+      {
+        directions.map(({ id, label }, i) => (
+          <label>
+            <input type="radio" name="direction" value={id} checked={i === 0} />
+            {label}
+          </label>
+        ))
+      }
     </fieldset>
-
-    <fieldset>
-      <legend>Background</legend>
-      <div class="swatches">
-        {
-          backgrounds.map(({ id, label, value }, i) => (
-            <label style={`--swatch: ${value}`} title={label}>
-              <input type="radio" name="background" value={id} checked={i === 0} aria-label={label} />
-            </label>
-          ))
-        }
-      </div>
-    </fieldset>
-  </form>
-</div>
+    <button type="button" data-step="right" aria-label="Page to the right" hidden><CaretRight width={18} height={18} aria-hidden="true" /></button>
+  </div>
+  {directions.map(({ id, about }) => <p class={`about ${id}`}>{about}</p>)}
+</try-reader>
 
 <script>
-  // Another direction starts at the first page again.
-  for (const box of document.querySelectorAll('.try')) {
-    box.querySelectorAll('input[name=direction]').forEach((input) =>
-      input.addEventListener('change', () => box.querySelector('.pages')?.scrollTo({ top: 0, left: 0, behavior: 'instant' })),
-    );
-  }
+  customElements.define(
+    'try-reader',
+    class extends HTMLElement {
+      connectedCallback() {
+        const box = this.querySelector<HTMLElement>('.pages')!;
+        const pages = [...box.querySelectorAll('picture')];
+        const buttons = [...this.querySelectorAll('button')];
+        const direction = () => this.querySelector<HTMLInputElement>('input:checked')!.value;
+        const sideways = () => ['left', 'right'].includes(direction());
+
+        /** How far a page is from the middle of the reader. */
+        const offset = (page: Element) => {
+          const [a, b] = [page.getBoundingClientRect(), box.getBoundingClientRect()];
+          return { left: a.left + a.width / 2 - b.left - b.width / 2, top: a.top + a.height / 2 - b.top - b.height / 2 };
+        };
+        const show = (page: Element, behavior: ScrollBehavior) => {
+          const { left, top } = offset(page);
+          box.scrollTo({ left: box.scrollLeft + (sideways() ? left : 0), top: box.scrollTop + (sideways() ? 0 : top), behavior });
+        };
+        const current = () => {
+          const far = pages.map((page) => (sideways() ? Math.abs(offset(page).left) : Math.abs(offset(page).top)));
+          return far.indexOf(Math.min(...far));
+        };
+
+        // Sideways it opens on the second page, so there is one to see on both sides.
+        const start = () => {
+          box.style.scrollSnapType = 'none';
+          box.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+          if (sideways()) show(pages[1], 'instant');
+          buttons.forEach((button) => (button.hidden = !sideways()));
+          update();
+        };
+        const update = () => {
+          const at = current();
+          for (const button of buttons) {
+            const forward = button.dataset.step === direction();
+            button.disabled = forward ? at === pages.length - 1 : at === 0;
+          }
+        };
+
+        this.querySelectorAll('input').forEach((input) => input.addEventListener('change', start));
+        box.addEventListener('scroll', update, { passive: true });
+        buttons.forEach((button) =>
+          button.addEventListener('click', () => {
+            const next = pages[current() + (button.dataset.step === direction() ? 1 : -1)];
+            snap();
+            const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (next) show(next, calm ? 'instant' : 'smooth');
+          }),
+        );
+        // Pages snap once someone uses the reader. Before that, any change of layout would snap it back to page one.
+        const snap = () => (box.style.scrollSnapType = '');
+        ['pointerdown', 'wheel', 'touchstart', 'keydown'].forEach((type) => box.addEventListener(type, snap, { passive: true }));
+
+        // Runs once the reader has a size, and again if that changes before it is used.
+        let used = false;
+        box.addEventListener('scrollend', () => (used ||= box.style.scrollSnapType === ''));
+        new ResizeObserver(() => used || requestAnimationFrame(start)).observe(box);
+      }
+    },
+  );
 </script>
 
 <style>
-  .try {
-    --back: #000;
-    display: grid;
-    gap: 32px;
+  try-reader {
+    display: block;
   }
-  .try:has([value='dark']:checked) {
-    --back: #1a1a1a;
-  }
-  .try:has([value='grey']:checked) {
-    --back: #333;
-  }
-  .try:has([value='white']:checked) {
-    --back: #fff;
-  }
-
-  .screen {
+  .stage {
+    container-type: size;
     overflow: hidden;
-    width: min(100%, 394px);
-    padding: 6px;
+    height: min(clamp(440px, 74svh, 720px), 124vw);
     border: 1px solid var(--edge);
-    border-radius: 34px;
-    background: var(--raised);
+    border-radius: var(--round);
+    background: var(--surface);
   }
   .pages {
+    --page-width: min(62cqh, 80cqw);
     display: flex;
-    flex-direction: column;
-    gap: 12px;
-    height: min(640px, 76vh);
+    align-items: center;
+    gap: 20px;
+    height: 100%;
     overflow: auto;
-    overscroll-behavior: contain;
-    border-radius: 27px;
-    background: var(--back);
+    overscroll-behavior-x: contain;
+    border-radius: inherit;
     scrollbar-width: none;
-    transition: background 0.3s;
+    scroll-snap-type: both mandatory;
   }
   .pages:focus-visible {
-    border-radius: 27px;
     outline-offset: -3px;
   }
   .pages :global(picture) {
     flex: none;
+    width: var(--page-width);
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
   }
   .pages :global(img) {
     width: 100%;
+    border-radius: 4px;
   }
-
-  .try:not(:has([value='strip']:checked)) .pages {
-    gap: 0;
-    scroll-snap-type: both mandatory;
+  try-reader:has([value='left']:checked, [value='right']:checked) .pages {
+    padding-inline: calc(50cqw - var(--page-width) / 2);
   }
-  .try:not(:has([value='strip']:checked)) .pages :global(picture) {
-    display: grid;
-    align-items: center;
-    width: 100%;
-    height: 100%;
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
-  }
-  .try:has([value='right']:checked) .pages,
-  .try:has([value='left']:checked) .pages {
-    flex-direction: row;
-  }
-  .try:has([value='left']:checked) .pages {
+  try-reader:has([value='left']:checked) .pages {
     direction: rtl;
   }
-
-  form {
-    display: grid;
-    gap: 28px;
-    align-content: center;
-    max-width: 440px;
+  try-reader:has([value='down']:checked, [value='strip']:checked) .pages {
+    flex-direction: column;
   }
-  fieldset {
-    min-width: 0;
-    margin: 0;
+  try-reader:has([value='down']:checked) .pages {
+    gap: 12cqh;
+    padding-block: calc(50cqh - var(--page-width) * 1.415 / 2);
+  }
+  try-reader:has([value='strip']:checked) .pages {
+    gap: 0;
+    scroll-snap-type: none;
+  }
+  try-reader:has([value='strip']:checked) .pages :global(picture) {
+    width: min(560px, 100cqw);
+  }
+  try-reader:has([value='strip']:checked) .pages :global(img) {
+    border-radius: 0;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 20px;
+  }
+  button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
     padding: 0;
     border: 0;
-  }
-  legend {
-    margin-bottom: 12px;
-    padding: 0;
-    font-weight: 700;
-  }
-  .segments {
-    display: flex;
-    padding: 5px;
-    border-radius: 999px;
-    background: var(--raised);
-  }
-  .segments label {
-    flex: 1;
-    display: grid;
-    place-items: center;
-    min-height: 48px;
-    border-radius: 999px;
-    color: var(--muted);
-    font-weight: 700;
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--paper);
     cursor: pointer;
+    transition: background 0.15s, opacity 0.15s, scale 0.15s ease-out;
     -webkit-tap-highlight-color: transparent;
-    transition: background 0.25s, color 0.25s;
+  }
+  button[hidden] {
+    display: none;
+  }
+  button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  button:not(:disabled):active {
+    scale: 0.96;
   }
   @media (hover: hover) {
-    .segments label:hover {
+    button:not(:disabled):hover {
+      background: var(--raised);
+    }
+  }
+
+  fieldset {
+    --at: 0;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 84px));
+    min-width: 0;
+    margin: 0;
+    padding: 4px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--surface);
+  }
+  fieldset:has([value='right']:checked) {
+    --at: 1;
+  }
+  fieldset:has([value='down']:checked) {
+    --at: 2;
+  }
+  fieldset:has([value='strip']:checked) {
+    --at: 3;
+  }
+  /* The marker slides to the chosen direction. */
+  fieldset::before {
+    content: '';
+    position: absolute;
+    inset: 4px auto 4px 4px;
+    width: calc((100% - 8px) / 4);
+    border-radius: 999px;
+    background: var(--accent);
+    translate: calc(var(--at) * 100%);
+    transition: translate 0.3s cubic-bezier(0.2, 0, 0, 1);
+  }
+  legend {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    clip-path: inset(50%);
+  }
+  label {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 40px;
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (hover: hover) {
+    label:hover {
       color: var(--paper);
     }
   }
-  .segments label:has(:checked) {
-    background: var(--accent);
+  label:has(:checked) {
     color: var(--on-paper);
+  }
+  label:has(:focus-visible) {
+    outline: 2px solid var(--paper);
+    outline-offset: 2px;
   }
   input {
     position: absolute;
     opacity: 0;
     pointer-events: none;
   }
-  label:has(:focus-visible) {
-    outline: 2px solid var(--paper);
-    outline-offset: 2px;
-  }
-  .about {
-    display: none;
-    margin-top: 12px;
-    color: var(--muted);
-  }
-  .try:has([value='strip']:checked) .about.strip,
-  .try:has([value='right']:checked) .about.right,
-  .try:has([value='left']:checked) .about.left,
-  .try:has([value='down']:checked) .about.down {
-    display: block;
-  }
-  .swatches {
-    display: flex;
-    gap: 12px;
-  }
-  .swatches label {
-    width: 48px;
-    height: 48px;
-    border: 1px solid var(--pressed);
-    border-radius: 50%;
-    background: var(--swatch);
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .swatches label:has(:checked) {
-    border: 3px solid var(--accent);
+  @media (forced-colors: active) {
+    label:has(:checked) {
+      outline: 2px solid Highlight;
+    }
   }
 
-  @media (min-width: 860px) {
-    .try {
-      grid-template-columns: 394px 1fr;
-      gap: clamp(48px, 8vw, 112px);
+  .about {
+    display: none;
+    margin-top: 14px;
+    color: var(--muted);
+    font-size: 1rem;
+    text-align: center;
+  }
+  try-reader:has([value='strip']:checked) .strip,
+  try-reader:has([value='right']:checked) .right,
+  try-reader:has([value='left']:checked) .left,
+  try-reader:has([value='down']:checked) .down {
+    display: block;
+  }
+
+  @media (max-width: 480px) {
+    .controls {
+      gap: 6px;
+    }
+    fieldset {
+      flex: 1;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
 </style>

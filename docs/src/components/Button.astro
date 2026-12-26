@@ -3,12 +3,11 @@ interface Props {
   href: string;
   /** Main is purple; use it once per view. */
   kind?: 'main' | 'quiet';
-  small?: boolean;
 }
-const { href, kind = 'main', small = false } = Astro.props;
+const { href, kind = 'main' } = Astro.props;
 ---
 
-<a class:list={[kind, { small }]} href={href}><slot /></a>
+<a class={kind} href={href}><slot /></a>
 
 <style>
   a {
@@ -16,27 +15,18 @@ const { href, kind = 'main', small = false } = Astro.props;
     align-items: center;
     justify-content: center;
     gap: 10px;
-    min-height: 56px;
-    padding: 0 28px;
+    min-height: 48px;
+    padding: 0 24px;
     border-radius: 999px;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1;
     text-decoration: none;
     white-space: nowrap;
-    transition: background 0.2s, scale 0.3s var(--settle);
+    transition: background 0.2s, scale 0.15s ease-out;
     -webkit-tap-highlight-color: transparent;
   }
-  /* An icon looks further in than text does. */
-  a:has(> :global(svg:first-child)) {
-    padding-inline-start: 26px;
-  }
   a:active {
-    scale: 0.97;
-  }
-  .small {
-    min-height: 44px;
-    padding: 0 20px;
-    font-size: 0.97rem;
+    scale: 0.96;
   }
   .main {
     background: var(--accent);
