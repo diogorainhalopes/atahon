@@ -118,6 +118,8 @@ cd android && ./gradlew assembleRelease
 
 APK location: `android/app/build/outputs/apk/release/app-release.apk`
 
+Add `-PapkPerCpu` to get one APK per processor type plus a universal one, as the release workflow does.
+
 Install on device:
 ```sh
 adb install -r android/app/build/outputs/apk/release/app-release.apk
@@ -303,10 +305,10 @@ git push origin v1.2.3
 
 ### Direct APK Distribution
 
-Users can download and install APKs directly:
+Each release has one APK per processor type and a universal one. Most phones need `arm64-v8a`:
 
 ```sh
-adb install atahon-v1.2.3.apk
+adb install Atahon-1.2.3-arm64-v8a.apk
 ```
 
 ## Notes
