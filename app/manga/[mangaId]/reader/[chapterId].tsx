@@ -75,13 +75,12 @@ export default function ReaderScreen() {
     sourceId: chapter?.sourceId ?? '',
     currentPage,
     totalPages,
-    smartDownloads: manga?.smartDownloads ?? false,
   });
 
-  // Reset state immediately when chapterId route param changes
+  // Known as open right away, so its files are safe from the clean-up of the chapter before it.
   useEffect(() => {
-    setCurrentPage(0);
-    setTotalPages(0);
+    openChapter(numericChapterId, numericMangaId);
+    return () => closeChapter(numericChapterId);
   }, [numericChapterId]);
 
   // Open chapter in store when data arrives
@@ -97,13 +96,6 @@ export default function ReaderScreen() {
       setTotalPages(totalPages);
     }
   }, [totalPages]);
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      closeChapter();
-    };
-  }, []);
 
   const handlePageChange = useCallback(
     (page: number) => {

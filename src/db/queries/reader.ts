@@ -71,17 +71,14 @@ export async function saveReadingProgress(
 }
 
 export async function markChapterRead(chapterId: number): Promise<void> {
-  await db
-    .update(chapter)
-    .set({ read: true })
-    .where(eq(chapter.id, chapterId));
+  await markChaptersRead([chapterId]);
 }
 
 export async function markChaptersRead(chapterIds: number[]): Promise<void> {
   if (chapterIds.length === 0) return;
   await db
     .update(chapter)
-    .set({ read: true })
+    .set({ read: true, readAt: Math.floor(Date.now() / 1000) })
     .where(inArray(chapter.id, chapterIds));
 }
 
@@ -89,7 +86,7 @@ export async function markChaptersUnread(chapterIds: number[]): Promise<void> {
   if (chapterIds.length === 0) return;
   await db
     .update(chapter)
-    .set({ read: false, lastPageRead: 0 })
+    .set({ read: false, readAt: null, lastPageRead: 0 })
     .where(inArray(chapter.id, chapterIds));
 }
 

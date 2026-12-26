@@ -18,6 +18,8 @@ interface SettingsState {
   downloadOnWifiOnly: boolean;
   compressDownloads: boolean;
   downloadQuality: number; // WebP quality 1–100
+  deleteAfterReading: boolean;
+  downloadLimitGb: number; // 0 = no limit
   // Privacy
   anonymousMode: boolean;
   // Actions
@@ -30,6 +32,8 @@ interface SettingsState {
   setDownloadOnWifiOnly: (wifiOnly: boolean) => void;
   setCompressDownloads: (enabled: boolean) => void;
   setDownloadQuality: (quality: number) => void;
+  setDeleteAfterReading: (enabled: boolean) => void;
+  setDownloadLimitGb: (gb: number) => void;
   setAnonymousMode: (enabled: boolean) => void;
 }
 
@@ -45,6 +49,8 @@ export const useSettingsStore = create<SettingsState>()(
       downloadOnWifiOnly: false,
       compressDownloads: true,
       downloadQuality: 80,
+      deleteAfterReading: false,
+      downloadLimitGb: 0,
       anonymousMode: false,
 
       setGridSize: (gridSize) => set({ gridSize }),
@@ -56,6 +62,8 @@ export const useSettingsStore = create<SettingsState>()(
       setDownloadOnWifiOnly: (downloadOnWifiOnly) => set({ downloadOnWifiOnly }),
       setCompressDownloads: (compressDownloads) => set({ compressDownloads }),
       setDownloadQuality: (downloadQuality) => set({ downloadQuality }),
+      setDeleteAfterReading: (deleteAfterReading) => set({ deleteAfterReading }),
+      setDownloadLimitGb: (downloadLimitGb) => set({ downloadLimitGb }),
       setAnonymousMode: (anonymousMode) => set({ anonymousMode }),
     }),
     {

@@ -28,7 +28,8 @@ interface ReaderSettings {
 interface ReaderState extends ReaderSession, ReaderSettings {
   // Session actions
   openChapter: (chapterId: number, mangaId: number, currentPage?: number) => void;
-  closeChapter: () => void;
+  /** Does nothing if another chapter was opened meanwhile. */
+  closeChapter: (chapterId: number) => void;
   setCurrentPage: (page: number) => void;
   setTotalPages: (total: number) => void;
   setOverlayVisible: (visible: boolean) => void;
@@ -64,8 +65,10 @@ export const useReaderStore = create<ReaderState>()(
 
       openChapter: (chapterId, mangaId, currentPage = 0) =>
         set({ chapterId, mangaId, currentPage, totalPages: 0, isOverlayVisible: false }),
-      closeChapter: () =>
-        set({ chapterId: null, mangaId: null, currentPage: 0, totalPages: 0 }),
+      closeChapter: (chapterId) =>
+        set((s) =>
+          s.chapterId === chapterId ? { chapterId: null, mangaId: null, currentPage: 0, totalPages: 0 } : s,
+        ),
       setCurrentPage: (currentPage) => set({ currentPage }),
       setTotalPages: (totalPages) => set({ totalPages }),
       setOverlayVisible: (isOverlayVisible) => set({ isOverlayVisible }),

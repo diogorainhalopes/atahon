@@ -24,6 +24,7 @@ import {
   type ChapterCount,
 } from '@db/queries/manga';
 import type { Manga } from '@db/schema';
+import { deleteReadDownloads } from '@/library/cleanUpDownloads';
 import { refreshChapters } from '@/library/refreshChapters';
 import { updateLibrary } from '@/library/updateLibrary';
 import { historyKeys } from '@queries/history';
@@ -248,6 +249,7 @@ export function useBulkMarkRead() {
       if (read) {
         await markChaptersRead(chapterIds);
         await bulkUpsertHistory(chapterIds, mangaId);
+        await deleteReadDownloads();
       } else {
         await markChaptersUnread(chapterIds);
         await deleteHistoryForChapters(chapterIds);

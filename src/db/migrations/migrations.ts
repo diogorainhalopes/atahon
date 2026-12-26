@@ -60,6 +60,13 @@ export const migrationJournal = {
       tag: '0006_indexes',
       breakpoints: true,
     },
+    {
+      idx: 7,
+      version: '7',
+      when: 1700000007000,
+      tag: '0007_chapter_read_at',
+      breakpoints: true,
+    },
   ],
 };
 
@@ -175,6 +182,9 @@ export const migrationStatements = {
     CREATE INDEX IF NOT EXISTS chapter_upload ON chapter (upload_date, chapter_number);
     CREATE INDEX IF NOT EXISTS history_chapter ON history (chapter_id);
     CREATE INDEX IF NOT EXISTS history_read_at ON history (read_at);
+  `,
+  '0007_chapter_read_at': `
+    ALTER TABLE chapter ADD COLUMN read_at INTEGER;
   `,
 };
 

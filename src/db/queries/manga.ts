@@ -268,15 +268,6 @@ export async function markMangaChecked(mangaId: number): Promise<void> {
     .where(eq(manga.id, mangaId));
 }
 
-// ─── Mark all chapters of a manga as read ────────────────────────────────────
-
-export async function markAllChaptersRead(mangaId: number): Promise<void> {
-  await db
-    .update(chapter)
-    .set({ read: true })
-    .where(and(eq(chapter.mangaId, mangaId), eq(chapter.read, false)));
-}
-
 // ─── Library chapter counts ────────────────────────────────────────────────
 
 export interface ChapterCount {

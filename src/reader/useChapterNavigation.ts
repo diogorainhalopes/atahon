@@ -10,8 +10,9 @@ import {
   upsertHistory,
 } from '@db/queries/reader';
 import { updateMangaLastRead } from '@db/queries/manga';
-import { deleteDownloadEntry } from '@db/queries/downloads';
-import { deleteChapterFiles, readChapterIndex } from '@utils/downloadPaths';
+import { deleteReadDownloads } from '@/library/cleanUpDownloads';
+import { readChapterIndex } from '@utils/downloadPaths';
+import { Logger } from '@utils/logger';
 
 const DEBOUNCE_MS = 2000;
 const PREFETCH_NEXT_WITHIN = 3; // pages from the end
@@ -22,7 +23,6 @@ interface UseChapterNavigationParams {
   sourceId: string;
   currentPage: number;
   totalPages: number;
-  smartDownloads?: boolean;
 }
 
 export function useChapterNavigation({
@@ -31,7 +31,6 @@ export function useChapterNavigation({
   sourceId,
   currentPage,
   totalPages,
-  smartDownloads = false,
 }: UseChapterNavigationParams) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -39,6 +38,7 @@ export function useChapterNavigation({
   const debounceTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const lastSavedPage = useRef(-1);
   const pendingPage = useRef(-1);
+  const markedRead = useRef<Promise<void>>(undefined);
 
   const { data: adjacent, isLoading } = useAdjacentChapters(
     mangaId,
@@ -104,9 +104,14 @@ export function useChapterNavigation({
     [chapterId, mangaId, anonymousMode, queryClient],
   );
 
-  const markRead = useCallback(() => {
-    markChapterRead(chapterId).catch(() => {});
-  }, [chapterId]);
+  // Only after leaving the chapter: until then its pages are still on screen.
+  useEffect(
+    () => () => {
+      markedRead.current?.then(deleteReadDownloads).catch((e) => Logger.error('Reader', 'Cleaning up failed:', e));
+      markedRead.current = undefined;
+    },
+    [chapterId],
+  );
 
   // Auto mark-read when reaching last page
   const handlePageChange = useCallback(
@@ -114,17 +119,10 @@ export function useChapterNavigation({
       saveProgress(pageIndex);
 
       if (totalPages > 0 && pageIndex >= totalPages - 1) {
-        if (!anonymousMode) {
-          markRead();
-        }
-        if (smartDownloads) {
-          deleteChapterFiles(mangaId, chapterId).catch(() => {});
-          deleteDownloadEntry(chapterId).catch(() => {});
-          queryClient.invalidateQueries({ queryKey: mangaKeys.chapters(mangaId) });
-        }
+        if (!anonymousMode) markedRead.current = markChapterRead(chapterId);
       }
     },
-    [saveProgress, markRead, totalPages, queryClient, smartDownloads, mangaId, chapterId, anonymousMode],
+    [saveProgress, totalPages, chapterId, anonymousMode],
   );
 
   const navigateToChapter = useCallback(
