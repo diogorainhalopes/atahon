@@ -44,7 +44,8 @@ class ExtensionBridgeModule : Module() {
         }
 
         // ── Download + install a private extension ───────────────────────────────
-        AsyncFunction("installExtension") { apkUrl: String, pkgName: String, versionCode: Int ->
+        // Answers with only "untrustedSigner" when the user has to trust the signer first.
+        AsyncFunction("installExtension") { apkUrl: String, pkgName: String, versionCode: Int, publishedKey: String? ->
             runBlocking { ExtensionRegistry.ensureLoaded(context) }
             val tmpFile = ExtensionLoader.getDownloadFile(context, pkgName)
             val extFile = ExtensionLoader.getExtFile(context, pkgName)
@@ -61,7 +62,11 @@ class ExtensionBridgeModule : Module() {
                         out.flush()
                     }
                 }
-                ExtensionLoader.checkDownload(context, tmpFile, pkgName, versionCode)
+                val signer = ExtensionLoader.checkDownload(context, tmpFile, pkgName, versionCode, publishedKey)
+                if (!TrustedSigners.isTrusted(context, signer)) {
+                    tmpFile.delete()
+                    return@AsyncFunction mapOf("untrustedSigner" to signer)
+                }
 
                 // 2. Swap it in. Android 14+ only loads read-only files.
                 val previous = ExtensionLoader.getBackupFile(context, pkgName)
@@ -102,12 +107,29 @@ class ExtensionBridgeModule : Module() {
             Logger.i("ExtensionBridge", "Uninstalled $pkgName")
         }
 
+        // ── Who may run extensions ───────────────────────────────────────────────
+        AsyncFunction("getTrustedSigners") {
+            TrustedSigners.all(context).map { (signer, name) -> mapOf("signer" to signer, "name" to name) }
+        }
+
+        AsyncFunction("trustSigner") Coroutine { signer: String, name: String ->
+            ExtensionRegistry.ensureLoaded(context)
+            TrustedSigners.trust(context, signer, name)
+            ExtensionRegistry.reload(context, signer)
+        }
+
+        AsyncFunction("revokeSigner") Coroutine { signer: String ->
+            ExtensionRegistry.ensureLoaded(context)
+            TrustedSigners.revoke(context, signer)
+            ExtensionRegistry.reload(context, signer)
+        }
+
         // ── Dispatch a method call to an extension source ────────────────────────
         // sourceId arrives as a String from JS (route params stringify numbers).
         AsyncFunction("callSource") Coroutine { sourceId: String, method: String, params: Map<String, Any?> ->
             ExtensionRegistry.ensureLoaded(context)
             val source = ExtensionRegistry.getSource(sourceId.toLong())
-                ?: throw ExtensionException("The extension for this source is not installed.")
+                ?: throw ExtensionException("The extension for this source is not installed, or its signer is not trusted.")
             SourceCaller.call(context, source, method, params)
         }
 
@@ -139,6 +161,8 @@ class ExtensionBridgeModule : Module() {
         "versionCode" to ext.versionCode,
         "lang"        to ext.lang,
         "isNsfw"      to ext.isNsfw,
+        "signer"      to ext.signer,
+        "trusted"     to ext.trusted,
         "sources"     to ext.sources.map { sourceToMap(it) },
     )
 

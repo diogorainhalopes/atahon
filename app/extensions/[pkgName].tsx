@@ -4,16 +4,23 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PuzzlePiece, Trash } from '@icons';
 import { color, space } from '@theme';
-import { Button, Dialog, EmptyState, IconButton, RowsSkeleton, SectionTitle, SwitchRow, Text, TopBar } from '@ui';
+import { Banner, Button, Dialog, EmptyState, IconButton, RowsSkeleton, SectionTitle, SwitchRow, showToast, Text, TopBar } from '@ui';
 import { SourceIcon } from '@components/SourceIcon';
-import { useInstalledExtensions, useUninstallExtension } from '@queries/extensions';
+import { TrustDialog, type TrustRequest } from '@components/TrustDialog';
+import { useInstalledExtensions, useMergedExtensions, useRepos, useTrustSigner, useUninstallExtension } from '@queries/extensions';
 import { useSourceStore } from '@stores/sourceStore';
+
+const NO_REPOS: never[] = [];
 
 export default function ExtensionScreen() {
   const { pkgName, iconUrl } = useLocalSearchParams<{ pkgName: string; iconUrl?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { data: repos = NO_REPOS } = useRepos();
   const { data: extensions, isLoading } = useInstalledExtensions();
+  const { data: offered } = useMergedExtensions(repos);
+  const trust = useTrustSigner();
+  const [asking, setAsking] = useState<TrustRequest | null>(null);
   const uninstall = useUninstallExtension();
   const { enabledSourceIds, enableSource, disableSource, enableAll, disableAll } = useSourceStore();
   const [removing, setRemoving] = useState(false);
@@ -32,6 +39,9 @@ export default function ExtensionScreen() {
     );
   }
 
+  // What its repository says about it, to compare the signer with.
+  const offer = offered.find((e) => e.pkgName === pkgName);
+  const repoName = repos.find((repo) => repo.url === offer?.repoUrl)?.name;
   const ids = extension.sources.map((s) => s.id);
   const allOn = ids.every((id) => enabledSourceIds.includes(id));
 
@@ -52,8 +62,18 @@ export default function ExtensionScreen() {
             </Text>
           </View>
         </View>
+        {!extension.trusted && (
+          <Banner message="Off, because you do not trust its signer">
+            <Button
+              label="Review"
+              kind="plain"
+              compact
+              onPress={() => offer && setAsking({ extension: offer, signer: extension.signer, repoName })}
+            />
+          </Banner>
+        )}
         <View style={styles.listHeader}>
-          <SectionTitle title="Sources" count={ids.length} />
+          {ids.length > 0 && <SectionTitle title="Sources" count={ids.length} />}
           {ids.length > 1 && (
             <Button
               label={allOn ? 'Turn all off' : 'Turn all on'}
@@ -73,6 +93,18 @@ export default function ExtensionScreen() {
           />
         ))}
       </ScrollView>
+      <TrustDialog
+        request={asking}
+        confirmLabel="Trust"
+        loading={trust.isPending}
+        onTrust={({ signer }, name) =>
+          trust.mutate(
+            { signer, name },
+            { onError: () => showToast('Could not save your choice. Try again.'), onSettled: () => setAsking(null) },
+          )
+        }
+        onClose={() => setAsking(null)}
+      />
       <Dialog
         visible={removing}
         onClose={() => setRemoving(false)}

@@ -1,7 +1,8 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color, space } from '@theme';
-import { Section, Segmented, Setting, Stepper, SwitchRow, Text, TopBar } from '@ui';
+import { ListRow, Section, Segmented, Setting, Stepper, SwitchRow, Text, TopBar } from '@ui';
 import { useSettingsStore } from '@stores/settingsStore';
 import { requestNotificationPermission } from '@utils/notificationPermission';
 
@@ -33,6 +34,7 @@ const QUALITIES = [
 ];
 
 export default function SettingsScreen() {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const s = useSettingsStore();
 
@@ -112,6 +114,15 @@ export default function SettingsScreen() {
               onChange={(gb) => s.setDownloadLimitGb(Number(gb))}
             />
           </Setting>
+        </Section>
+
+        <Section title="Extensions">
+          <ListRow
+            title="Trusted signers"
+            subtitle="Whose extensions may run in Atahon"
+            opens
+            onPress={() => router.push('/settings/signers')}
+          />
         </Section>
 
         <Section title="Privacy">
