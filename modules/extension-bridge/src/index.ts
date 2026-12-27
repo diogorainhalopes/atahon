@@ -57,6 +57,7 @@ export interface ExtensionBridgeNativeModule {
   updateDownloadNotification(completed: number, total: number, chapterName: string): Promise<void>;
   stopDownloadService(): Promise<void>;
   notifyNewChapters(title: string, lines: string[]): Promise<void>;
+  getCpuTypes(): string[];
 }
 
 /** Expo cannot pass `null` inside an object to Kotlin, so unknown fields are left out. */
@@ -220,6 +221,11 @@ class ExtensionBridgeAPI {
     } catch (e) {
       console.warn('[ExtensionBridge] stopDownloadService failed:', e);
     }
+  }
+
+  /** What this phone can run, best first, such as `arm64-v8a`. */
+  getCpuTypes(): string[] {
+    return this.native().getCpuTypes();
   }
 
   /** Opens the Updates screen when tapped. */
