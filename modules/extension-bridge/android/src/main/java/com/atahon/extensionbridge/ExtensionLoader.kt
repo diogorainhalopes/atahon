@@ -53,7 +53,11 @@ object ExtensionLoader {
         val lang: String,
         val isNsfw: Boolean,
         val sources: List<LoadedSource>,
-        val classLoader: ClassLoader,
+        /** Who signed it, see [TrustedSigners]. */
+        val signer: String,
+        /** When false, none of its code was loaded and it has no sources. */
+        val trusted: Boolean,
+        val file: File,
         /** Why some or all of its sources are missing. */
         val failure: Throwable? = null,
     )
@@ -172,6 +176,24 @@ object ExtensionLoader {
             ?: context.packageManager.getApplicationLabel(ai).toString().substringAfter("Tachiyomi: ")
         val isNsfw = meta.getInt("tachiyomix.contentWarning", meta.getInt("tachiyomi.extension.nsfw", 0)) > 0
 
+        // Nothing above runs code from the extension, and everything below does.
+        val signer = TrustedSigners.signerOf(pkgInfo)
+        if (!TrustedSigners.isTrusted(context, signer)) {
+            Logger.w("ExtensionLoader", "$extName (${pkgInfo.packageName}) is off: its signer is not trusted")
+            return@runCatching LoadedExtension(
+                pkgName     = pkgInfo.packageName,
+                name        = extName,
+                versionName = pkgInfo.versionName ?: "unknown",
+                versionCode = versionCodeOf(pkgInfo),
+                lang        = "all",
+                isNsfw      = isNsfw,
+                sources     = emptyList(),
+                signer      = signer,
+                trusted     = false,
+                file        = extFile,
+            )
+        }
+
         // PathClassLoader matching Mihon's exact signature: (dexPath, librarySearchPath=null, parent)
         val classLoader = ChildFirstPathClassLoader(
             ai.sourceDir!!,
@@ -266,7 +288,9 @@ object ExtensionLoader {
             lang        = sources.map { it.lang }.distinct().singleOrNull() ?: "all",
             isNsfw      = isNsfw,
             sources     = sources,
-            classLoader = classLoader,
+            signer      = signer,
+            trusted     = true,
+            file        = extFile,
             failure     = failure,
         )
     }
@@ -274,14 +298,15 @@ object ExtensionLoader {
     private fun readPackage(context: Context, extFile: File): PackageInfo {
         require(extFile.exists()) { "Extension file not found: ${extFile.absolutePath}" }
         val pm = context.packageManager
+        val flags = PackageManager.GET_META_DATA or TrustedSigners.PACKAGE_FLAGS
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             pm.getPackageArchiveInfo(
                 extFile.absolutePath,
-                PackageManager.PackageInfoFlags.of(PackageManager.GET_META_DATA.toLong()),
+                PackageManager.PackageInfoFlags.of(flags.toLong()),
             )
         } else {
             @Suppress("DEPRECATION")
-            pm.getPackageArchiveInfo(extFile.absolutePath, PackageManager.GET_META_DATA)
+            pm.getPackageArchiveInfo(extFile.absolutePath, flags)
         } ?: throw ExtensionException("The downloaded file is not a valid extension.")
     }
 
@@ -293,8 +318,11 @@ object ExtensionLoader {
             pkgInfo.versionCode
         }
 
-    /** Refuses an APK that is not what the repository offered, or that this app cannot run. */
-    fun checkDownload(context: Context, file: File, pkgName: String, versionCode: Int) {
+    /**
+     * Refuses an APK that is not what the repository offered, that this app cannot run, or that
+     * someone else signed than expected. Returns its signer, who may not be trusted yet.
+     */
+    fun checkDownload(context: Context, file: File, pkgName: String, versionCode: Int, publishedKey: String?): String {
         val pkgInfo = readPackage(context, file)
         if (pkgInfo.packageName != pkgName) {
             Logger.w("ExtensionLoader", "Expected $pkgName but got ${pkgInfo.packageName}")
@@ -306,6 +334,12 @@ object ExtensionLoader {
             )
         }
         requireSupportedLib(pkgInfo)
+
+        val signer = TrustedSigners.signerOf(pkgInfo)
+        val installed = getExtFile(context, pkgName).takeIf { it.exists() }
+            ?.let { runCatching { TrustedSigners.signerOf(readPackage(context, it)) }.getOrNull() }
+        TrustedSigners.requireExpected(signer, publishedKey, installed)
+        return signer
     }
 
     private fun requireSupportedLib(pkgInfo: PackageInfo) {

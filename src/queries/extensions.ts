@@ -24,6 +24,7 @@ export const extensionKeys = {
   installed: () => [...extensionKeys.all, 'installed'] as const,
   repos: () => [...extensionKeys.all, 'repos'] as const,
   index: (repoUrl: string) => [...extensionKeys.all, 'index', repoUrl] as const,
+  signers: () => [...extensionKeys.all, 'signers'] as const,
   merged: () => [...extensionKeys.all, 'merged'] as const,
 };
 
@@ -93,8 +94,8 @@ export function useInstalledExtensions() {
 export function useInstallExtension() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ apkUrl, pkgName, versionCode }: Pick<ExtensionInfo, 'apkUrl' | 'pkgName' | 'versionCode'>) =>
-      ExtensionBridge.installExtension(apkUrl, pkgName, versionCode),
+    mutationFn: ({ apkUrl, pkgName, versionCode, signingKey }: ExtensionInfo) =>
+      ExtensionBridge.installExtension(apkUrl, pkgName, versionCode, signingKey),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: extensionKeys.installed() });
     },
@@ -110,6 +111,33 @@ export function useUninstallExtension() {
     },
   });
 }
+
+// ─── Trusted signers ──────────────────────────────────────────────────────────
+
+export function useTrustedSigners() {
+  return useQuery({
+    queryKey: extensionKeys.signers(),
+    queryFn: () => ExtensionBridge.getTrustedSigners(),
+    staleTime: Infinity,
+  });
+}
+
+function useSignerChange<T>(mutationFn: (variables: T) => Promise<void>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: extensionKeys.signers() }),
+        queryClient.invalidateQueries({ queryKey: extensionKeys.installed() }),
+      ]),
+  });
+}
+
+export const useTrustSigner = () =>
+  useSignerChange(({ signer, name }: { signer: string; name: string }) => ExtensionBridge.trustSigner(signer, name));
+
+export const useRevokeSigner = () => useSignerChange((signer: string) => ExtensionBridge.revokeSigner(signer));
 
 // ─── Merged list (installed + available from all repos) ───────────────────────
 

@@ -222,7 +222,7 @@ Atahon loads Mihon/Tachiyomi extension APKs natively via a custom Kotlin bridge 
 
 **Key Details:**
 - Extensions are Tachiyomi-compatible APKs (library versions 1.4 to 1.6)
-- Signature verification is not implemented yet ([#37](https://github.com/diogorainhalopes/atahon/issues/37)); only add repositories you trust
+- Extensions run as part of Atahon and can do anything it can. It refuses one that does not come from its repository; only add repositories you trust
 - Loaded with ClassLoader that prioritizes extension code, falls back to host app for tachiyomi.* packages
 - Files must be marked read-only before loading (Android 14+ requirement)
 - `sourceId` is passed as `String` to avoid JavaScript precision loss with Long integers

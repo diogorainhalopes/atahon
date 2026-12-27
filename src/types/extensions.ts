@@ -98,6 +98,11 @@ export interface ExtensionInfo {
   hasUpdate?: boolean;
   repoUrl: string;
   apkUrl: string;
+  /** SHA-256 of the certificate that the repository says it signs with. */
+  signingKey?: string;
+  /** Who signed the installed version, and whether the user trusts them. */
+  signer?: string;
+  trusted?: boolean;
 }
 
 // Index entry from keiyoushi repo
