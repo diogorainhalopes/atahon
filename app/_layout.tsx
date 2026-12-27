@@ -4,12 +4,10 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
-// One file per weight: the main files of these packages bundle all 36.
-import { SofiaSans_400Regular } from '@expo-google-fonts/sofia-sans/400Regular';
-import { SofiaSans_500Medium } from '@expo-google-fonts/sofia-sans/500Medium';
-import { SofiaSans_700Bold } from '@expo-google-fonts/sofia-sans/700Bold';
-import { SofiaSansExtraCondensed_700Bold } from '@expo-google-fonts/sofia-sans-extra-condensed/700Bold';
-import { SofiaSansExtraCondensed_800ExtraBold } from '@expo-google-fonts/sofia-sans-extra-condensed/800ExtraBold';
+// One file per weight: the main file of this package bundles all nine.
+import { Geologica_400Regular } from '@expo-google-fonts/geologica/400Regular';
+import { Geologica_500Medium } from '@expo-google-fonts/geologica/500Medium';
+import { Geologica_600SemiBold } from '@expo-google-fonts/geologica/600SemiBold';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -42,11 +40,9 @@ async function resumeDownloads(): Promise<void> {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    SofiaSans_400Regular,
-    SofiaSans_500Medium,
-    SofiaSans_700Bold,
-    SofiaSansExtraCondensed_700Bold,
-    SofiaSansExtraCondensed_800ExtraBold,
+    Geologica_400Regular,
+    Geologica_500Medium,
+    Geologica_600SemiBold,
   });
   const [databaseChecked, setDatabaseChecked] = useState(false);
   const [migrationError, setMigrationError] = useState<Error | null>(null);

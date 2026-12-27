@@ -92,6 +92,7 @@ export const ChapterRow = memo(function ChapterRow(props: ChapterRowProps) {
 
 const styles = StyleSheet.create({
   row: { paddingRight: space.xs },
-  number: { width: 50 },
+  // Fits "1164.5".
+  number: { width: 64 },
   state: { width: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center' },
 });
