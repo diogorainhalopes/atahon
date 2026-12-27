@@ -1,22 +1,23 @@
 import type { TextStyle } from 'react-native';
 
-const text = { regular: 'SofiaSans_400Regular', medium: 'SofiaSans_500Medium', bold: 'SofiaSans_700Bold' };
-const tall = { bold: 'SofiaSansExtraCondensed_700Bold', heavy: 'SofiaSansExtraCondensed_800ExtraBold' };
+const regular = 'Geologica_400Regular';
+const medium = 'Geologica_500Medium';
+const bold = 'Geologica_600SemiBold';
 
 /**
- * One family in two widths. The extra condensed cut carries titles and numbers, because manga
- * titles are long and chapter numbers are what people scan for. Everything else is Sofia Sans.
+ * Geologica for everything. Its letters are wide, so titles stay small enough for long manga names,
+ * and weight does more of the work than size.
  */
 export const type = {
-  display: { fontFamily: tall.heavy, fontSize: 46, lineHeight: 48, letterSpacing: -0.2 },
-  title: { fontFamily: tall.heavy, fontSize: 36, lineHeight: 36, letterSpacing: -0.1 },
-  heading: { fontFamily: tall.bold, fontSize: 26, lineHeight: 28 },
-  numeral: { fontFamily: tall.bold, fontSize: 28, lineHeight: 30, fontVariant: ['tabular-nums'] },
-  body: { fontFamily: text.regular, fontSize: 16, lineHeight: 23 },
-  strong: { fontFamily: text.bold, fontSize: 16, lineHeight: 21 },
-  label: { fontFamily: text.bold, fontSize: 15, lineHeight: 20 },
-  caption: { fontFamily: text.medium, fontSize: 14, lineHeight: 18 },
-  small: { fontFamily: text.medium, fontSize: 12.5, lineHeight: 16 },
+  display: { fontFamily: bold, fontSize: 32, lineHeight: 39, letterSpacing: -0.6 },
+  title: { fontFamily: bold, fontSize: 25, lineHeight: 31, letterSpacing: -0.4 },
+  heading: { fontFamily: bold, fontSize: 19, lineHeight: 25, letterSpacing: -0.2 },
+  numeral: { fontFamily: bold, fontSize: 19, lineHeight: 25, fontVariant: ['tabular-nums'] },
+  body: { fontFamily: regular, fontSize: 15, lineHeight: 22 },
+  strong: { fontFamily: bold, fontSize: 15, lineHeight: 20 },
+  label: { fontFamily: bold, fontSize: 14, lineHeight: 19 },
+  caption: { fontFamily: medium, fontSize: 13, lineHeight: 18 },
+  small: { fontFamily: medium, fontSize: 12, lineHeight: 16 },
 } as const satisfies Record<string, TextStyle>;
 
 export type TypeVariant = keyof typeof type;
