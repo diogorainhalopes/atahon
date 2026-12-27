@@ -1,75 +1,28 @@
-import { StyleSheet, View } from 'react-native';
-import { space } from '@theme';
-import { Dialog, Text } from '@ui';
+import { Dialog } from '@ui';
 import type { ExtensionInfo } from '@/types/extensions';
-import { compareSigner, formatSigner } from '@utils/signer';
 
 export interface TrustRequest {
-  extension: ExtensionInfo;
+  extension: Pick<ExtensionInfo, 'name'>;
   signer: string;
-  /** Missing when no repository offers the extension any more. */
-  repoName?: string;
 }
 
-interface TrustDialogProps {
-  request: TrustRequest | null;
+interface TrustDialogProps<T extends TrustRequest> {
+  request: T | null;
   confirmLabel: string;
   loading?: boolean;
-  /** `name` is what to remember the signer by. */
-  onTrust: (request: TrustRequest, name: string) => void;
+  onTrust: (request: T) => void;
   onClose: () => void;
 }
 
-const VERDICT = {
-  same: 'This is the key that the repository publishes.',
-  different: 'The repository publishes a different key. Uninstall this extension unless you know who signed it.',
-  unknown: 'No repository publishes a key for it, so Atahon cannot confirm who this is.',
-};
-
-/** Asked once for each signer, before any of its code runs. */
-export function TrustDialog({ request, confirmLabel, loading, onTrust, onClose }: TrustDialogProps) {
-  const extension = request?.extension;
-  const verdict = compareSigner(request?.signer ?? '', extension?.signingKey);
-  // The name of a repository says nothing about a key that is not its own.
-  const repoName = verdict === 'different' ? undefined : request?.repoName;
+/** Only for an extension that no repository vouches for. The others are trusted along with their repository. */
+export function TrustDialog<T extends TrustRequest>({ request, confirmLabel, loading, onTrust, onClose }: TrustDialogProps<T>) {
   return (
     <Dialog
       visible={request !== null}
       onClose={onClose}
-      title={`Trust ${repoName ?? 'this signer'}?`}
-      message={
-        `You have not trusted whoever signed ${extension?.name} yet. Extensions run as part of Atahon and can do anything ` +
-        'it can. This covers every extension with the same signer.'
-      }
-      confirm={{
-        label: confirmLabel,
-        kind: verdict === 'different' ? 'danger' : 'solid',
-        loading,
-        onPress: () => request && onTrust(request, repoName ?? request.extension.name),
-      }}
-    >
-      {request && (
-        <View style={styles.facts}>
-          {!!extension?.repoUrl && <Fact label="Repository" value={extension.repoUrl} />}
-          <Fact label="Signer" value={formatSigner(request.signer)} />
-          <Text variant="caption" tone="muted">
-            {VERDICT[verdict]}
-          </Text>
-        </View>
-      )}
-    </Dialog>
+      title={`Do you know where ${request?.extension.name} comes from?`}
+      message="Atahon cannot confirm who made it. An extension can see everything in Atahon, so only use one from people you trust."
+      confirm={{ label: confirmLabel, loading, onPress: () => request && onTrust(request) }}
+    />
   );
 }
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <View>
-      <Text variant="caption" tone="muted">
-        {label}
-      </Text>
-      <Text variant="caption">{value}</Text>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({ facts: { gap: space.sm } });

@@ -9,6 +9,7 @@ import { SourceIcon } from '@components/SourceIcon';
 import { TrustDialog, type TrustRequest } from '@components/TrustDialog';
 import { useInstalledExtensions, useMergedExtensions, useRepos, useTrustSigner, useUninstallExtension } from '@queries/extensions';
 import { useSourceStore } from '@stores/sourceStore';
+import { compareSigner } from '@utils/signer';
 
 const NO_REPOS: never[] = [];
 
@@ -42,6 +43,12 @@ export default function ExtensionScreen() {
   // What its repository says about it, to compare the signer with.
   const offer = offered.find((e) => e.pkgName === pkgName);
   const repoName = repos.find((repo) => repo.url === offer?.repoUrl)?.name;
+  const origin = compareSigner(extension.signer, offer?.signingKey);
+  const turnOn = (name = extension.name) =>
+    trust.mutate(
+      { signer: extension.signer, name },
+      { onError: () => showToast('Could not turn it on. Try again.'), onSettled: () => setAsking(null) },
+    );
   const ids = extension.sources.map((s) => s.id);
   const allOn = ids.every((id) => enabledSourceIds.includes(id));
 
@@ -62,16 +69,22 @@ export default function ExtensionScreen() {
             </Text>
           </View>
         </View>
-        {!extension.trusted && (
-          <Banner message="Off, because you do not trust its signer">
-            <Button
-              label="Review"
-              kind="plain"
-              compact
-              onPress={() => offer && setAsking({ extension: offer, signer: extension.signer, repoName })}
-            />
-          </Banner>
-        )}
+        {!extension.trusted &&
+          (origin === 'different' ? (
+            <Banner message="Off. This may not be safe, because it does not come from its repository">
+              <Button label="Uninstall" kind="plain" compact onPress={() => setRemoving(true)} />
+            </Banner>
+          ) : (
+            <Banner message="This extension is off">
+              <Button
+                label="Turn on"
+                kind="plain"
+                compact
+                loading={trust.isPending}
+                onPress={() => (origin === 'same' ? turnOn(repoName) : setAsking({ extension, signer: extension.signer }))}
+              />
+            </Banner>
+          ))}
         <View style={styles.listHeader}>
           {ids.length > 0 && <SectionTitle title="Sources" count={ids.length} />}
           {ids.length > 1 && (
@@ -95,14 +108,9 @@ export default function ExtensionScreen() {
       </ScrollView>
       <TrustDialog
         request={asking}
-        confirmLabel="Trust"
+        confirmLabel="Turn on"
         loading={trust.isPending}
-        onTrust={({ signer }, name) =>
-          trust.mutate(
-            { signer, name },
-            { onError: () => showToast('Could not save your choice. Try again.'), onSettled: () => setAsking(null) },
-          )
-        }
+        onTrust={() => turnOn()}
         onClose={() => setAsking(null)}
       />
       <Dialog

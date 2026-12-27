@@ -24,38 +24,55 @@ const PKG = 'eu.kanade.tachiyomi.extension.en.a';
 const install = jest.mocked(ExtensionBridge.installExtension);
 let client: QueryClient;
 
-beforeEach(async () => {
-  jest.clearAllMocks();
+const installed = {
+  pkgName: PKG, name: 'Reader', versionName: '1.6.5', versionCode: 5, lang: 'en', isNsfw: false, sources: [], signer: 'aa11', trusted: true,
+};
+
+/** Taps Install on an extension signed by aa11, from a repository that publishes `signingKey`. */
+async function tapInstall(signingKey?: string) {
   const entry = {
     name: 'Reader', packageName: PKG, resources: { apkUrl: 'https://example.org/a.apk' },
     versionCode: 5, versionName: '1.6.5', sources: [{ id: '1', name: 'Reader', language: 'en' }],
   };
   global.fetch = jest.fn(async () => ({
-    ok: true, status: 200, json: async () => ({ signingKey: 'aa11', extensionList: { extensions: [entry] } }),
+    ok: true, status: 200, json: async () => ({ signingKey, extensionList: { extensions: [entry] } }),
   })) as unknown as typeof fetch;
-  client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
-  install.mockResolvedValueOnce({ untrustedSigner: 'aa11' });
+  install.mockResolvedValueOnce({ untrustedSigner: 'aa11' }).mockResolvedValueOnce(installed);
   await render(<QueryClientProvider client={client}><ExtensionsScreen /></QueryClientProvider>);
   await fireEvent.press(await screen.findByLabelText('Install Reader'));
-  await screen.findByText('Trust Keiyoushi?');
+}
+
+const question = 'Do you know where Reader comes from?';
+
+beforeEach(() => {
+  install.mockReset();
+  jest.mocked(ExtensionBridge.trustSigner).mockClear();
+  client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
 });
 afterEach(() => client.clear());
 
-it('asks before it trusts a new signer, then installs', async () => {
-  expect(ExtensionBridge.trustSigner).not.toHaveBeenCalled();
-  expect(screen.getByText('This is the key that the repository publishes.')).toBeTruthy();
-  install.mockResolvedValueOnce({
-    pkgName: PKG, name: 'Reader', versionName: '1.6.5', versionCode: 5, lang: 'en', isNsfw: false, sources: [], signer: 'aa11', trusted: true,
-  });
-
-  await fireEvent.press(screen.getByText('Trust and install'));
-
+it('asks nothing when the repository vouches for the extension', async () => {
+  await tapInstall('aa11');
   await waitFor(() => expect(install).toHaveBeenCalledTimes(2));
   expect(ExtensionBridge.trustSigner).toHaveBeenCalledWith('aa11', 'Keiyoushi');
   expect(install).toHaveBeenLastCalledWith('https://example.org/a.apk', PKG, 5, 'aa11');
+  expect(screen.queryByText(question)).toBeNull();
 });
 
-it('installs nothing when the answer is no', async () => {
+it('asks when nobody vouches for it, and installs after a yes', async () => {
+  await tapInstall();
+  await screen.findByText(question);
+  expect(ExtensionBridge.trustSigner).not.toHaveBeenCalled();
+
+  await fireEvent.press(screen.getAllByText('Install').at(-1)!);
+
+  await waitFor(() => expect(install).toHaveBeenCalledTimes(2));
+  expect(ExtensionBridge.trustSigner).toHaveBeenCalledWith('aa11', 'Reader');
+});
+
+it('installs nothing after a no', async () => {
+  await tapInstall();
+  await screen.findByText(question);
   await fireEvent.press(screen.getByText('Cancel'));
   expect(ExtensionBridge.trustSigner).not.toHaveBeenCalled();
   expect(install).toHaveBeenCalledTimes(1);

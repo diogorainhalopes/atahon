@@ -129,7 +129,7 @@ class ExtensionBridgeModule : Module() {
         AsyncFunction("callSource") Coroutine { sourceId: String, method: String, params: Map<String, Any?> ->
             ExtensionRegistry.ensureLoaded(context)
             val source = ExtensionRegistry.getSource(sourceId.toLong())
-                ?: throw ExtensionException("The extension for this source is not installed, or its signer is not trusted.")
+                ?: throw ExtensionException("The extension for this source is not installed, or it is turned off.")
             SourceCaller.call(context, source, method, params)
         }
 

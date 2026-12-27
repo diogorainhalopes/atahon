@@ -49,12 +49,12 @@ object TrustedSigners {
     fun requireExpected(signer: String, published: String?, installed: String?) {
         if (published != null && signer != normalize(published)) {
             throw ExtensionException(
-                "This extension is not signed with the key that its repository publishes, so it was not installed.",
+                "This download does not come from the people behind the repository, so it was not installed.",
             )
         }
         if (installed != null && signer != installed) {
             throw ExtensionException(
-                "This update is not signed by whoever signed the version you have, so it was not installed. " +
+                "This update was made by someone other than the version you have, so it was not installed. " +
                     "If you expected this, uninstall the extension and install it again.",
             )
         }

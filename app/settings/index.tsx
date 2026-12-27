@@ -118,10 +118,10 @@ export default function SettingsScreen() {
 
         <Section title="Extensions">
           <ListRow
-            title="Trusted signers"
-            subtitle="Whose extensions may run in Atahon"
+            title="Trusted developers"
+            subtitle="Whose extensions can run in Atahon"
             opens
-            onPress={() => router.push('/settings/signers')}
+            onPress={() => router.push('/settings/developers')}
           />
         </Section>
 

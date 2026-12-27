@@ -9,7 +9,7 @@ import { useInstalledExtensions, useRevokeSigner, useTrustedSigners } from '@que
 import { plural } from '@utils/format';
 import { formatSigner } from '@utils/signer';
 
-export default function SignersScreen() {
+export default function DevelopersScreen() {
   const insets = useSafeAreaInsets();
   const { data: signers } = useTrustedSigners();
   const { data: extensions = [] } = useInstalledExtensions();
@@ -19,12 +19,12 @@ export default function SignersScreen() {
 
   return (
     <View style={styles.screen}>
-      <TopBar title="Trusted signers" />
+      <TopBar title="Trusted developers" />
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + space.xl }}>
         {!signers ? (
           <RowsSkeleton rows={2} />
         ) : signers.length === 0 ? (
-          <EmptyState title="Nobody yet" message="Atahon asks you before it runs an extension from someone new." />
+          <EmptyState title="Nobody yet" message="When you install an extension, whoever made it is added here." />
         ) : (
           signers.map((s) => (
             <ListRow
@@ -45,8 +45,8 @@ export default function SignersScreen() {
         title={`Stop trusting ${removing?.name}?`}
         message={
           affected > 0
-            ? `${plural(affected, 'extension')} from this signer will be off until you trust it again. Your library stays.`
-            : 'Atahon will ask again before it runs an extension from this signer.'
+            ? `${plural(affected, 'extension')} from this developer will be off until you turn one back on. Your library stays.`
+            : 'Installing one of its extensions trusts it again.'
         }
         confirm={{
           label: 'Stop trusting',
