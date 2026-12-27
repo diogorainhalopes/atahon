@@ -8,6 +8,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
 
+private const val MAX_EXTENSION_BYTES = 50L * 1024 * 1024
+
 class ExtensionBridgeModule : Module() {
 
     init {
@@ -17,6 +19,10 @@ class ExtensionBridgeModule : Module() {
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
+        .callTimeout(5, TimeUnit.MINUTES)
+        // An extension is code, so no part of its download may leave HTTPS.
+        .followSslRedirects(false)
+        .addInterceptor(SizeLimitInterceptor(MAX_EXTENSION_BYTES))
         .build()
 
     private val context get() = requireNotNull(appContext.reactContext) { "No Android context available" }
@@ -46,6 +52,7 @@ class ExtensionBridgeModule : Module() {
             try {
                 // 1. Download APK bytes to a temp file
                 val request = Request.Builder().url(apkUrl).build()
+                if (!request.url.isHttps) throw ExtensionException("The repository gave an address that is not secure.")
                 httpClient.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) throw Exception("Download failed: HTTP ${response.code}")
                     val body = response.body
