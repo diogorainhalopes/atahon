@@ -47,14 +47,14 @@ import { base, DOWNLOAD } from '../guide';
   }
   h1 {
     max-width: 12ch;
-    font-size: clamp(2.75rem, 6.2vw, 5rem);
+    font-size: clamp(2.75rem, 5.8vw, 4.75rem);
     line-height: 1.05;
   }
   .intro p {
     max-width: 44ch;
     margin-top: 24px;
     color: var(--muted);
-    font-size: 1.1875rem;
+    font-size: 1.125rem;
     line-height: 1.5;
     text-wrap: balance;
   }
@@ -95,11 +95,14 @@ import { base, DOWNLOAD } from '../guide';
   }
   .end h2 {
     max-width: 18ch;
-    font-size: clamp(2rem, 4.4vw, 3rem);
+    font-size: clamp(1.75rem, 4.2vw, 2.75rem);
     line-height: 1.1;
   }
 
   @media (max-width: 760px) {
+    h1 {
+      font-size: min(2.75rem, 11vw);
+    }
     .hero {
       grid-template-columns: minmax(0, 1fr);
       padding-top: 48px;

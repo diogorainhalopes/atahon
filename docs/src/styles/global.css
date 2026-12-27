@@ -1,4 +1,4 @@
-@import '@fontsource-variable/sofia-sans/index.css';
+@import '@fontsource-variable/geologica/index.css';
 
 /* The app's own look. Keep in step with ../src/theme and DESIGN.md. */
 :root {
@@ -17,7 +17,7 @@
   --round: 24px;
   --page: min(1200px, 100% - 2 * clamp(20px, 5vw, 40px));
 
-  --text: 'Sofia Sans Variable', system-ui, sans-serif;
+  --text: 'Geologica Variable', system-ui, sans-serif;
   --code: ui-monospace, 'Cascadia Code', 'Roboto Mono', Menlo, monospace;
 
   --settle: cubic-bezier(0.16, 1, 0.3, 1);
@@ -48,7 +48,7 @@ body {
   margin: 0;
   background: var(--ink);
   color: var(--paper);
-  font: 400 1.0625rem/1.6 var(--text);
+  font: 400 1rem/1.6 var(--text);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -57,7 +57,7 @@ h2,
 h3 {
   margin: 0;
   font-family: var(--text);
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.02em;
   text-wrap: balance;
