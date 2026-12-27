@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copies the APKs of a release build under the names people download, and fails unless each one
-# is there and holds native code for its own processor type only.
+# is there and holds native code for its own processor type only. Adds their checksums.
 # Usage: scripts/name-apks.sh <version> <gradle output folder> <destination>
 set -euo pipefail
 
@@ -18,4 +18,5 @@ for cpu in arm64-v8a armeabi-v7a x86_64 universal; do
 
   cp "$apk" "$to/Atahon-$version-$cpu.apk"
 done
+(cd "$to" && sha256sum ./*.apk | sed 's| \./| |' > SHA256SUMS.txt)
 ls -l "$to"
