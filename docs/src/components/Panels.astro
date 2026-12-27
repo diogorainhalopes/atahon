@@ -1,0 +1,345 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+import city from '../assets/art/city.jpg';
+import library from '../assets/art/library.jpg';
+import shelves from '../assets/art/shelves.jpg';
+import station from '../assets/art/station.jpg';
+import downloadScreen from '../assets/screens/download-settings.webp';
+import extensionScreen from '../assets/screens/find-extension.webp';
+import libraryScreen from '../assets/screens/library.webp';
+import updatesScreen from '../assets/screens/updates.webp';
+import { base } from '../guide';
+
+interface Panel {
+  title: string;
+  text: string;
+  link?: { href: string; text: string };
+  art: ImageMetadata;
+  screen: ImageMetadata;
+  /** Moves the art sideways while the panel is closed, to show its best slice. */
+  slice?: string;
+}
+
+const panels: Panel[] = [
+  {
+    title: 'Your library stays yours',
+    text: 'No sign-up, no cloud and no tracking. What you read never leaves your phone.',
+    art: library,
+    screen: libraryScreen,
+    slice: '215px',
+  },
+  {
+    title: 'New chapters come to you',
+    text: 'Atahon checks your library in the background and tells you what came out.',
+    art: city,
+    screen: updatesScreen,
+    slice: '20px',
+  },
+  {
+    title: 'Ready to read offline',
+    text: 'New chapters can download by themselves, and finished ones make room for them.',
+    art: station,
+    screen: downloadScreen,
+  },
+  {
+    title: 'Bring your own sources',
+    text: 'Atahon comes with no manga. Add a repository you trust, and pick from',
+    link: { href: `${base}/docs/extensions/`, text: 'extensions made for Tachiyomi and Mihon' },
+    art: shelves,
+    screen: extensionScreen,
+  },
+];
+---
+
+{/* Four manga panels, one open at a time. The open one slowly shows the app screen it talks about. */}
+<feature-panels>
+  <div class="row">
+    {
+      panels.map(({ title, text, link, art, screen, slice = '0px' }, i) => (
+        <div class="panel" data-open={i === 0 ? '' : undefined} style={`--slice: ${slice}`}>
+          <div class="picture">
+            <Image class="art" src={art} alt="" format="avif" widths={[500, 800]} sizes="(max-width: 1000px) 100vw, 780px" quality={38} />
+            <Image class="screen" src={screen} alt="" width={212} densities={[1, 2]} />
+          </div>
+          <h2>
+            <button type="button" aria-expanded={i === 0 ? 'true' : 'false'} aria-disabled={i === 0 ? 'true' : 'false'} aria-controls={`panel-${i}`}>
+              {title}
+            </button>
+          </h2>
+          <p id={`panel-${i}`}>
+            {text}
+            {link && (
+              <>
+                {' '}
+                <a href={link.href}>{link.text}</a>.
+              </>
+            )}
+          </p>
+        </div>
+      ))
+    }
+  </div>
+  <p class="credit">Art from <cite>Give My Regards to Black Jack</cite> by SHUHO SATO</p>
+</feature-panels>
+
+{/* Without JavaScript nothing can open, so every panel shows its text. */}
+<noscript>
+  <style is:inline>
+    feature-panels .panel { flex: 1 1 0 !important; }
+    feature-panels .panel > p { position: static !important; width: auto !important; height: auto !important; padding-right: 20px; margin-top: 8px !important; opacity: 1 !important; visibility: visible !important; }
+    feature-panels .screen { display: none !important; }
+    feature-panels button { pointer-events: none; color: inherit !important; }
+  </style>
+</noscript>
+
+<style>
+  feature-panels {
+    --ease: cubic-bezier(0.2, 0, 0, 1);
+    --lean: 14px;
+    display: block;
+    /* The text of a panel that is still opening may reach past the page. The padding leaves room for focus rings. */
+    margin-inline: -8px;
+    padding-inline: 8px;
+    overflow-x: clip;
+  }
+  .row {
+    display: flex;
+    align-items: flex-start;
+    min-height: 530px;
+  }
+  .panel {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    transition: flex-grow 0.6s var(--ease);
+  }
+  .panel + .panel {
+    margin-left: calc(10px - var(--lean));
+  }
+  .panel[data-open] {
+    flex-grow: 4.4;
+  }
+
+  .picture {
+    position: relative;
+    height: 430px;
+    overflow: hidden;
+    clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
+  }
+  .panel:first-child .picture {
+    clip-path: polygon(0 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
+  }
+  .panel:last-child .picture {
+    clip-path: polygon(var(--lean) 0, 100% 0, 100% 100%, 0 100%);
+  }
+  .art {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 780px;
+    max-width: none;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.34;
+    translate: calc(-50% + var(--slice));
+    transition: opacity 0.4s ease-out, translate 0.6s var(--ease);
+  }
+  .panel[data-open] .art {
+    opacity: 0.42;
+    translate: -50%;
+  }
+  /* Held from the right, so the app screen always covers the second person in this scene. */
+  .panel:last-child .art {
+    left: 100%;
+    translate: -405px;
+  }
+  .panel:last-child[data-open] .art {
+    translate: -735px;
+  }
+  .screen {
+    position: absolute;
+    top: 44px;
+    right: 64px;
+    width: 212px;
+    border-radius: 14px;
+    outline: 1px solid rgb(255 255 255 / 0.14);
+    outline-offset: -1px;
+    opacity: 0;
+    translate: 0 20px;
+    /* Leaves at once, so two screens never compete. */
+    transition: opacity 0.15s, translate 0s 0.15s;
+  }
+  [data-seen] .panel[data-open] .screen {
+    opacity: 1;
+    translate: 0;
+    transition: opacity 1.5s 0.6s ease-out, translate 1.7s 0.6s var(--ease);
+  }
+
+  h2 {
+    max-width: 140px;
+    margin-top: 20px;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--faint);
+    font: inherit;
+    text-align: start;
+    text-wrap: inherit;
+    cursor: pointer;
+    transition: color 0.3s;
+  }
+  .panel[data-open] button {
+    color: var(--paper);
+    cursor: default;
+  }
+  /* The whole closed panel can be clicked. */
+  .panel:not([data-open]) button::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+  @media (hover: hover) {
+    .panel:not([data-open]):hover .art {
+      opacity: 0.55;
+    }
+    .panel:hover button {
+      color: var(--paper);
+    }
+  }
+
+  .panel > p {
+    position: absolute;
+    top: 450px;
+    left: 190px;
+    width: min(400px, 34vw);
+    color: var(--muted);
+    line-height: 1.5;
+    text-wrap: pretty;
+    opacity: 0;
+    visibility: hidden;
+  }
+  .panel[data-open] > p {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.35s 0.25s;
+  }
+  a {
+    color: var(--paper);
+  }
+  .credit {
+    margin-top: 8px;
+    color: var(--faint);
+    font-size: 0.875rem;
+  }
+
+  @media (max-width: 1000px) {
+    .row {
+      flex-direction: column;
+      gap: 22px;
+      align-items: stretch;
+      min-height: 0;
+    }
+    .panel,
+    .panel + .panel {
+      flex: none;
+      margin: 0;
+    }
+    .picture,
+    .panel:first-child .picture,
+    .panel:last-child .picture {
+      height: 64px;
+      clip-path: none;
+      transition: height 0.5s var(--ease);
+    }
+    .panel[data-open] .picture {
+      height: 340px;
+    }
+    .art,
+    .panel[data-open] .art {
+      top: 50%;
+      width: 100%;
+      height: 340px;
+      translate: -50% -50%;
+    }
+    /* Here the second person stays outside the picture. */
+    .panel:last-child .art,
+    .panel:last-child[data-open] .art {
+      left: 0;
+      width: 130%;
+      object-position: 18% 50%;
+      translate: 0 -50%;
+    }
+    .screen {
+      top: 32px;
+      right: 24px;
+      width: 156px;
+      border-radius: 11px;
+    }
+    h2 {
+      max-width: none;
+      margin-top: 10px;
+    }
+    .panel > p {
+      position: static;
+      width: auto;
+      height: 0;
+      overflow: hidden;
+    }
+    .panel[data-open] > p {
+      height: auto;
+      margin-top: 4px;
+      overflow: visible;
+    }
+    .credit {
+      margin-top: 28px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .screen {
+      translate: 0 !important;
+    }
+    [data-seen] .panel[data-open] .screen {
+      transition: opacity 1.5s 0.1s !important;
+    }
+  }
+</style>
+
+<script>
+  customElements.define(
+    'feature-panels',
+    class extends HTMLElement {
+      connectedCallback() {
+        const panels = [...this.querySelectorAll('.panel')];
+        for (const panel of panels) {
+          panel.querySelector('button')!.addEventListener('click', () => {
+            for (const other of panels) {
+              const open = other === panel;
+              const button = other.querySelector('button')!;
+              other.toggleAttribute('data-open', open);
+              button.setAttribute('aria-expanded', String(open));
+              button.setAttribute('aria-disabled', String(open));
+            }
+          });
+        }
+        // The first screen waits until the visitor has scrolled here.
+        const seen = new IntersectionObserver(
+          (entries) => {
+            if (!entries.at(-1)!.isIntersecting) return;
+            this.toggleAttribute('data-seen', true);
+            seen.disconnect();
+          },
+          { rootMargin: '0px 0px -35%' },
+        );
+        seen.observe(this);
+      }
+    },
+  );
+</script>

@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Button from '../components/Button.astro';
+import Panels from '../components/Panels.astro';
 import Recording from '../components/Recording.astro';
 import { base, DOWNLOAD } from '../guide';
 ---
@@ -19,24 +20,7 @@ import { base, DOWNLOAD } from '../guide';
   </section>
 
   <section class="features" aria-label="What Atahon does">
-    <div>
-      <h2>Your library stays yours</h2>
-      <p>No sign-up, no cloud and no tracking. What you read never leaves your phone.</p>
-    </div>
-    <div>
-      <h2>New chapters come to you</h2>
-      <p>Atahon checks your library in the background and tells you what came out.</p>
-    </div>
-    <div>
-      <h2>Ready to read offline</h2>
-      <p>New chapters can download by themselves, and finished ones make room for them.</p>
-    </div>
-    <div>
-      <h2>Bring your own sources</h2>
-      <p>
-        Atahon comes with no manga. Add a repository you trust, and pick from <a href={`${base}/docs/extensions/`}>extensions made for Tachiyomi and Mihon</a>.
-      </p>
-    </div>
+    <Panels />
   </section>
 
   <section class="end">
@@ -102,29 +86,6 @@ import { base, DOWNLOAD } from '../guide';
   .features {
     margin-top: clamp(88px, 12vw, 144px);
   }
-  .features div {
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    gap: 12px 48px;
-    align-items: baseline;
-    padding: clamp(28px, 3.4vw, 44px) 0;
-    border-top: 1px solid var(--edge);
-  }
-  .features h2 {
-    font-size: clamp(1.625rem, 3.2vw, 2.5rem);
-    line-height: 1.15;
-  }
-  .features p {
-    max-width: 44ch;
-    color: var(--muted);
-    font-size: 1.125rem;
-    line-height: 1.5;
-    text-wrap: pretty;
-  }
-  .features a {
-    color: var(--paper);
-  }
-
   .end {
     display: grid;
     justify-items: center;
@@ -150,9 +111,6 @@ import { base, DOWNLOAD } from '../guide';
     }
     .actions {
       justify-content: center;
-    }
-    .features div {
-      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>
