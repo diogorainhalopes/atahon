@@ -133,6 +133,8 @@ class ExtensionBridgeModule : Module() {
             SourceCaller.call(context, source, method, params)
         }
 
+        Function("getCpuTypes") { android.os.Build.SUPPORTED_ABIS.toList() }
+
         // ── Download foreground service ───────────────────────────────────────────
         AsyncFunction("startDownloadService") { total: Int ->
             DownloadForegroundService.start(context, total)
