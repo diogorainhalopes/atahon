@@ -19,6 +19,9 @@ android {
     targetCompatibility JavaVersion.VERSION_17
   }
 
+  // OkHttp writes to the Android log, which does nothing in unit tests.
+  testOptions.unitTests.returnDefaultValues = true
+
   kotlinOptions {
     jvmTarget = JavaVersion.VERSION_17.majorVersion
     freeCompilerArgs += '-opt-in=kotlinx.serialization.ExperimentalSerializationApi'
@@ -31,13 +34,14 @@ dependencies {
 
   // Extensions call these libraries from the app, so they follow the versions in
   // https://github.com/keiyoushi/extensions-source/blob/main/gradle/libs.versions.toml.
+  // Jsoup is newer, as in Mihon: 1.22.2 has known vulnerabilities.
   // okhttp-urlconnection is React Native's; it has to match okhttp. Serialization 1.10
   // and later need a newer Kotlin than Expo supports.
   implementation 'com.squareup.okhttp3:okhttp:5.4.0'
   implementation 'com.squareup.okhttp3:okhttp-brotli:5.4.0'
   implementation 'com.squareup.okhttp3:okhttp-zstd:5.4.0'
   implementation 'com.squareup.okhttp3:okhttp-urlconnection:5.4.0'
-  implementation 'org.jsoup:jsoup:1.22.2'
+  implementation 'org.jsoup:jsoup:1.24.1'
   implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
   implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0'
   implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json-okio:1.9.0'
@@ -47,4 +51,6 @@ dependencies {
   implementation 'com.github.mihonapp:injekt:91edab2317'
   implementation 'com.github.zhanghai.quickjs-java:quickjs-android:547f5b1597'
   implementation 'androidx.preference:preference-ktx:1.2.1'
+
+  testImplementation 'junit:junit:4.13.2'
 }

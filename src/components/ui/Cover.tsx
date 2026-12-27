@@ -29,7 +29,7 @@ export const Cover = memo(function Cover({ uri, title, width, onLoad, children, 
         />
       ) : (
         <Text
-          variant={width > 80 ? 'heading' : 'small'}
+          variant={width > 80 ? 'strong' : 'small'}
           tone="faint"
           numberOfLines={4}
           maxFontSizeMultiplier={1}
@@ -47,7 +47,8 @@ export const Cover = memo(function Cover({ uri, title, width, onLoad, children, 
 
 const styles = StyleSheet.create({
   cover: { borderRadius: radius.cover, overflow: 'hidden', backgroundColor: color.raised },
-  placeholder: { padding: 10 },
+  // Starts below the tag that a library cover can have in this corner.
+  placeholder: { padding: 10, paddingTop: 30 },
   placeholderSmall: { padding: 6 },
   edge: {
     ...StyleSheet.absoluteFillObject,

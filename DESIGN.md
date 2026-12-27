@@ -9,7 +9,7 @@ Everything below lives in code. If this file and the code disagree, the code is 
 - **Colour** (`tokens.ts`): `ink` for the canvas, `surface`, `raised` and `pressed` for what sits on it, `paper`, `muted` and `faint` for text. `accent` is the purple: the open tab, switches, choices, main buttons, progress and unread dots, never text or decoration. `danger` is only for deleting and for failures. No raw colours in components.
 - **Cover colour** (`useCoverTint`): the strongest colour of a cover at a fixed lightness, so black text on it is always readable. A black and white cover gives `paper`. Use it only where one manga is the subject.
 - **Shape**: artwork is cut square (`radius.cover`), controls are round. Covers sit close together, like panels on a page (`space.gutter`).
-- **Type** (`type.ts`): Sofia Sans Extra Condensed for titles and numbers, because manga titles are long and chapter numbers are what people scan for. Sofia Sans for everything else.
+- **Type** (`type.ts`): Geologica for everything, in the app and on the website. Its firm, geometric shapes match the logo, and it covers Cyrillic, Greek and Vietnamese. The letters are wide, so titles stay small and use weight to stand out. Chapter numbers use digits of equal width.
 
 ## Components: `src/components/ui`, imported from `@ui`
 

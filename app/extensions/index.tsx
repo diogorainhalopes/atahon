@@ -7,14 +7,17 @@ import { Database, PuzzlePiece, WarningCircle } from '@icons';
 import { color, space } from '@theme';
 import { Banner, Button, EmptyState, IconButton, ListRow, RowsSkeleton, SearchField, SectionTitle, showToast, TopBar } from '@ui';
 import { SourceIcon } from '@components/SourceIcon';
+import { TrustDialog } from '@components/TrustDialog';
 import type { ExtensionInfo } from '@/types/extensions';
-import { useInstallExtension, useMergedExtensions, useRepos } from '@queries/extensions';
+import { useInstallExtension, useMergedExtensions, useRepos, useTrustSigner } from '@queries/extensions';
 import { useSourceStore } from '@stores/sourceStore';
 import { plural } from '@utils/format';
 import { Logger } from '@utils/logger';
+import { compareSigner } from '@utils/signer';
 
 const NO_REPOS: never[] = [];
 
+type InstallRequest = { extension: ExtensionInfo; signer: string };
 type Item = { key: string; title: string; count: number } | { key: string; extension: ExtensionInfo };
 
 export default function ExtensionsScreen() {
@@ -27,6 +30,8 @@ export default function ExtensionsScreen() {
   const { data: repos, isLoading: reposLoading } = useRepos();
   const { data: extensions, isLoading, isError, failedRepos, retryFailed } = useMergedExtensions(repos ?? NO_REPOS);
   const install = useInstallExtension();
+  const trust = useTrustSigner();
+  const [asking, setAsking] = useState<InstallRequest | null>(null);
   const enabledIds = useSourceStore((s) => s.enabledSourceIds);
 
   const items = useMemo(() => {
@@ -52,7 +57,17 @@ export default function ExtensionsScreen() {
     setInstalling((before) => new Set(before).add(ext.pkgName));
     setFailures(({ [ext.pkgName]: _, ...others }) => others);
     try {
-      await install.mutateAsync(ext);
+      let result = await install.mutateAsync(ext);
+      // Adding a repository was the decision to trust it, so its own extensions need no question.
+      if ('untrustedSigner' in result && compareSigner(result.untrustedSigner, ext.signingKey) === 'same') {
+        const name = repos?.find((repo) => repo.url === ext.repoUrl)?.name ?? ext.name;
+        await trust.mutateAsync({ signer: result.untrustedSigner, name });
+        result = await install.mutateAsync(ext);
+      }
+      if ('untrustedSigner' in result) {
+        setAsking({ extension: ext, signer: result.untrustedSigner });
+        return;
+      }
       // The sources of a new extension are off, and that screen is where they are turned on.
       if (!ext.installed) open(ext);
     } catch (e) {
@@ -69,11 +84,23 @@ export default function ExtensionsScreen() {
     }
   };
 
+  const trustAndInstall = async ({ extension, signer }: InstallRequest) => {
+    try {
+      await trust.mutateAsync({ signer, name: extension.name });
+      setAsking(null);
+      handleInstall(extension);
+    } catch (e) {
+      Logger.error('Extensions', 'Trusting failed:', e);
+      setAsking(null);
+      showToast('Could not save your choice. Try again.');
+    }
+  };
+
   const renderExtension = (ext: ExtensionInfo) => {
     const enabled = ext.sources.filter((s) => enabledIds.includes(s.id)).length;
     const facts = [
       ext.lang.toUpperCase(),
-      ext.installed ? `${enabled} of ${plural(ext.sources.length, 'source')} on` : plural(ext.sources.length, 'source'),
+      ext.trusted === false ? 'Off' : ext.installed ? `${enabled} of ${plural(ext.sources.length, 'source')} on` : plural(ext.sources.length, 'source'),
       ext.isNsfw && '18+',
     ];
     const canInstall = !ext.installed || ext.hasUpdate;
@@ -143,6 +170,13 @@ export default function ExtensionsScreen() {
           contentContainerStyle={{ paddingBottom: insets.bottom + space.xl }}
         />
       )}
+      <TrustDialog
+        request={asking}
+        confirmLabel={asking?.extension.installed ? 'Update' : 'Install'}
+        loading={trust.isPending}
+        onTrust={trustAndInstall}
+        onClose={() => setAsking(null)}
+      />
     </View>
   );
 }

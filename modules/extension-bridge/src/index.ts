@@ -28,13 +28,29 @@ export interface InstalledExtensionInfo {
   versionCode: number;
   lang: string;
   isNsfw: boolean;
+  /** Empty while `trusted` is false. */
   sources: SourceInfo[];
+  /** SHA-256 of the certificate that signed it. */
+  signer: string;
+  /** None of its code runs until the user trusts its signer. */
+  trusted: boolean;
 }
+
+export interface TrustedSigner {
+  signer: string;
+  name: string;
+}
+
+/** The extension, or who has to be trusted before it can be installed. */
+export type InstallResult = InstalledExtensionInfo | { untrustedSigner: string };
 
 export interface ExtensionBridgeNativeModule {
   getInstalledExtensions(): Promise<InstalledExtensionInfo[]>;
   getInstalledSources(): Promise<SourceInfo[]>;
-  installExtension(apkUrl: string, pkgName: string, versionCode: number): Promise<InstalledExtensionInfo>;
+  installExtension(apkUrl: string, pkgName: string, versionCode: number, publishedKey: string | null): Promise<InstallResult>;
+  getTrustedSigners(): Promise<TrustedSigner[]>;
+  trustSigner(signer: string, name: string): Promise<void>;
+  revokeSigner(signer: string): Promise<void>;
   uninstallExtension(pkgName: string): Promise<void>;
   callSource(sourceId: string, method: string, params: Record<string, unknown>): Promise<string>;
   startDownloadService(totalCount: number): Promise<void>;
@@ -66,13 +82,35 @@ class ExtensionBridgeAPI {
     return this.native().getInstalledSources();
   }
 
-  /** Fails if the APK is not the package and version that the repository listed. */
-  async installExtension(apkUrl: string, pkgName: string, versionCode: number): Promise<InstalledExtensionInfo> {
+  /**
+   * Fails if the APK is not the package and version that the repository listed, or if it is signed
+   * with another key than `publishedKey` or the installed version.
+   */
+  async installExtension(
+    apkUrl: string,
+    pkgName: string,
+    versionCode: number,
+    publishedKey?: string,
+  ): Promise<InstallResult> {
     try {
-      return await this.native().installExtension(apkUrl, pkgName, versionCode);
+      return await this.native().installExtension(apkUrl, pkgName, versionCode, publishedKey ?? null);
     } catch (e) {
       throw new Error(bridgeErrorMessage(e));
     }
+  }
+
+  async getTrustedSigners(): Promise<TrustedSigner[]> {
+    return this.native().getTrustedSigners();
+  }
+
+  /** Turns on the extensions with this signer that are already installed. */
+  async trustSigner(signer: string, name: string): Promise<void> {
+    return this.native().trustSigner(signer, name);
+  }
+
+  /** Turns off every extension with this signer. */
+  async revokeSigner(signer: string): Promise<void> {
+    return this.native().revokeSigner(signer);
   }
 
   async uninstallExtension(pkgName: string): Promise<void> {

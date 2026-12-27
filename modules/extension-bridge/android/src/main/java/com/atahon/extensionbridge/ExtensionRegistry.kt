@@ -53,6 +53,17 @@ object ExtensionRegistry {
         }
     }
 
+    /** After trust in [signer] was given or taken away: loads its extensions again, with or without their code. */
+    fun reload(context: Context, signer: String) {
+        for (ext in extensionsByPkg.values.filter { it.signer == signer }) {
+            val file = ext.file
+            unregister(ext.pkgName)
+            ExtensionLoader.loadFromFile(context, file)
+                .onSuccess(::register)
+                .onFailure { Logger.w("ExtensionRegistry", "Could not load ${ext.pkgName} again", it) }
+        }
+    }
+
     fun unregister(pkgName: String) {
         val ext = extensionsByPkg.remove(pkgName) ?: return
         for (source in ext.sources) {

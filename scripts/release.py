@@ -4,6 +4,7 @@ Compute next semver version from conventional commits and generate release notes
 
 Usage:
     python scripts/release.py version   # prints next version, e.g. v0.0.1
+    python scripts/release.py code      # prints its Android versionCode, e.g. 1
     python scripts/release.py notes     # prints markdown release notes
     python scripts/release.py both      # prints VERSION=<v> then blank line then notes
 """
@@ -87,6 +88,14 @@ def compute_next_version(tag: str | None, commits: list[tuple[str, list[str]]]) 
     return f"v{major}.{minor}.{patch}"
 
 
+def version_code(version: str) -> int:
+    """Android only installs an update with a higher number, so it follows the version."""
+    major, minor, patch = parse_version(version)
+    if minor > 999 or patch > 999:
+        raise ValueError(f"{version} does not fit in a versionCode")
+    return major * 1_000_000 + minor * 1_000 + patch
+
+
 CATEGORY_MAP = {
     "feat": "✨ Features",
     "fix": "🐛 Bug Fixes",
@@ -128,7 +137,7 @@ def generate_notes(commits: list[tuple[str, list[str]]]) -> str:
 
 
 def main() -> None:
-    if len(sys.argv) < 2 or sys.argv[1] not in ("version", "notes", "both"):
+    if len(sys.argv) < 2 or sys.argv[1] not in ("version", "code", "notes", "both"):
         print(__doc__.strip(), file=sys.stderr)
         sys.exit(1)
 
@@ -138,6 +147,8 @@ def main() -> None:
 
     if mode == "version":
         print(compute_next_version(tag, commits))
+    elif mode == "code":
+        print(version_code(compute_next_version(tag, commits)))
     elif mode == "notes":
         print(generate_notes(commits))
     elif mode == "both":

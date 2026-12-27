@@ -82,7 +82,7 @@ export const CoverCard = memo(function CoverCard({
           )}
         </Cover>
       </View>
-      <Text variant="caption" tone={selected ? 'paper' : 'muted'} numberOfLines={2} style={{ width }}>
+      <Text variant="caption" tone={selected ? 'paper' : 'muted'} numberOfLines={2} style={[styles.title, { width }]}>
         {title}
       </Text>
     </Press>
@@ -91,6 +91,8 @@ export const CoverCard = memo(function CoverCard({
 
 const styles = StyleSheet.create({
   card: { padding: space.gutter / 2, paddingBottom: space.md, gap: 6 },
+  // Keeps the title apart from the one under the next cover.
+  title: { paddingRight: space.sm },
   track: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, backgroundColor: color.overlay },
   read: { height: 4, backgroundColor: color.accent },
   tag: {

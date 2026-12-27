@@ -2,7 +2,7 @@ import type { InstalledExtensionInfo } from 'extension-bridge';
 import type { ExtensionInfo, ExtensionIndexEntry, SourceInfo } from '@/types/extensions';
 
 /** An extension offered by a repository, whichever index format it came from. */
-export type AvailableExtension = Omit<ExtensionInfo, 'installed' | 'hasUpdate' | 'repoUrl'>;
+export type AvailableExtension = Omit<ExtensionInfo, 'installed' | 'hasUpdate' | 'repoUrl' | 'signer' | 'trusted'>;
 
 export interface RepoIndex {
   /** Name published by the repository. Only the current format has one. */
@@ -115,12 +115,14 @@ export function parseRepoIndex(data: unknown, url: string): RepoIndex {
     const folder = repoFolder(url);
     return { extensions: collect(data as ExtensionIndexEntry[], (e) => parseLegacyEntry(e, folder)) };
   }
-  const index = data as { name?: unknown; extensionList?: { extensions?: unknown } } | null;
+  const index = data as { name?: unknown; signingKey?: unknown; extensionList?: { extensions?: unknown } } | null;
   const entries = index?.extensionList?.extensions;
   if (!Array.isArray(entries)) throw new Error('This address is not an extension repository');
+  // A key that is not text is passed on as text: it matches nothing, so installing is refused.
+  const signingKey = index?.signingKey == null ? undefined : String(index.signingKey);
   return {
     name: typeof index?.name === 'string' && index.name ? index.name : undefined,
-    extensions: collect(entries as CurrentIndexEntry[], parseCurrentEntry),
+    extensions: collect(entries as CurrentIndexEntry[], (e) => ({ ...parseCurrentEntry(e), signingKey })),
   };
 }
 
@@ -175,6 +177,8 @@ export function mergeExtensions(
         installed: !!current,
         hasUpdate: !!current && ext.versionCode > current.versionCode,
         repoUrl: repo.url,
+        signer: current?.signer,
+        trusted: current?.trusted,
       });
     }
   }

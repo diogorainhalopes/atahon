@@ -32,7 +32,7 @@ const entry = (pkg: string, changes: object = {}) => ({
   sources: [{ id: '2131019126180322627', name: pkg, language: 'en', homeUrl: 'https://example.org' }],
   ...changes,
 });
-const currentIndex = (...extensions: unknown[]) => ({ name: 'Keiyoushi', extensionList: { extensions } });
+const currentIndex = (...extensions: unknown[]) => ({ name: 'Keiyoushi', signingKey: 'aa11', extensionList: { extensions } });
 
 const installed = (pkg: string, versionCode: number) => ({
   pkgName: `eu.kanade.tachiyomi.extension.${pkg}`,
@@ -42,6 +42,8 @@ const installed = (pkg: string, versionCode: number) => ({
   lang: 'en',
   isNsfw: false,
   sources: [],
+  signer: 'aa',
+  trusted: true,
 });
 
 describe('normalizeRepoUrl', () => {
@@ -87,6 +89,7 @@ describe('parseRepoIndex', () => {
       versionCode: 106028,
       lang: 'en',
       isNsfw: false,
+      signingKey: 'aa11',
       apkUrl: 'https://example.org/en.a.apk',
       sources: [{ id: '2131019126180322627' }],
     });
@@ -152,6 +155,11 @@ describe('mergeExtensions', () => {
     const list = byName(mergeExtensions([installed('en.a', 28), installed('en.b', 106028)], [repo]));
     expect(list.get('en.a')).toMatchObject({ installed: true, hasUpdate: true });
     expect(list.get('en.b')).toMatchObject({ installed: true, hasUpdate: false });
+  });
+
+  it('says when an installed extension is not trusted', () => {
+    const off = { ...installed('en.a', 1), trusted: false };
+    expect(mergeExtensions([off], [repo])[0]).toMatchObject({ trusted: false, signer: 'aa', signingKey: 'aa11' });
   });
 
   it('keeps installed extensions that no repository offers', () => {

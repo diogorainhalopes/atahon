@@ -103,7 +103,7 @@ function Toggle({ icon: Glyph, label, on, tint, onPress }: { icon: Icon; label: 
   return (
     <Press onPress={onPress} accessibilityLabel={label} accessibilityState={{ selected: on }} style={styles.toggle}>
       <Glyph size={size.icon} color={on ? tint : color.paper} weight={on ? 'fill' : 'regular'} />
-      <Text variant="caption" tone={on ? 'paper' : 'muted'} numberOfLines={2} maxFontSizeMultiplier={1.3} style={styles.toggleLabel}>
+      <Text variant="small" tone={on ? 'paper' : 'muted'} numberOfLines={2} maxFontSizeMultiplier={1.3} style={styles.toggleLabel}>
         {label}
       </Text>
     </Press>
