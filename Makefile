@@ -2,7 +2,7 @@
 # Run `make help` to see all available targets
 
 .DEFAULT_GOAL := help
-.PHONY: help setup android build-prod android-prod ios release clean lint test update-deps prebuild
+.PHONY: help setup android build-prod android-prod ios clean lint test update-deps prebuild
 
 # Show this help message
 help:
@@ -36,10 +36,6 @@ android-prod: build-prod ## Build release APK and install on device
 # Build and launch on iOS simulator
 ios: ## Build and run on iOS simulator
 	npx expo run:ios
-
-# Trigger EAS production build for Android
-release: ## Trigger EAS production build (eas build --platform android)
-	eas build --platform android --profile production
 
 # Generate native Android/iOS project files without building
 prebuild: ## Run expo prebuild to generate native project files
