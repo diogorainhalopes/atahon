@@ -150,7 +150,8 @@ export function usePageLoader(
 
   // Resolve URLs and prefetch when currentPage changes
   useEffect(() => {
-    if (!rawPages || rawPages.length === 0) return;
+    // Reopening a chapter finds its page list in the cache before the database has said which source it is from.
+    if (!sourceId || !rawPages || rawPages.length === 0) return;
 
     const start = Math.max(0, currentPage);
     const end = Math.min(rawPages.length - 1, currentPage + preloadCount);
@@ -178,7 +179,7 @@ export function usePageLoader(
     for (const idx of sorted) {
       resolvePageUrl(idx);
     }
-  }, [currentPage, rawPages, preloadCount]);
+  }, [sourceId, currentPage, rawPages, preloadCount]);
 
   async function resolvePageUrl(index: number, refresh = false) {
     const page = pagesRef.current.get(index);
