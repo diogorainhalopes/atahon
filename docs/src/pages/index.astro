@@ -2,7 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Button from '../components/Button.astro';
 import Panels from '../components/Panels.astro';
-import Recording from '../components/Recording.astro';
+import Scene from '../components/Scene.astro';
 import { base, DOWNLOAD } from '../guide';
 ---
 
@@ -16,7 +16,7 @@ import { base, DOWNLOAD } from '../guide';
         <Button href={`${base}/docs/quick-start/`} kind="quiet">Quick start</Button>
       </div>
     </div>
-    <Recording />
+    <Scene />
   </section>
 
   <section class="features" aria-label="What Atahon does">
@@ -37,13 +37,13 @@ import { base, DOWNLOAD } from '../guide';
 
   .hero {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     gap: 48px;
     align-items: center;
     padding-top: 32px;
   }
-  .hero > :global(app-recording) {
-    justify-self: center;
+  .hero > :global(app-scene) {
+    justify-self: end;
   }
   h1 {
     max-width: 12ch;
