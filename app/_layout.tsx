@@ -13,6 +13,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { color } from '@theme';
 import { ToastHost } from '@ui';
+import { AppUpdateDialog } from '@components/AppUpdateDialog';
 import { CoverFlightHost } from '@components/CoverFlight';
 import { MigrationErrorScreen } from '@components/MigrationErrorScreen';
 
@@ -130,6 +131,7 @@ export default function RootLayout() {
             <Stack.Screen name="manga/[mangaId]/reader/[chapterId]" options={{ animation: 'fade_from_bottom' }} />
           </Stack>
           <CoverFlightHost />
+          <AppUpdateDialog />
           <ToastHost />
         </QueryClientProvider>
       </SafeAreaProvider>

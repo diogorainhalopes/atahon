@@ -22,6 +22,9 @@ interface SettingsState {
   downloadLimitGb: number; // 0 = no limit
   // Privacy
   anonymousMode: boolean;
+  // New versions of Atahon
+  checkForAppUpdates: boolean;
+  skippedVersion: string | null;
   // Actions
   setGridSize: (size: GridSize) => void;
   setLibraryDisplayMode: (mode: LibraryDisplayMode) => void;
@@ -35,6 +38,8 @@ interface SettingsState {
   setDeleteAfterReading: (enabled: boolean) => void;
   setDownloadLimitGb: (gb: number) => void;
   setAnonymousMode: (enabled: boolean) => void;
+  setCheckForAppUpdates: (enabled: boolean) => void;
+  setSkippedVersion: (version: string) => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -52,6 +57,8 @@ export const useSettingsStore = create<SettingsState>()(
       deleteAfterReading: false,
       downloadLimitGb: 0,
       anonymousMode: false,
+      checkForAppUpdates: true,
+      skippedVersion: null,
 
       setGridSize: (gridSize) => set({ gridSize }),
       setLibraryDisplayMode: (libraryDisplayMode) => set({ libraryDisplayMode }),
@@ -65,6 +72,8 @@ export const useSettingsStore = create<SettingsState>()(
       setDeleteAfterReading: (deleteAfterReading) => set({ deleteAfterReading }),
       setDownloadLimitGb: (downloadLimitGb) => set({ downloadLimitGb }),
       setAnonymousMode: (anonymousMode) => set({ anonymousMode }),
+      setCheckForAppUpdates: (checkForAppUpdates) => set({ checkForAppUpdates }),
+      setSkippedVersion: (skippedVersion) => set({ skippedVersion }),
     }),
     {
       name: 'atahon-settings',

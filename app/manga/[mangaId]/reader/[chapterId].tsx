@@ -3,7 +3,6 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import PagerView from 'react-native-pager-view';
-import type { FlashListRef } from '@shopify/flash-list';
 import { WarningCircle } from '@icons';
 import { color, radius, space } from '@theme';
 import { EmptyState, Text, TopBar } from '@ui';
@@ -13,7 +12,7 @@ import { useMangaDetail } from '@queries/manga';
 import { usePageLoader } from '@reader/usePageLoader';
 import { useChapterNavigation } from '@reader/useChapterNavigation';
 import { PagedViewer } from '@reader/PagedViewer';
-import { WebtoonViewer } from '@reader/WebtoonViewer';
+import { WebtoonViewer, type WebtoonViewerRef } from '@reader/WebtoonViewer';
 import { ReaderOverlay } from '@reader/ReaderOverlay';
 import { useKeepScreenOn } from '@reader/useKeepScreenOn';
 
@@ -25,7 +24,7 @@ export default function ReaderScreen() {
 
   const numericChapterId = parseInt(chapterId, 10);
   const pagerRef = useRef<PagerView>(null);
-  const webtoonRef = useRef<FlashListRef<any>>(null);
+  const webtoonRef = useRef<WebtoonViewerRef>(null);
 
   const {
     readingMode,
@@ -108,8 +107,7 @@ export default function ReaderScreen() {
   const handleSeekPage = useCallback(
     (page: number) => {
       if (readingMode === 'webtoon') {
-        // +1 for prev transition item
-        webtoonRef.current?.scrollToIndex({ index: page + 1, animated: true });
+        webtoonRef.current?.seekTo(page);
       } else {
         // +1 for prev transition page in PagerView
         pagerRef.current?.setPage(page + 1);

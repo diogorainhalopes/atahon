@@ -11,6 +11,7 @@ jest.mock('@/library/cleanUpDownloads', () => ({ deleteReadDownloads: jest.fn(as
 jest.mock('@/library/backgroundTask', () => ({ scheduleLibraryUpdates: jest.fn(async () => {}) }));
 jest.mock('@utils/downloadWorker', () => ({ startWorker: jest.fn(), stopWorker: jest.fn() }));
 jest.mock('@components/CoverFlight', () => ({ CoverFlightHost: () => null }));
+jest.mock('@components/AppUpdateDialog', () => ({ AppUpdateDialog: () => null }));
 jest.mock('@components/MigrationErrorScreen', () => ({ MigrationErrorScreen: () => null }));
 jest.mock('extension-bridge', () => ({ __esModule: true, default: { getInstalledExtensions: jest.fn() } }));
 

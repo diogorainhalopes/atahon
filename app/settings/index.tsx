@@ -133,6 +133,15 @@ export default function SettingsScreen() {
             onChange={s.setAnonymousMode}
           />
         </Section>
+
+        <Section title="Atahon">
+          <SwitchRow
+            label="Tell me about new versions"
+            hint="Asks GitHub each time Atahon starts"
+            value={s.checkForAppUpdates}
+            onChange={s.setCheckForAppUpdates}
+          />
+        </Section>
       </ScrollView>
     </View>
   );

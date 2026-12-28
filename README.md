@@ -1,25 +1,18 @@
 <div align="center">
 
-<img src="assets/icon.png" width="96" height="96" alt="Atahon icon" />
+<img src="assets/icon.png" width="96" height="96" alt="" />
 
 # Atahon
 
 **A manga reader for Android. Free, open source, and no account.**
 
-[![GitHub release](https://img.shields.io/github/v/release/diogorainhalopes/atahon?style=flat-square&color=9D8FFF)](https://github.com/diogorainhalopes/atahon/releases)
-[![Platform](https://img.shields.io/badge/platform-Android-green?style=flat-square)](https://github.com/diogorainhalopes/atahon/releases)
-[![Expo SDK](https://img.shields.io/badge/Expo-55-blue?style=flat-square)](https://expo.dev)
-[![License](https://img.shields.io/badge/license-Apache--2.0-gray?style=flat-square)](LICENSE)
-
 [Download](https://github.com/diogorainhalopes/atahon/releases/latest) · [Quick start](https://diogorainhalopes.github.io/atahon/docs/quick-start/) · [Guide](https://diogorainhalopes.github.io/atahon/docs/)
 
+<img src=".github/screenshots.webp" alt="Four screens of Atahon: the library, a manga with its chapters, the reader, and new chapters by day" />
+
+<sub>These screenshots show the next version, 0.7.0.</sub>
+
 </div>
-
----
-
-| Library | A manga | Reader | Updates | Download settings |
-|---|---|---|---|---|
-| ![Library](docs/src/assets/screens/library.webp) | ![A manga](docs/src/assets/screens/manga.webp) | ![Reader](docs/src/assets/screens/read.webp) | ![Updates](docs/src/assets/screens/updates.webp) | ![Download settings](docs/src/assets/screens/download-settings.webp) |
 
 ## What it does
 
@@ -29,9 +22,13 @@
 - **Tells you what is new.** It checks your library in the background.
 - **Keeps everything on your phone.** No account, no cloud, no tracking.
 
+## Install it
+
+Atahon needs Android 8 or newer. It is not on Google Play: download the APK from the [latest release](https://github.com/diogorainhalopes/atahon/releases/latest), open it, and allow your browser to install apps when Android asks.
+
 ## Build it
 
-You need Node.js 20 or newer, JDK 21, the Android SDK with `ANDROID_HOME` set, and a device or an emulator.
+You need Node.js 22, JDK 21, the Android SDK with `ANDROID_HOME` set, and a device or an emulator.
 
 ```sh
 npm ci
@@ -61,10 +58,29 @@ Atahon is an Expo and React Native app with a Kotlin module that runs the extens
 
 Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to pick up an issue and open a pull request. Report security problems as [SECURITY.md](SECURITY.md) describes.
 
-## License
+## License and credits
 
-[Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for credits.
-
-The covers in the screenshots belong to their authors and publishers, listed in the [credits](https://diogorainhalopes.github.io/atahon/credits/). The comic page is from [Give My Regards to Black Jack](https://densho810.com/free/) by SHUHO SATO.
+Atahon is under the [Apache License 2.0](LICENSE). [NOTICE](NOTICE) names the projects it builds on.
 
 Atahon hosts no manga and is not affiliated with any source. Make sure you have the right to read what you open with it.
+
+<details>
+<summary>Manga in the screenshots</summary>
+
+The covers belong to their authors and publishers, who have no part in Atahon and do not endorse it. If you own one and want it removed, [open an issue](https://github.com/diogorainhalopes/atahon/issues) and it will be replaced.
+
+| Manga | By | Publisher |
+|---|---|---|
+| Blue Lock | Muneyuki Kaneshiro and Yusuke Nomura | Kodansha |
+| Chainsaw Man | Tatsuki Fujimoto | Shueisha |
+| Dandadan | Yukinobu Tatsu | Shueisha |
+| Frieren: Beyond Journey’s End | Kanehito Yamada and Tsukasa Abe | Shogakukan |
+| Jujutsu Kaisen | Gege Akutami | Shueisha |
+| Kagurabachi | Takeru Hokazono | Shueisha |
+| One Piece | Eiichiro Oda | Shueisha |
+| SPY x FAMILY | Tatsuya Endo | Shueisha |
+| Witch Hat Atelier | Kamome Shirahama | Kodansha |
+
+The comic page is from Give My Regards to Black Jack by SHUHO SATO, used under [the author's terms](https://densho810.com/free/) and made smaller.
+
+</details>

@@ -74,6 +74,20 @@ describe('pages', () => {
     expect(requested()).toEqual([39, 40, 41, 42, 43, 44]);
   });
 
+  it('waits for the source when the page list is still cached from last time', async () => {
+    client.setQueryData(['reader', 'pages', 1], PAGES);
+    const { result, rerender } = renderHook(({ source }: { source: string }) => usePageLoader(source, 1, 0, 3, 1), {
+      wrapper,
+      initialProps: { source: '' },
+    });
+    await settle();
+    expect(getPageImage).not.toHaveBeenCalled();
+
+    rerender({ source: '1' });
+    await waitFor(() => expect(result.current.pages[3]?.state).toBe('ready'));
+    expect(getPageImage.mock.calls.every(([source]) => source === '1')).toBe(true);
+  });
+
   it('does not decode a whole downloaded chapter', async () => {
     downloaded.mockResolvedValue(index as never);
     const { result } = renderHook(() => usePageLoader('1', 1, 0, 3, 1), { wrapper });
