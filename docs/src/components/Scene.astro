@@ -1,0 +1,444 @@
+---
+import { Image } from 'astro:assets';
+import Check from '@phosphor-icons/core/bold/check-bold.svg';
+import Arrow from '@phosphor-icons/core/regular/download-simple.svg';
+import Pause from '@phosphor-icons/core/fill/pause-fill.svg';
+import Play from '@phosphor-icons/core/fill/play-fill.svg';
+import blueLock from '../assets/covers/blue-lock.jpg';
+import chainsawMan from '../assets/covers/chainsaw-man.jpg';
+import dandadan from '../assets/covers/dandadan.jpg';
+import frieren from '../assets/covers/frieren.jpg';
+import jujutsuKaisen from '../assets/covers/jujutsu-kaisen.jpg';
+import kagurabachi from '../assets/covers/kagurabachi.jpg';
+import onePiece from '../assets/covers/one-piece.jpg';
+import spyFamily from '../assets/covers/spy-x-family.jpg';
+import witchHat from '../assets/covers/witch-hat-atelier.jpg';
+
+/** In the order of the library. `opens` is what a manga shows when its turn comes. */
+const library = [
+  { title: 'Frieren', cover: frieren },
+  { title: 'One Piece', cover: onePiece, opens: { by: 'Eiichiro Oda', tint: '#f0b765', next: 1154, dates: ['Dec 27', 'Dec 20', 'Dec 13', 'Dec 6'] } },
+  { title: 'Jujutsu Kaisen', cover: jujutsuKaisen },
+  { title: 'Dandadan', cover: dandadan, opens: { by: 'Yukinobu Tatsu', tint: '#fca37f', next: 180, dates: ['Dec 27', 'Dec 20', 'Dec 13', 'Dec 6'] } },
+  { title: 'Witch Hat Atelier', cover: witchHat },
+  { title: 'Kagurabachi', cover: kagurabachi, opens: { by: 'Takeru Hokazono', tint: '#ee7a62', next: 100, dates: ['Dec 26', 'Dec 19', 'Dec 12', 'Dec 5'] } },
+  { title: 'SPY x FAMILY', cover: spyFamily },
+  { title: 'Blue Lock', cover: blueLock },
+  { title: 'Chainsaw Man', cover: chainsawMan },
+];
+const days = [
+  { day: 'Today', news: [['One Piece', 1168], ['Dandadan', 218]] },
+  { day: 'Yesterday', news: [['Kagurabachi', 108], ['SPY x FAMILY', 126]] },
+  { day: 'Friday', news: [['Witch Hat Atelier', 92], ['Blue Lock', 326]] },
+] as const;
+
+const DAY = 38;
+const ROW = 82;
+const GAP = 18;
+
+let top = 0;
+let order = 0;
+const list = days.flatMap(({ day, news }, i) => {
+  if (i > 0) top += GAP;
+  const heading = { day, top, order: order++ };
+  top += DAY;
+  const rows = news.map(([title, chapter]) => {
+    const row = { title, chapter, top, order: order++ };
+    top += ROW;
+    return row;
+  });
+  return [heading, ...rows];
+});
+const rowOf = (title: string) => list.find((item) => 'title' in item && item.title === title);
+const latest = (title: string) => days.flatMap((d) => [...d.news]).find(([name]) => name === title)![1];
+const opened = library.filter((manga) => manga.opens);
+---
+
+{/* The app without a screen around it: the same nine covers are the library, a manga and the list of new chapters. */}
+<app-scene>
+  <div
+    class="stage"
+    role="img"
+    aria-label="Atahon in use: a library of covers, a manga opens and three of its chapters download, then the new chapters of the week."
+  >
+    {
+      library.map(({ title, cover }, i) => {
+        const row = rowOf(title);
+        return (
+          <Image
+            src={cover}
+            alt=""
+            width={336}
+            quality={70}
+            loading="eager"
+            class:list={['cover', row && 'fresh']}
+            data-title={title}
+            style={`--x:${i % 3};--y:${Math.floor(i / 3)};${row ? `--top:${row.top + 4}px;--order:${row.order}` : ''}`}
+          />
+        );
+      })
+    }
+    {
+      opened.map(({ title, opens }) => (
+        <div class="manga" data-title={title} style={`--tint:${opens!.tint}`}>
+          <div class="about">
+            <strong style="--order:0">{title}</strong>
+            <span style="--order:1">{opens!.by}</span>
+            <em style="--order:2">Continue Ch. {opens!.next}</em>
+          </div>
+          <div class="chapters">
+            {opens!.dates.map((date, i) => (
+              <p style={`--order:${i + 3}`}>
+                <strong>{latest(title) - i}</strong>
+                <span>{date}</span>
+                <i>
+                  <Arrow class="arrow" width={24} height={24} />
+                  <svg class="ring" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="10" /></svg>
+                  <Check class="check" width={12} height={12} />
+                </i>
+              </p>
+            ))}
+          </div>
+        </div>
+      ))
+    }
+    {
+      list.map((item) => (
+        <p class:list={['new', 'day' in item ? 'day' : 'row']} style={`--top:${item.top}px;--order:${item.order}`}>
+          {'day' in item ? item.day : (
+            <>
+              <strong>{item.title}</strong>
+              <span>Ch. {item.chapter}</span>
+            </>
+          )}
+        </p>
+      ))
+    }
+  </div>
+  <button type="button" aria-label="Play the animation" hidden>
+    <Play class="play" width={16} height={16} /><Pause class="pause" width={16} height={16} />
+  </button>
+</app-scene>
+
+<style>
+  app-scene {
+    position: relative;
+    display: block;
+    width: min(560px, 100%);
+    text-align: start;
+    container-type: inline-size;
+  }
+  .stage {
+    --gap: 28px;
+    --cover: calc((100cqw - 2 * var(--gap)) / 3);
+    --tall: calc(var(--cover) * 1.57);
+    position: relative;
+    height: 640px;
+    overflow: hidden;
+    -webkit-mask: linear-gradient(#000 72%, transparent);
+    mask: linear-gradient(#000 72%, transparent);
+  }
+
+  .cover {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--cover);
+    max-width: none;
+    height: var(--tall);
+    border-radius: var(--cut);
+    object-fit: cover;
+    object-position: top;
+    transform-origin: 0 0;
+    translate: calc(var(--x) * (var(--cover) + var(--gap))) calc(var(--y) * (var(--tall) + var(--gap)));
+    transition: translate 0.9s var(--settle), scale 0.9s var(--settle), opacity 0.4s ease-out;
+  }
+  .cover.pressed {
+    opacity: 0.7;
+    transition-duration: 0.15s;
+  }
+  [data-show='manga'] .cover,
+  [data-show='new'] .cover {
+    opacity: 0;
+  }
+  [data-show='manga'] .cover.open {
+    z-index: 1;
+    opacity: 1;
+    translate: 0 0;
+  }
+  [data-show='new'] .cover.fresh {
+    opacity: 1;
+    translate: 0 var(--top);
+    scale: var(--small, 0.3);
+    transition-delay: calc(var(--order) * 70ms);
+  }
+
+  .stage p,
+  .about > * {
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.2s ease-out, transform 0.2s ease-out;
+  }
+  [data-show='manga'] .manga.open :is(p, .about > *),
+  [data-show='new'] .new {
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.4s ease-out, transform 0.6s var(--settle);
+    transition-delay: calc(0.25s + var(--order) * 70ms);
+  }
+  strong {
+    font-weight: 600;
+  }
+
+  .about {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: calc(var(--cover) + var(--gap));
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 4px;
+    height: var(--tall);
+  }
+  .about strong {
+    font-size: clamp(1.375rem, 6cqw, 2rem);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+  .stage span {
+    color: var(--muted);
+  }
+  .about em {
+    align-self: start;
+    margin-top: 16px;
+    padding: 12px 24px;
+    border-radius: 99px;
+    background: var(--tint);
+    color: var(--on-paper);
+    font-style: normal;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  @container (max-width: 330px) {
+    .about em {
+      margin-top: 10px;
+      padding: 8px 16px;
+    }
+  }
+
+  .chapters {
+    position: absolute;
+    inset: calc(var(--tall) + 36px) 0 auto;
+  }
+  .chapters p {
+    display: flex;
+    align-items: center;
+    height: 60px;
+    font-size: 1.0625rem;
+  }
+  .chapters strong {
+    width: 96px;
+  }
+  .chapters i {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    margin-inline-start: auto;
+    color: var(--tint);
+  }
+  .chapters i > :global(*) {
+    grid-area: 1 / 1;
+    transition: opacity 0.2s ease-out;
+  }
+  .chapters :global(.arrow) {
+    color: var(--faint);
+  }
+  .chapters :global(.check),
+  .chapters .done :global(.arrow) {
+    opacity: 0;
+  }
+  .chapters .done :global(.check) {
+    opacity: 1;
+  }
+  .ring circle {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-dasharray: 63;
+    stroke-dashoffset: 63;
+    rotate: -90deg;
+    transform-origin: center;
+  }
+  .saving .ring circle {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1s ease-in-out;
+  }
+
+  .new {
+    position: absolute;
+    top: var(--top);
+    right: 0;
+    left: 0;
+  }
+  .day {
+    font-size: 1.1875rem;
+    font-weight: 600;
+  }
+  .row {
+    display: grid;
+    align-content: center;
+    height: 82px;
+    padding-inline-start: 76px;
+    line-height: 1.4;
+  }
+  .row span {
+    font-size: 0.9375rem;
+  }
+  .row::after {
+    content: '';
+    position: absolute;
+    top: 37px;
+    right: 4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    scale: 0;
+    transition: scale 0.3s var(--settle);
+  }
+  [data-show='new'] .row::after {
+    scale: 1;
+    transition-delay: calc(0.9s + var(--order) * 130ms);
+  }
+
+  button {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--raised);
+    color: var(--paper);
+    cursor: pointer;
+    transition: background 0.2s, scale 0.15s ease-out;
+  }
+  button[hidden] {
+    display: none;
+  }
+  button:active {
+    scale: 0.96;
+  }
+  @media (hover: hover) {
+    button:hover {
+      background: var(--pressed);
+    }
+  }
+  button :global(.pause),
+  [data-playing] :global(.play) {
+    display: none;
+  }
+  [data-playing] :global(.pause) {
+    display: block;
+  }
+
+  @media (max-width: 760px) {
+    .stage {
+      --gap: 16px;
+      height: 520px;
+    }
+  }
+</style>
+
+<script>
+  /** How wide a cover is in the list of new chapters. */
+  const SMALL = 48;
+
+  customElements.define(
+    'app-scene',
+    class extends HTMLElement {
+      wanted = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      visible = false;
+      started = false;
+
+      connectedCallback() {
+        if (this.started) return;
+        this.started = true;
+        const stage = this.querySelector<HTMLElement>('.stage')!;
+        const cover = this.querySelector<HTMLElement>('.cover')!;
+        const button = this.querySelector('button')!;
+
+        new ResizeObserver(() => stage.style.setProperty('--small', String(SMALL / cover.offsetWidth))).observe(cover);
+        new IntersectionObserver((entries) => (this.visible = entries.at(-1)!.isIntersecting)).observe(this);
+
+        const show = () => {
+          button.toggleAttribute('data-playing', this.wanted);
+          button.setAttribute('aria-label', this.wanted ? 'Pause the animation' : 'Play the animation');
+        };
+        button.hidden = false;
+        button.addEventListener('click', () => {
+          this.wanted = !this.wanted;
+          show();
+        });
+        show();
+        this.play(stage);
+      }
+
+      /** Time only passes while the scene plays and can be seen. */
+      async wait(ms: number) {
+        for (let left = ms; left > 0; ) {
+          const step = Math.min(left, 100);
+          await new Promise((resolve) => setTimeout(resolve, step));
+          if (this.wanted && this.visible && !document.hidden) left -= step;
+        }
+      }
+
+      async play(stage: HTMLElement) {
+        const mangas = ['Dandadan', 'One Piece', 'Kagurabachi'].map((title) => ({
+          cover: stage.querySelector(`.cover[data-title="${title}"]`)!,
+          page: stage.querySelector(`.manga[data-title="${title}"]`)!,
+        }));
+        for (let turn = 0; ; turn++) {
+          const { cover, page } = mangas[turn % mangas.length];
+          const chapters = [...page.querySelectorAll('.chapters p')].slice(0, 3);
+
+          await this.wait(2200);
+          cover.classList.add('pressed');
+          await this.wait(180);
+          cover.classList.remove('pressed');
+          cover.classList.add('open');
+          page.classList.add('open');
+          stage.dataset.show = 'manga';
+          await this.wait(1700);
+          for (const chapter of chapters) {
+            chapter.classList.add('saving');
+            await this.wait(600);
+          }
+          for (const chapter of chapters) {
+            chapter.classList.add('done');
+            await this.wait(240);
+          }
+          await this.wait(1400);
+
+          delete stage.dataset.show;
+          await this.wait(400);
+          cover.classList.remove('open');
+          page.classList.remove('open');
+          for (const chapter of chapters) chapter.classList.remove('saving', 'done');
+          await this.wait(1500);
+
+          stage.dataset.show = 'new';
+          await this.wait(4800);
+          delete stage.dataset.show;
+        }
+      }
+    },
+  );
+</script>

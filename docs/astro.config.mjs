@@ -1,18 +1,18 @@
 import { defineConfig } from 'astro/config';
-import tailwindcss from '@tailwindcss/vite';
 import mdx from '@astrojs/mdx';
-import react from '@astrojs/react';
+
+const base = '/atahon';
 
 export default defineConfig({
   site: 'https://diogorainhalopes.github.io',
-  base: '/atahon',
-  vite: {
-    plugins: [tailwindcss()],
-  },
-  integrations: [mdx(), react()],
-  markdown: {
-    shikiConfig: {
-      theme: 'github-dark-default',
-    },
+  base,
+  integrations: [mdx()],
+  markdown: { shikiConfig: { theme: 'github-dark-default' } },
+  // Pages that were merged into others.
+  redirects: {
+    '/docs/repositories': `${base}/docs/extensions/`,
+    '/docs/smart-downloads': `${base}/docs/downloads/`,
+    '/docs/how-it-works': `${base}/docs/`,
+    '/docs/compression': `${base}/docs/downloads/`,
   },
 });

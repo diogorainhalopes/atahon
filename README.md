@@ -10,8 +10,6 @@
 
 <img src=".github/screenshots.webp" alt="Four screens of Atahon: the library, a manga with its chapters, the reader, and new chapters by day" />
 
-<sub>These screenshots show the next version, 0.7.0.</sub>
-
 </div>
 
 ## What it does
