@@ -16,9 +16,9 @@ If you stop before finishing, comment with what is left and put `status: ready` 
 
 An issue without a status label is waiting for something in its "Depends on" list. Once those are closed, anyone with write access can mark it `status: ready`.
 
-The maintainer reviews critical changes personally: stored library data and
-migrations, extension trust, app permissions, secrets, the release workflow, the
-license and the design direction. Only the maintainer decides
+The maintainer reviews critical changes personally: extension trust and signing,
+app permissions, secrets, the release workflow, the license, the logo and the
+design direction. Only the maintainer decides
 `status: needs decision` issues and approves releases.
 
 ### Writing an issue
@@ -41,7 +41,7 @@ start on it.
 You need Node.js 22, JDK 21 and the Android SDK. See [BUILD.md](BUILD.md) for details.
 
 ```sh
-make setup      # install dependencies
+npm ci          # install dependencies
 make android    # build and run on a device or emulator
 make lint       # ESLint and TypeScript
 make test       # Jest
