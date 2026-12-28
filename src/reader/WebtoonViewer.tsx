@@ -7,6 +7,12 @@ import { ContinuousPageImage } from './ContinuousPageImage';
 import { ChapterTransitionPage } from './ChapterTransitionPage';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+/** Without a layout change for this long, movement comes from the reader, also when it is not a drag (TalkBack, a mouse). */
+const SETTLED_MS = 1000;
+
+export interface WebtoonViewerRef {
+  seekTo: (page: number) => void;
+}
 
 type ListItem =
   | { type: 'transition'; direction: 'prev' | 'next'; key: string }
@@ -28,7 +34,7 @@ interface WebtoonViewerProps {
   connectPages?: boolean;
 }
 
-export const WebtoonViewer = forwardRef<FlashListRef<any>, WebtoonViewerProps>(function WebtoonViewer(
+export const WebtoonViewer = forwardRef<WebtoonViewerRef, WebtoonViewerProps>(function WebtoonViewer(
   {
     pages,
     initialPage,
@@ -46,7 +52,29 @@ export const WebtoonViewer = forwardRef<FlashListRef<any>, WebtoonViewerProps>(f
   ref,
 ) {
   const listRef = useRef<FlashListRef<ListItem>>(null);
-  useImperativeHandle(ref, () => listRef.current!);
+  // Pages change height as their pictures load, which moves the list away from the page it opened on.
+  // Until the reader moves, that page is held in place and nothing counts as reading.
+  const moved = useRef(false);
+  const lastLayout = useRef(Date.now());
+
+  const holdOpeningPage = useCallback(() => {
+    lastLayout.current = Date.now();
+    if (moved.current) return;
+    const layout = listRef.current?.getLayout(initialPage + 1);
+    if (layout) listRef.current?.scrollToOffset({ offset: layout.y, animated: false, skipFirstItemOffset: false });
+  }, [initialPage]);
+
+  const startMoving = useCallback(() => {
+    moved.current = true;
+  }, []);
+
+  useImperativeHandle(ref, () => ({
+    seekTo: (page) => {
+      moved.current = true;
+      // The first item is the way to the previous chapter.
+      listRef.current?.scrollToIndex({ index: page + 1, animated: true });
+    },
+  }));
 
   // Build data array with transition pages
   const data: ListItem[] = [
@@ -93,6 +121,8 @@ export const WebtoonViewer = forwardRef<FlashListRef<any>, WebtoonViewerProps>(f
 
   const onViewableItemsChanged = useCallback(
     ({ viewableItems }: { viewableItems: ViewToken<ListItem>[] }) => {
+      if (!moved.current && Date.now() - lastLayout.current < SETTLED_MS) return;
+      moved.current = true;
       const firstPage = viewableItems.find((v) => v.item.type === 'page');
       if (firstPage && firstPage.item.type === 'page') {
         onPageChange(firstPage.item.page.index);
@@ -110,6 +140,8 @@ export const WebtoonViewer = forwardRef<FlashListRef<any>, WebtoonViewerProps>(f
       initialScrollIndex={initialPage + 1}
       viewabilityConfig={{ itemVisiblePercentThreshold: 50 }}
       onViewableItemsChanged={onViewableItemsChanged}
+      onContentSizeChange={holdOpeningPage}
+      onScrollBeginDrag={startMoving}
       showsVerticalScrollIndicator={false}
       getItemType={(item) => item.type}
     />
