@@ -51,6 +51,7 @@ import {
   useFetchChapterList,
   useFetchMangaDetails,
   useLastReadChapter,
+  useLibraryManga,
   useMangaChapters,
   useMangaDetail,
   useToggleLibrary,
@@ -59,6 +60,7 @@ import {
 import { useDownloadStore } from '@stores/downloadStore';
 import { useSettingsStore } from '@stores/settingsStore';
 import { shortChapter } from '@utils/chapterTitle';
+import { findTwin } from '@utils/titleMatch';
 import { requestNotificationPermission } from '@utils/notificationPermission';
 
 type Show = 'all' | 'unread' | 'downloaded';
@@ -153,7 +155,10 @@ function MangaDetail({ manga }: { manga: Manga }) {
   const { data: lastRead } = useLastReadChapter(manga.id);
   const { data: buckets } = useCategoryIdsForManga(manga.id);
   const { data: extensions } = useInstalledExtensions();
-  const source = extensions?.flatMap((ext) => ext.sources).find((s) => s.id === manga.sourceId);
+  const sources = extensions?.flatMap((ext) => ext.sources);
+  const source = sources?.find((s) => s.id === manga.sourceId);
+  const { data: library } = useLibraryManga();
+  const twin = useMemo(() => findTwin(manga, library ?? []), [manga, library]);
 
   const fetchDetails = useFetchMangaDetails();
   const fetchChapters = useFetchChapterList();
@@ -173,6 +178,7 @@ function MangaDetail({ manga }: { manga: Manga }) {
   const [viewOpen, setViewOpen] = useState(false);
   const [bucketsOpen, setBucketsOpen] = useState(false);
   const [removing, setRemoving] = useState<number[] | null>(null);
+  const [addingTwin, setAddingTwin] = useState(false);
   const [deleting, setDeleting] = useState<Chapter | null>(null);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const selecting = selected.size > 0;
@@ -266,6 +272,10 @@ function MangaDetail({ manga }: { manga: Manga }) {
   };
   const changeLibrary = () => {
     if (manga.inLibrary) return setRemoving([manga.id]);
+    if (twin) return setAddingTwin(true);
+    addToLibrary();
+  };
+  const addToLibrary = () => {
     toggleLibrary.mutate({ mangaId: manga.id, inLibrary: true });
     // The library is checked in the background, and this is how the user hears of it.
     if (useSettingsStore.getState().libraryUpdateInterval > 0) requestNotificationPermission();
@@ -466,6 +476,19 @@ function MangaDetail({ manga }: { manga: Manga }) {
           onPress: () =>
             deleting &&
             deleteDownload.mutate({ chapterId: deleting.id, mangaId: manga.id }, { onSettled: () => setDeleting(null) }),
+        }}
+      />
+      <Dialog
+        visible={addingTwin}
+        onClose={() => setAddingTwin(false)}
+        title="Already in your library"
+        message={`You have this manga from ${sources?.find((s) => s.id === twin?.sourceId)?.name ?? 'another source'}. Adding it again keeps separate progress for each.`}
+        confirm={{
+          label: 'Add anyway',
+          onPress: () => {
+            setAddingTwin(false);
+            addToLibrary();
+          },
         }}
       />
       {dialogs}

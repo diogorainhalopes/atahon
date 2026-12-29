@@ -12,23 +12,21 @@ import {
   IconButton,
   SearchField,
   Segmented,
-  showToast,
   TopBar,
 } from '@ui';
-import type { Filter, SManga } from '@/types/extensions';
+import type { Filter } from '@/types/extensions';
 import { CoverCard, useCoverGrid } from '@components/CoverCard';
-import { useOpenManga, type Rect } from '@components/CoverFlight';
 import FilterSheet from '@components/FilterSheet';
 import { useTabBarSpace } from '@components/TabBar';
+import { useOpenFromSource } from '@components/useOpenFromSource';
 import { useLibrarySourceUrls } from '@queries/manga';
 import {
   useLatestUpdates,
   usePopularManga,
   useSearchManga,
   useSourceFilters,
-  useUpsertBrowseManga,
+  withoutRepeats,
 } from '@queries/sources';
-import { Logger } from '@utils/logger';
 
 type Feed = 'popular' | 'latest';
 
@@ -48,15 +46,15 @@ function explain(error: Error | null): { title: string; message: string } {
 }
 
 export default function SourceScreen() {
-  const { sourceId, name } = useLocalSearchParams<{ sourceId: string; name: string }>();
-  const openManga = useOpenManga();
+  const { sourceId, name, query: asked } = useLocalSearchParams<{ sourceId: string; name: string; query?: string }>();
+  const open = useOpenFromSource();
   const grid = useCoverGrid(3);
   const paddingBottom = useTabBarSpace();
 
   const [feed, setFeed] = useState<Feed>('popular');
   /** Null while the search field is closed. */
-  const [typed, setTyped] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
+  const [typed, setTyped] = useState<string | null>(asked ?? null);
+  const [query, setQuery] = useState(asked ?? '');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<Filter[]>([]);
 
@@ -67,7 +65,6 @@ export default function SourceScreen() {
 
   const { data: libraryUrls } = useLibrarySourceUrls(sourceId);
   const { data: sourceFilters, isLoading: filtersLoading } = useSourceFilters(sourceId);
-  const upsert = useUpsertBrowseManga();
   const filterList = useMemo(() => ({ filters }), [filters]);
 
   const searching = query.length > 0 || filters.length > 0;
@@ -76,27 +73,7 @@ export default function SourceScreen() {
   const search = useSearchManga(sourceId, query, searching, filterList);
   const active = searching ? search : feed === 'latest' ? latest : popular;
 
-  const mangas = useMemo(() => {
-    // Sources repeat entries when their list moves between two pages.
-    const byUrl = new Map((active.data?.pages ?? []).flatMap((p) => p.mangas).map((m) => [m.url, m]));
-    return [...byUrl.values()];
-  }, [active.data]);
-
-  const open = async (m: SManga, from: Rect) => {
-    try {
-      const id = await upsert.mutateAsync({
-        sourceId,
-        sourceUrl: m.url,
-        title: m.title,
-        thumbnailUrl: m.thumbnail_url,
-        memo: m.memo,
-      });
-      openManga({ id, thumbnailUrl: m.thumbnail_url }, from);
-    } catch (e) {
-      Logger.error('Browse', 'upsert failed', e);
-      showToast('Could not open this manga');
-    }
-  };
+  const mangas = useMemo(() => withoutRepeats((active.data?.pages ?? []).flatMap((p) => p.mangas)), [active.data]);
 
   const problem = explain(active.error);
 
@@ -104,7 +81,7 @@ export default function SourceScreen() {
     <View style={styles.screen}>
       <TopBar title={typed === null ? (name ?? 'Browse') : undefined}>
         {typed !== null && (
-          <SearchField label="Search" value={typed} onChangeText={setTyped} autoFocus style={styles.search} />
+          <SearchField label="Search" value={typed} onChangeText={setTyped} autoFocus={!asked} style={styles.search} />
         )}
         <IconButton
           icon={typed === null ? MagnifyingGlass : X}
@@ -151,7 +128,7 @@ export default function SourceScreen() {
               uri={item.thumbnail_url}
               width={grid.coverWidth}
               badge={libraryUrls?.has(item.url) ? 'In library' : undefined}
-              onPress={(from) => open(item, from)}
+              onPress={(from) => open(sourceId, item, from)}
             />
           )}
           onEndReached={() => {

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Compass, PuzzlePiece } from '@icons';
+import { Compass, MagnifyingGlass, PuzzlePiece } from '@icons';
 import { color } from '@theme';
 import { EmptyState, IconButton, ListRow, RowsSkeleton, TabHeader } from '@ui';
 import { SourceIcon } from '@components/SourceIcon';
@@ -29,6 +29,7 @@ export default function BrowseScreen() {
   return (
     <View style={styles.screen}>
       <TabHeader title="Browse">
+        <IconButton icon={MagnifyingGlass} label="Search" onPress={() => router.push('/search')} />
         <IconButton icon={PuzzlePiece} label="Extensions" onPress={() => router.push('/extensions')} />
       </TabHeader>
       {isLoading ? (

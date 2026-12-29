@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ExtensionBridge } from 'extension-bridge';
-import type { ExtensionInfo } from '@/types/extensions';
+import type { ExtensionInfo, SourceInfo } from '@/types/extensions';
 import type { ExtensionRepo } from '@db/schema';
+import { useSourceStore } from '@stores/sourceStore';
 import {
   addRepo,
   getAllRepos,
@@ -89,6 +90,17 @@ export function useInstalledExtensions() {
     queryFn: () => ExtensionBridge.getInstalledExtensions(),
     staleTime: 30_000,
   });
+}
+
+/** The sources that are installed and turned on. */
+export function useEnabledSources(): { data: SourceInfo[]; isLoading: boolean } {
+  const { data: extensions, isLoading } = useInstalledExtensions();
+  const enabledIds = useSourceStore((s) => s.enabledSourceIds);
+  const data = useMemo(
+    () => (extensions ?? []).flatMap((ext) => ext.sources).filter((source) => enabledIds.includes(source.id)),
+    [extensions, enabledIds],
+  );
+  return { data, isLoading };
 }
 
 export function useInstallExtension() {
