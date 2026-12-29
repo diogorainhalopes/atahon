@@ -3,7 +3,7 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
 import { useQueryClient } from '@tanstack/react-query';
-import { Books, FolderOpen, FunnelSimple, SlidersHorizontal, Stack, Trash } from '@icons';
+import { Books, FolderOpen, FunnelSimple, MagnifyingGlass, SlidersHorizontal, Stack, Trash } from '@icons';
 import { color, space } from '@theme';
 import { Cover, CoverGridSkeleton, EmptyState, IconButton, ListRow, TabHeader, Text } from '@ui';
 import { BucketPickerModal } from '@components/BucketPickerModal';
@@ -129,6 +129,7 @@ export default function LibraryScreen() {
         />
       ) : (
         <TabHeader title="Library" note={library?.length ? String(library.length) : undefined}>
+          <IconButton icon={MagnifyingGlass} label="Search" onPress={() => router.push('/search')} />
           <IconButton icon={Stack} label="Buckets" onPress={() => router.push('/buckets')} />
           <IconButton
             icon={SlidersHorizontal}

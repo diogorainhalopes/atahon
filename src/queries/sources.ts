@@ -1,9 +1,10 @@
-import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueries, useQuery } from '@tanstack/react-query';
 import ExtensionBridge from 'extension-bridge';
-import type { FilterList, MangasPage } from '@/types/extensions';
+import type { FilterList, MangasPage, SManga, SourceInfo } from '@/types/extensions';
 import { db } from '@db/client';
 import { manga } from '@db/schema';
 import { and, eq } from 'drizzle-orm';
+import { createLimiter } from '@utils/limiter';
 
 // ─── Query keys ───────────────────────────────────────────────────────────────
 
@@ -13,6 +14,7 @@ export const sourceKeys = {
   latest: (sourceId: string) => [...sourceKeys.all, sourceId, 'latest'] as const,
   search: (sourceId: string, query: string) =>
     [...sourceKeys.all, sourceId, 'search', query] as const,
+  firstResults: (sourceId: string, query: string) => [...sourceKeys.all, sourceId, 'firstResults', query] as const,
   filters: (sourceId: string) => [...sourceKeys.all, sourceId, 'filters'] as const,
 };
 
@@ -59,6 +61,45 @@ export function useSearchManga(
     staleTime: 5 * 60_000,
     enabled: enabled && (query.length > 0 || activeFilters.filters.length > 0),
   });
+}
+
+/** So a phone with many sources does not open a hundred connections at once. */
+const takeTurn = createLimiter(6);
+
+/** The first page of results from every source, in the order in which they answered. */
+export function useSearchEverywhere(sources: SourceInfo[], query: string) {
+  const results = useQueries({
+    queries: sources.map((source) => ({
+      queryKey: sourceKeys.firstResults(source.id, query),
+      // Using the signal drops the sources still in line when the search changes.
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        takeTurn(() => ExtensionBridge.searchManga(source.id, 1, query, { filters: [] }), signal),
+      enabled: query.length > 0,
+      retry: false,
+      staleTime: 5 * 60_000,
+    })),
+  });
+
+  const all = sources.map((source, i) => ({ source, result: results[i] }));
+  const answered = all
+    .filter(({ result }) => result.isSuccess)
+    // Later answers go below, so nothing moves under the finger.
+    .sort((a, b) => a.result.dataUpdatedAt - b.result.dataUpdatedAt)
+    .map(({ source, result }) => ({ source, mangas: withoutRepeats(result.data?.mangas ?? []) }));
+  const failed = all.filter(({ result }) => result.isError && !result.isFetching);
+
+  return {
+    found: answered.filter(({ mangas }) => mangas.length > 0),
+    empty: answered.filter(({ mangas }) => mangas.length === 0).map(({ source }) => source),
+    failed: failed.map(({ source }) => source),
+    searching: all.filter(({ result }) => result.isFetching).length,
+    retry: () => failed.forEach(({ result }) => result.refetch()),
+  };
+}
+
+/** Sources repeat entries when their list moves between two pages. */
+export function withoutRepeats(mangas: SManga[]): SManga[] {
+  return [...new Map(mangas.map((m) => [m.url, m])).values()];
 }
 
 export function useSourceFilters(sourceId: string) {
