@@ -1,7 +1,7 @@
 ---
 layout: ../../layouts/DocsLayout.astro
 title: Your library
-description: The manga you follow, what is new, and what you have read.
+description: The manga you follow, how to find more, what is new, and what you have read.
 ---
 
 import Note from '../../components/Note.astro';
@@ -16,6 +16,12 @@ Open a manga and tap **Add**. In the library, the number on a cover is how many 
 The card at the top opens the chapter you were reading, at the page where you stopped.
 
 </Shot>
+
+## Search everywhere
+
+From version 0.8.0, the search button in the library and in **Browse** looks through your library and every source you turned on. Your own manga show while you type, also without a connection. Each source adds its results when it answers. Tap a source's name to see everything it found.
+
+If you add a manga that you already have from another source, Atahon asks first, because each copy keeps its own progress. It compares titles, so it does not notice a manga that has another name there.
 
 ## Change the view
 
@@ -34,6 +40,19 @@ Atahon checks your library every 12 hours and sends a notification when somethin
 In **Settings**, choose how often to check, or do it only on Wi-Fi or while charging. Android decides the exact time.
 
 </Shot>
+
+## When a source stops working
+
+Sites close or break, and then a manga gets no new chapters. From version 0.8.0, Atahon tells you in the library when a source has failed for three days, or when its extension is not installed. Tap **Fix** to see which manga are affected.
+
+1. Choose a manga. Atahon looks for it on the other sources you turned on, and shows how far each one goes and how many of your read chapters it has.
+2. If it is not found, change the title at the top. Sources can use different ones.
+3. Tap the right one. You see what will happen before anything changes.
+4. Tap **Move**.
+
+Your read chapters, page, history, buckets and smart download move with it. Read chapters that the new source does not have, or that cannot be told apart, are not carried over, and the preview says how many. Downloads stay under **Downloads**, unless you choose to delete them.
+
+You can also move a manga that still works: open it from your library and tap the two arrows at the top right.
 
 ## History
 
