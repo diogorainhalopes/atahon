@@ -1,6 +1,7 @@
 import ExtensionBridge from 'extension-bridge';
-import { getLibraryManga } from '@db/queries/manga';
+import { getLibraryManga, markMangaFailing } from '@db/queries/manga';
 import type { Chapter, Manga } from '@db/schema';
+import { online } from '@utils/downloadNetwork';
 import { Logger } from '@utils/logger';
 import { refreshChapters } from './refreshChapters';
 
@@ -50,20 +51,26 @@ async function run(olderThan: number): Promise<LibraryUpdate> {
 
 async function updateSource(mangas: Manga[], result: LibraryUpdate): Promise<void> {
   let failures = 0;
-  let failed = false;
+  const failed: Manga[] = [];
+  let worked = false;
   for (const manga of mangas) {
     try {
       const chapters = await refreshChapters(manga);
       failures = 0;
+      worked = true;
       // The first list of a manga is not news.
       if (manga.lastUpdatedAt && chapters.length > 0) result.news.push({ manga, chapters });
     } catch (e) {
-      failed = true;
+      failed.push(manga);
       Logger.warn('LibraryUpdate', `Could not check manga ${manga.id}:`, e);
       if (++failures === GIVE_UP_AFTER) break;
     }
   }
-  if (failed) result.failedSources++;
+  if (failed.length === 0) return;
+  result.failedSources++;
+  // Without a connection, nothing is known about the source. When none of its manga worked, the
+  // ones that were not tried are in the same trouble.
+  if (await online()) await markMangaFailing((worked ? failed : mangas).map((m) => m.id));
 }
 
 export function describeUpdate({ news, failedSources }: LibraryUpdate): string {

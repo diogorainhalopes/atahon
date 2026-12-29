@@ -2,10 +2,10 @@ jest.mock('@react-native-async-storage/async-storage', () => require('@react-nat
 jest.mock('expo-task-manager', () => ({ defineTask: jest.fn() }));
 jest.mock('expo-background-task', () => ({ registerTaskAsync: jest.fn(), unregisterTaskAsync: jest.fn(), BackgroundTaskResult: {} }));
 jest.mock('expo-battery', () => ({ BatteryState: { UNPLUGGED: 1, CHARGING: 2, FULL: 3 }, getBatteryStateAsync: jest.fn(async () => 2) }));
-jest.mock('@utils/downloadNetwork', () => ({ onWifi: jest.fn(async () => true) }));
+jest.mock('@utils/downloadNetwork', () => ({ onWifi: jest.fn(async () => true), online: jest.fn(async () => true) }));
 jest.mock('@db/client', () => ({ runMigrations: jest.fn() }));
 jest.mock('@queries/manga', () => ({ mangaKeys: { all: [] } }));
-jest.mock('@db/queries/manga', () => ({ getLibraryManga: jest.fn() }));
+jest.mock('@db/queries/manga', () => ({ getLibraryManga: jest.fn(), markMangaFailing: jest.fn(async () => {}) }));
 jest.mock('@/library/refreshChapters', () => ({ refreshChapters: jest.fn() }));
 jest.mock('extension-bridge', () => ({
   __esModule: true,
@@ -17,11 +17,11 @@ jest.mock('extension-bridge', () => ({
 
 import * as Battery from 'expo-battery';
 import ExtensionBridge from 'extension-bridge';
-import { getLibraryManga } from '@db/queries/manga';
+import { getLibraryManga, markMangaFailing } from '@db/queries/manga';
 import { checkForNewChapters } from '@/library/backgroundTask';
 import { refreshChapters } from '@/library/refreshChapters';
 import { useSettingsStore } from '@stores/settingsStore';
-import { onWifi } from '@utils/downloadNetwork';
+import { online, onWifi } from '@utils/downloadNetwork';
 
 const HOUR = 3600;
 const now = Math.floor(Date.now() / 1000);
@@ -62,6 +62,26 @@ it('leaves a source that is down and still checks the others', async () => {
 
   expect(checked().filter((id) => id < 6)).toEqual([1, 2, 3]);
   expect(ExtensionBridge.notifyNewChapters).toHaveBeenCalledWith('1 new chapter', ['Manga 6: Chapter 2']);
+});
+
+it('remembers which manga could not be checked, but not while offline', async () => {
+  jest.mocked(getLibraryManga).mockResolvedValue([
+    ...[1, 2, 3, 4, 5].map((id) => manga(id, 'down', 20)), manga(6, 'good', 20), manga(7, 'good', 20),
+  ] as never);
+  jest.mocked(refreshChapters).mockImplementation(async (m) => {
+    if (m.sourceId === 'down' || m.id === 7) throw new Error('HTTP 404');
+    return [];
+  });
+  await checkForNewChapters();
+  const marked = jest.mocked(markMangaFailing).mock.calls.map(([ids]) => ids);
+  // The source that is down counts for all of its manga; the other one works, so only for the one that failed.
+  expect(marked).toHaveLength(2);
+  expect(marked).toEqual(expect.arrayContaining([[1, 2, 3, 4, 5], [7]]));
+
+  jest.mocked(markMangaFailing).mockClear();
+  jest.mocked(online).mockResolvedValue(false);
+  await checkForNewChapters();
+  expect(markMangaFailing).not.toHaveBeenCalled();
 });
 
 it('waits for Wi-Fi and for a charger when asked to, and does nothing when off', async () => {

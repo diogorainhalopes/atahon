@@ -26,6 +26,8 @@ export const manga = sqliteTable(
     inLibrary: integer('in_library', { mode: 'boolean' }).notNull().default(false),
     libraryAddedAt: integer('library_added_at'), // unix timestamp
     lastUpdatedAt: integer('last_updated_at'), // when the source was last asked for chapters
+    failingSince: integer('failing_since'), // first of the checks that failed in a row, null when the last one worked
+    failedAt: integer('failed_at'), // the last one that failed
     initialized: integer('initialized', { mode: 'boolean' }).notNull().default(false),
     smartDownloads: integer('smart_downloads', { mode: 'boolean' }).notNull().default(false),
     lastReadChapterId: integer('last_read_chapter_id'), // chapter.id

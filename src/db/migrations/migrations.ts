@@ -67,6 +67,13 @@ export const migrationJournal = {
       tag: '0007_chapter_read_at',
       breakpoints: true,
     },
+    {
+      idx: 8,
+      version: '7',
+      when: 1700000008000,
+      tag: '0008_failing_checks',
+      breakpoints: true,
+    },
   ],
 };
 
@@ -185,6 +192,10 @@ export const migrationStatements = {
   `,
   '0007_chapter_read_at': `
     ALTER TABLE chapter ADD COLUMN read_at INTEGER;
+  `,
+  '0008_failing_checks': `
+    ALTER TABLE manga ADD COLUMN failing_since INTEGER;
+    ALTER TABLE manga ADD COLUMN failed_at INTEGER;
   `,
 };
 

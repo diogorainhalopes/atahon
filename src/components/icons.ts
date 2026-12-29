@@ -7,6 +7,7 @@ export type { Icon, IconWeight } from 'phosphor-react-native';
 export { ArrowClockwise } from 'phosphor-react-native/src/icons/ArrowClockwise';
 export { ArrowDown } from 'phosphor-react-native/src/icons/ArrowDown';
 export { ArrowLeft } from 'phosphor-react-native/src/icons/ArrowLeft';
+export { ArrowsLeftRight } from 'phosphor-react-native/src/icons/ArrowsLeftRight';
 export { ArrowUp } from 'phosphor-react-native/src/icons/ArrowUp';
 export { Bell } from 'phosphor-react-native/src/icons/Bell';
 export { BookOpenText } from 'phosphor-react-native/src/icons/BookOpenText';

@@ -7,6 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { interpolate, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  ArrowsLeftRight,
   BookmarkSimple,
   DownloadSimple,
   Eye,
@@ -42,6 +43,7 @@ import { RemoveFromLibraryDialog } from '@components/RemoveFromLibraryDialog';
 import { SelectionActions, SelectionHeader } from '@components/Selection';
 import { useDownloadGuard } from '@components/useDownloadGuard';
 import type { Chapter, Manga } from '@db/schema';
+import { describeTrouble, sourceTrouble } from '@/library/sourceTrouble';
 import { useCoverTint } from '@hooks/useCoverTint';
 import { useCategoryIdsForManga } from '@queries/categories';
 import { useBulkEnqueueDownload, useCancelMangaDownloads, useDeleteDownload } from '@queries/downloads';
@@ -157,6 +159,7 @@ function MangaDetail({ manga }: { manga: Manga }) {
   const { data: extensions } = useInstalledExtensions();
   const sources = extensions?.flatMap((ext) => ext.sources);
   const source = sources?.find((s) => s.id === manga.sourceId);
+  const trouble = manga.inLibrary ? sourceTrouble(manga, sources && new Set(sources.map((s) => s.id))) : null;
   const { data: library } = useLibraryManga();
   const twin = useMemo(() => findTwin(manga, library ?? []), [manga, library]);
 
@@ -182,6 +185,7 @@ function MangaDetail({ manga }: { manga: Manga }) {
   const [deleting, setDeleting] = useState<Chapter | null>(null);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const selecting = selected.size > 0;
+  const findElsewhere = () => router.push({ pathname: '/move/[mangaId]', params: { mangaId: manga.id } });
 
   // ─── Loading from the source ───────────────────────────────────────
 
@@ -367,7 +371,12 @@ function MangaDetail({ manga }: { manga: Manga }) {
         )}
         <IconButton icon={SlidersHorizontal} label="View" dot={show !== 'all'} onPress={() => setViewOpen(true)} />
       </View>
-      {failed && (
+      {trouble && (
+        <Banner message={describeTrouble(trouble)}>
+          <Button label="Find elsewhere" kind="plain" compact onPress={findElsewhere} />
+        </Banner>
+      )}
+      {failed && !trouble && (
         <Banner message="Could not reach the source. The list may be out of date.">
           <Button label="Retry" kind="plain" compact onPress={refresh} />
         </Banner>
@@ -434,7 +443,9 @@ function MangaDetail({ manga }: { manga: Manga }) {
                 {manga.title}
               </Text>
             </Animated.View>
-            <TopBar clear />
+            <TopBar clear>
+              {manga.inLibrary && <IconButton icon={ArrowsLeftRight} label="Move to another source" floating onPress={findElsewhere} />}
+            </TopBar>
           </>
         )}
       </View>
@@ -530,8 +541,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     justifyContent: 'center',
-    paddingLeft: 60,
-    paddingRight: space.lg,
+    paddingHorizontal: 60,
     backgroundColor: color.ink,
   },
   sheet: { paddingHorizontal: space.xl },

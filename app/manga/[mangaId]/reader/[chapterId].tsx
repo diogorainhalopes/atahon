@@ -121,6 +121,9 @@ export default function ReaderScreen() {
     toggleOverlay();
   }, [toggleOverlay]);
 
+  // The place can come from another source, which may split the chapter into fewer pages.
+  const startPage = Math.min(chapter?.lastPageRead ?? 0, Math.max(0, pages.length - 1));
+
   if (chapterLoading || isOfflineChecking || (pagesLoading && pages.length === 0)) {
     return (
       <View style={styles.screen}>
@@ -155,7 +158,7 @@ export default function ReaderScreen() {
             ref={webtoonRef}
             pages={pages}
             currentPage={currentPage}
-            initialPage={chapter.lastPageRead}
+            initialPage={startPage}
             currentChapterName={chapter.name}
             prevChapter={prevChapter}
             nextChapter={nextChapter}
@@ -172,7 +175,7 @@ export default function ReaderScreen() {
             ref={pagerRef}
             pages={pages}
             currentPage={currentPage}
-            initialPage={chapter.lastPageRead}
+            initialPage={startPage}
             readingMode={readingMode}
             scaleType={scaleType}
             currentChapterName={chapter.name}
