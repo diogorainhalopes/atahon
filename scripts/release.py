@@ -14,6 +14,10 @@ import subprocess
 import sys
 
 
+# Lines that git and GitHub add to a commit message. They name people and must not reach the notes.
+HIDDEN_LINE = re.compile(r"(co-authored-by|signed-off-by|claude-session|closes|fixes):?\s|-{3,}$", re.IGNORECASE)
+
+
 def run(cmd: str) -> str:
     result = subprocess.run(cmd, shell=True, capture_output=True, text=True)
     return result.stdout.strip()
@@ -53,7 +57,7 @@ def get_commits_since(tag: str | None) -> list[tuple[str, list[str]]]:
         subject = lines[0].strip()
         if not subject:
             continue
-        body_lines = [l.strip() for l in lines[1:] if l.strip()]
+        body_lines = [l.strip() for l in lines[1:] if l.strip() and not HIDDEN_LINE.match(l.strip())]
         commits.append((subject, body_lines))
     return commits
 
