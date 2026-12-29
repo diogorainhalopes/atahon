@@ -46,7 +46,9 @@ Pull requests run the first two. The app itself is built once a day from `main` 
 
 ## Releases
 
-The maintainer starts the **Release APK** workflow on GitHub. It runs the checks, picks the version from the commits since the last release, builds and signs the APKs, and publishes them with their checksums.
+1. `python3 scripts/release.py version` shows the next version. It comes from the commits since the last release.
+2. Write what changed for the people who use the app in `release-notes/<version>.md`, without the `v`, and merge it.
+3. The maintainer starts the **Release APK** workflow on GitHub. It runs the checks, builds and signs the APKs, and publishes them with those notes and their checksums. It stops before building if the notes are missing.
 
 ## When something fails
 

@@ -45,14 +45,19 @@ jobs:
 
       - run: npm ci
 
-      - name: Work out the version and the notes
+      - name: Work out the version and find its notes
         id: version
         run: |
           version=$(python scripts/release.py version)
           code=$(python scripts/release.py code)
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          notes="release-notes/${version#v}.md"
+          if [ ! -s "$notes" ]; then
+            echo "::error::Write $notes first. The release shows it."
+            exit 1
+          fi
           mkdir release
-          { python scripts/release.py notes; cat scripts/which-apk.md; } > release/notes.md
+          cat "$notes" scripts/which-apk.md > release/notes.md
           VERSION="${version#v}" CODE="$code" node -e "
             const fs = require('fs');
             const app = JSON.parse(fs.readFileSync('app.json', 'utf8'));
