@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { color, duration, ease, radius, space, spring } from '@theme';
 import { Pressable } from 'react-native';
+import { EscapeKey } from './EscapeKey';
 import { Text } from './Text';
 import { useMounted } from './useMounted';
 
@@ -108,6 +109,7 @@ export function Sheet({ visible, onClose, title, children, footer, seeThrough = 
 
   return (
     <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType="none" onRequestClose={onClose}>
+      <EscapeKey onPress={onClose} />
       <GestureHandlerRootView style={styles.root}>
         <Animated.View style={[StyleSheet.absoluteFill, scrimStyle]}>
           <Pressable

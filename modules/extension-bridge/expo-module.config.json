@@ -1,6 +1,9 @@
 {
   "platforms": ["android"],
   "android": {
-    "modules": ["com.atahon.extensionbridge.ExtensionBridgeModule"]
+    "modules": [
+      "com.atahon.extensionbridge.ExtensionBridgeModule",
+      "com.atahon.extensionbridge.EscapeKeyModule"
+    ]
   }
 }
