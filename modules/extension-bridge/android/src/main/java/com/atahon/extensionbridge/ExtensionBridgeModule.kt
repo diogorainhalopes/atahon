@@ -1,6 +1,7 @@
 package com.atahon.extensionbridge
 
 import expo.modules.kotlin.functions.Coroutine
+import eu.kanade.tachiyomi.source.online.HttpSource
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import kotlinx.coroutines.runBlocking
@@ -180,5 +181,10 @@ class ExtensionBridgeModule : Module() {
         "isConfigurable" to src.isConfigurable,
         "isNsfw"         to false,
         "versionId"      to 0,
+        "headers"        to coverHeaders(src.instance),
     )
+
+    /** For loading covers. An extension can fail here with an Error too, and then has none. */
+    private fun coverHeaders(source: Any): Map<String, String> =
+        runCatching { (source as? HttpSource)?.headers?.toMap() }.getOrNull().orEmpty()
 }

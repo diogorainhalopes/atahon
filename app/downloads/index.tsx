@@ -28,6 +28,7 @@ interface ChapterEntry {
 interface MangaGroup {
   mangaId: number;
   title: string;
+  sourceId: string;
   thumbnailUrl: string | null;
   chapters: ChapterEntry[];
 }
@@ -88,8 +89,8 @@ export default function DownloadsScreen() {
 
   const groups = useMemo(() => {
     const byManga = new Map<number, MangaGroup>();
-    const add = (row: { mangaId: number; mangaTitle: string; thumbnailUrl: string | null; chapterId: number; chapterName: string }, done: boolean) => {
-      const group = byManga.get(row.mangaId) ?? { mangaId: row.mangaId, title: row.mangaTitle, thumbnailUrl: row.thumbnailUrl, chapters: [] };
+    const add = (row: { mangaId: number; mangaTitle: string; sourceId: string; thumbnailUrl: string | null; chapterId: number; chapterName: string }, done: boolean) => {
+      const group = byManga.get(row.mangaId) ?? { mangaId: row.mangaId, title: row.mangaTitle, sourceId: row.sourceId, thumbnailUrl: row.thumbnailUrl, chapters: [] };
       group.chapters.push({ chapterId: row.chapterId, mangaId: row.mangaId, chapterName: row.chapterName, done });
       byManga.set(row.mangaId, group);
     };
@@ -127,7 +128,7 @@ export default function DownloadsScreen() {
     return (
       <Animated.View exiting={listMotion.exiting} style={styles.group}>
         <ListRow
-          leading={<Cover uri={group.thumbnailUrl} title={group.title} width={46} />}
+          leading={<Cover uri={group.thumbnailUrl} sourceId={group.sourceId} title={group.title} width={46} />}
           title={group.title}
           titleLines={2}
           subtitle={plural(group.chapters.length, 'chapter')}

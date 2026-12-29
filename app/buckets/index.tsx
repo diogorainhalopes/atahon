@@ -1,22 +1,22 @@
 import { useMemo, useState } from 'react';
 import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Plus, Stack } from '@icons';
 import { color, radius, space } from '@theme';
-import { Dialog, EmptyState, IconButton, Press, Text, TextField, TopBar } from '@ui';
+import { CoverImage, Dialog, EmptyState, IconButton, Press, Text, TextField, TopBar } from '@ui';
+import type { BucketCover } from '@db/queries/categories';
 import { useBucketPreviews, useCategories, useCategoryMangaCounts, useCreateCategory } from '@queries/categories';
 
 const TILES = [0, 1, 2, 3];
 
 /** Up to four covers, cut into the panels of a page. */
-function Panels({ covers }: { covers: string[] }) {
+function Panels({ covers }: { covers: BucketCover[] }) {
   return (
     <View style={styles.panels}>
       {TILES.map((i) => (
         <View key={i} style={styles.panel}>
-          {covers[i] && <Image source={{ uri: covers[i] }} contentFit="cover" style={StyleSheet.absoluteFill} accessible={false} />}
+          {covers[i] && <CoverImage uri={covers[i].uri} sourceId={covers[i].sourceId} />}
         </View>
       ))}
     </View>

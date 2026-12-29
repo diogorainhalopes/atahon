@@ -21,7 +21,7 @@ export default function TroubledMangaScreen() {
         keyExtractor={({ manga }) => String(manga.id)}
         renderItem={({ item: { manga, trouble } }) => (
           <ListRow
-            leading={<Cover uri={manga.thumbnailUrl} title={manga.title} width={46} />}
+            leading={<Cover uri={manga.thumbnailUrl} sourceId={manga.sourceId} title={manga.title} width={46} />}
             title={manga.title}
             subtitle={describeTrouble(trouble)}
             subtitleLines={2}

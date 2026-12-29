@@ -91,7 +91,7 @@ export default function LibraryScreen() {
     if (isList) {
       return (
         <ListRow
-          leading={<Cover uri={item.thumbnailUrl} title={item.title} width={46} />}
+          leading={<Cover uri={item.thumbnailUrl} sourceId={item.sourceId} title={item.title} width={46} />}
           title={item.title}
           titleLines={2}
           subtitle={total > 0 ? `${readCount} of ${total} read` : undefined}
@@ -112,6 +112,7 @@ export default function LibraryScreen() {
       <CoverCard
         title={item.title}
         uri={item.thumbnailUrl}
+        sourceId={item.sourceId}
         width={grid.coverWidth}
         unread={total - readCount}
         progress={total > 0 ? readCount / total : 0}

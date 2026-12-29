@@ -7,6 +7,7 @@ export interface ActiveDownload {
   chapterId: number;
   mangaId: number;
   mangaTitle: string;
+  sourceId: string;
   thumbnailUrl: string | null;
   chapterName: string;
   chapterNumber: number | null;
@@ -185,6 +186,7 @@ export async function getActiveDownloads(): Promise<ActiveDownload[]> {
       chapterId: downloadQueue.chapterId,
       mangaId: downloadQueue.mangaId,
       mangaTitle: manga.title,
+      sourceId: manga.sourceId,
       thumbnailUrl: manga.thumbnailUrl,
       chapterName: chapter.name,
       chapterNumber: chapter.chapterNumber,
@@ -252,6 +254,7 @@ export async function getCompletedDownloads(): Promise<
     chapterId: number;
     mangaId: number;
     mangaTitle: string;
+    sourceId: string;
     thumbnailUrl: string | null;
     chapterName: string;
     chapterNumber: number | null;
@@ -263,6 +266,7 @@ export async function getCompletedDownloads(): Promise<
       chapterId: chapter.id,
       mangaId: manga.id,
       mangaTitle: manga.title,
+      sourceId: manga.sourceId,
       thumbnailUrl: manga.thumbnailUrl,
       chapterName: chapter.name,
       chapterNumber: chapter.chapterNumber,

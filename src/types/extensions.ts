@@ -82,6 +82,8 @@ export interface SourceInfo {
   supportsLatest: boolean;
   isNsfw: boolean;
   versionId: number;
+  /** What the source sends with its requests. Only for installed sources. */
+  headers?: Record<string, string>;
 }
 
 // Extension (APK) metadata

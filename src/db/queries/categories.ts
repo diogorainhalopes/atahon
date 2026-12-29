@@ -64,14 +64,20 @@ export async function getCategoryIdsForManga(mangaId: number): Promise<number[]>
   return rows.map((r) => r.categoryId);
 }
 
+export interface BucketCover {
+  uri: string;
+  sourceId: string;
+}
+
 export async function getBucketPreviewThumbnails(
   categoryIds: number[],
-): Promise<Record<number, string[]>> {
+): Promise<Record<number, BucketCover[]>> {
   if (categoryIds.length === 0) return {};
 
   const rows = await db
     .select({
       categoryId: mangaCategory.categoryId,
+      sourceId: manga.sourceId,
       thumbnailUrl: manga.thumbnailUrl,
     })
     .from(mangaCategory)
@@ -79,12 +85,12 @@ export async function getBucketPreviewThumbnails(
     .where(inArray(mangaCategory.categoryId, categoryIds))
     .orderBy(asc(mangaCategory.categoryId), asc(manga.title));
 
-  const result: Record<number, string[]> = {};
+  const result: Record<number, BucketCover[]> = {};
   for (const row of rows) {
     if (!row.thumbnailUrl) continue;
     if (!result[row.categoryId]) result[row.categoryId] = [];
     if (result[row.categoryId].length < 4) {
-      result[row.categoryId].push(row.thumbnailUrl);
+      result[row.categoryId].push({ uri: row.thumbnailUrl, sourceId: row.sourceId });
     }
   }
   return result;

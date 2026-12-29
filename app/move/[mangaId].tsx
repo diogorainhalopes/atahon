@@ -113,7 +113,7 @@ function FindElsewhere({ manga, chapters }: { manga: Manga; chapters: Chapter[] 
           {candidates.map((candidate) => (
             <ListRow
               key={`${candidate.source.id} ${candidate.found.url}`}
-              leading={<Cover uri={candidate.found.thumbnail_url} title={candidate.found.title} width={64} />}
+              leading={<Cover uri={candidate.found.thumbnail_url} sourceId={candidate.source.id} title={candidate.found.title} width={64} />}
               title={candidate.found.title}
               titleLines={2}
               subtitle={`${candidate.source.name} · ${candidate.source.lang.toUpperCase()}\n${describeCandidate(candidate)}`}

@@ -21,7 +21,7 @@ export default function HistoryScreen() {
 
   const renderEntry = (entry: HistoryEntry) => (
     <ListRow
-      leading={<Cover uri={entry.thumbnailUrl} title={entry.mangaTitle} width={46} />}
+      leading={<Cover uri={entry.thumbnailUrl} sourceId={entry.sourceId} title={entry.mangaTitle} width={46} />}
       title={entry.mangaTitle}
       subtitle={`${shortChapter(entry.chapterName, entry.chapterNumber)} · ${formatTime(entry.readAt)}`}
       trailing={

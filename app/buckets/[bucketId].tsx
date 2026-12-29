@@ -42,7 +42,7 @@ export default function BucketScreen() {
           numColumns={grid.columns}
           keyExtractor={(item) => String(item.id)}
           renderItem={({ item }) => (
-            <CoverCard title={item.title} uri={item.thumbnailUrl} width={grid.coverWidth} onPress={(from) => openManga(item, from)} />
+            <CoverCard title={item.title} uri={item.thumbnailUrl} sourceId={item.sourceId} width={grid.coverWidth} onPress={(from) => openManga(item, from)} />
           )}
           contentContainerStyle={{ ...grid.padding, paddingBottom: insets.bottom + space.xl }}
         />

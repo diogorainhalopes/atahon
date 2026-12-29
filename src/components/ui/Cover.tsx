@@ -1,11 +1,13 @@
 import { memo } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { Image } from 'expo-image';
 import { color, COVER_RATIO, radius } from '@theme';
+import { CoverImage } from './CoverImage';
 import { Text } from './Text';
 
 export interface CoverProps {
   uri: string | null | undefined;
+  /** The source the manga is from. */
+  sourceId: string;
   title: string;
   width: number;
   onLoad?: () => void;
@@ -14,19 +16,11 @@ export interface CoverProps {
 }
 
 /** A manga cover, or its title when there is none. */
-export const Cover = memo(function Cover({ uri, title, width, onLoad, children, style }: CoverProps) {
+export const Cover = memo(function Cover({ uri, sourceId, title, width, onLoad, children, style }: CoverProps) {
   return (
     <View style={[styles.cover, { width, height: width * COVER_RATIO }, style]}>
       {uri ? (
-        <Image
-          source={{ uri }}
-          recyclingKey={uri}
-          contentFit="cover"
-          transition={120}
-          onLoad={onLoad}
-          style={StyleSheet.absoluteFill}
-          accessible={false}
-        />
+        <CoverImage uri={uri} sourceId={sourceId} transition={120} onLoad={onLoad} />
       ) : (
         <Text
           variant={width > 80 ? 'strong' : 'small'}

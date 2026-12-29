@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { FlashList } from '@shopify/flash-list';
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { interpolate, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,6 +23,7 @@ import {
   Banner,
   Button,
   Cover,
+  CoverImage,
   Dialog,
   EmptyState,
   IconButton,
@@ -150,8 +150,8 @@ function MangaDetail({ manga }: { manga: Manga }) {
   const router = useRouter();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const tint = useCoverTint(manga.thumbnailUrl);
-  const { flying, onCoverReady, flyBack } = useCoverLanding(manga.id, manga.thumbnailUrl);
+  const tint = useCoverTint(manga.thumbnailUrl, manga.sourceId);
+  const { flying, onCoverReady, flyBack } = useCoverLanding(manga);
 
   const { data: chapters } = useMangaChapters(manga.id);
   const { data: lastRead } = useLastReadChapter(manga.id);
@@ -297,13 +297,13 @@ function MangaDetail({ manga }: { manga: Manga }) {
     <View>
       {manga.thumbnailUrl && (
         <View style={[styles.backdrop, { height: top + 260 }]}>
-          <Image source={{ uri: manga.thumbnailUrl }} blurRadius={30} contentFit="cover" style={StyleSheet.absoluteFill} accessible={false} />
+          <CoverImage uri={manga.thumbnailUrl} sourceId={manga.sourceId} blurRadius={30} />
           <LinearGradient colors={[color.scrim, color.ink]} style={StyleSheet.absoluteFill} />
         </View>
       )}
       <View style={[styles.intro, { paddingTop: top + space.sm }]}>
         <View style={flying && styles.hidden}>
-          <Cover uri={manga.thumbnailUrl} title={manga.title} width={DETAIL_COVER_WIDTH} onLoad={onCoverReady} />
+          <Cover uri={manga.thumbnailUrl} sourceId={manga.sourceId} title={manga.title} width={DETAIL_COVER_WIDTH} onLoad={onCoverReady} />
         </View>
         <View style={styles.names}>
           <Text variant="title" selectable accessibilityRole="header" numberOfLines={5}>

@@ -126,6 +126,7 @@ export default function SourceScreen() {
             <CoverCard
               title={item.title}
               uri={item.thumbnail_url}
+              sourceId={sourceId}
               width={grid.coverWidth}
               badge={libraryUrls?.has(item.url) ? 'In library' : undefined}
               onPress={(from) => open(sourceId, item, from)}

@@ -171,6 +171,7 @@ export interface UpdateEntry {
   chapterId: number;
   mangaId: number;
   mangaTitle: string;
+  sourceId: string;
   thumbnailUrl: string | null;
   chapterName: string;
   chapterNumber: number | null;
@@ -186,6 +187,7 @@ export async function getLibraryUpdates(limit: number, offset: number): Promise<
       chapterId: chapter.id,
       mangaId: manga.id,
       mangaTitle: manga.title,
+      sourceId: manga.sourceId,
       thumbnailUrl: manga.thumbnailUrl,
       chapterName: chapter.name,
       chapterNumber: chapter.chapterNumber,
