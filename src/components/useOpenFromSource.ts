@@ -12,7 +12,7 @@ export function useOpenFromSource() {
   return async (sourceId: string, m: SManga, from: Rect) => {
     try {
       const id = await upsert.mutateAsync({ sourceId, found: m });
-      openManga({ id, thumbnailUrl: m.thumbnail_url }, from);
+      openManga({ id, sourceId, thumbnailUrl: m.thumbnail_url }, from);
     } catch (e) {
       Logger.error('Browse', 'upsert failed', e);
       showToast('Could not open this manga');

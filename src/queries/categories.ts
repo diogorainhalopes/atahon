@@ -7,6 +7,7 @@ import {
   getMangaInCategory,
   getCategoryIdsForManga,
   getBucketPreviewThumbnails,
+  type BucketCover,
   addMangaToCategory,
   removeMangaFromCategory,
 } from '@db/queries/categories';
@@ -52,7 +53,7 @@ export function useMangaInCategory(categoryId: number, enabled = true) {
 }
 
 export function useBucketPreviews(categoryIds: number[]) {
-  return useQuery<Record<number, string[]>>({
+  return useQuery<Record<number, BucketCover[]>>({
     queryKey: [...categoryKeys.previews(), categoryIds],
     queryFn: () => getBucketPreviewThumbnails(categoryIds),
     enabled: categoryIds.length > 0,

@@ -20,6 +20,7 @@ export function useCoverGrid(columns: number) {
 interface CoverCardProps {
   title: string;
   uri: string | null | undefined;
+  sourceId: string;
   width: number;
   /** Chapters left to read. */
   unread?: number;
@@ -35,6 +36,7 @@ interface CoverCardProps {
 export const CoverCard = memo(function CoverCard({
   title,
   uri,
+  sourceId,
   width,
   unread = 0,
   progress = 0,
@@ -56,7 +58,7 @@ export const CoverCard = memo(function CoverCard({
       style={styles.card}
     >
       <View ref={cover} collapsable={false}>
-        <Cover uri={uri} title={title} width={width}>
+        <Cover uri={uri} sourceId={sourceId} title={title} width={width}>
           {progress > 0 && progress < 1 && (
             <View style={styles.track}>
               <View style={[styles.read, { width: `${progress * 100}%` }]} />

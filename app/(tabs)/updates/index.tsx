@@ -26,7 +26,7 @@ export default function UpdatesScreen() {
     const chapter = shortChapter(entry.chapterName, entry.chapterNumber);
     return (
       <ListRow
-        leading={<Cover uri={entry.thumbnailUrl} title={entry.mangaTitle} width={46} />}
+        leading={<Cover uri={entry.thumbnailUrl} sourceId={entry.sourceId} title={entry.mangaTitle} width={46} />}
         title={entry.mangaTitle}
         subtitle={entry.scanlator ? `${chapter} · ${entry.scanlator}` : chapter}
         dimmed={entry.read}

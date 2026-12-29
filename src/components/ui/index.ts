@@ -17,3 +17,4 @@ export { EmptyState } from './EmptyState';
 export { Skeleton, Bone, CoverGridSkeleton, RowsSkeleton } from './Skeleton';
 export { ProgressRing, ProgressBar } from './Progress';
 export { Cover } from './Cover';
+export { CoverImage } from './CoverImage';

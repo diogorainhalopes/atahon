@@ -23,6 +23,7 @@ interface Entry {
   key: string;
   title: string;
   uri: string | null | undefined;
+  sourceId: string;
   badge?: string;
   open: (from: Rect) => void;
 }
@@ -34,7 +35,7 @@ function CoverRow({ entries }: { entries: Entry[] }) {
       data={entries}
       keyExtractor={(entry) => entry.key}
       renderItem={({ item }) => (
-        <CoverCard title={item.title} uri={item.uri} width={COVER_WIDTH} badge={item.badge} onPress={item.open} />
+        <CoverCard title={item.title} uri={item.uri} sourceId={item.sourceId} width={COVER_WIDTH} badge={item.badge} onPress={item.open} />
       )}
       initialNumToRender={5}
       showsHorizontalScrollIndicator={false}
@@ -67,7 +68,7 @@ export default function SearchScreen() {
     () =>
       (library ?? [])
         .filter((m) => matchesSearch(m, typed))
-        .map((m) => ({ key: String(m.id), title: m.title, uri: m.thumbnailUrl, open: (from) => openManga(m, from) })),
+        .map((m) => ({ key: String(m.id), title: m.title, uri: m.thumbnailUrl, sourceId: m.sourceId, open: (from) => openManga(m, from) })),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `openManga` is new on every render
     [library, typed],
   );
@@ -126,6 +127,7 @@ export default function SearchScreen() {
                 key: m.url,
                 title: m.title,
                 uri: m.thumbnail_url,
+                sourceId: source.id,
                 badge: saved.has(`${source.id} ${m.url}`) ? 'In library' : undefined,
                 open: (from) => openFromSource(source.id, m, from),
               }))}

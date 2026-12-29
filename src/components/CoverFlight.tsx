@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Image } from 'expo-image';
 import Animated, { interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { create } from 'zustand';
+import type { Manga } from '@db/schema';
 import { COVER_RATIO, ease, radius, size, space } from '@theme';
+import { CoverImage } from '@ui';
 
 /**
  * Carries a cover between a grid and the manga screen. Reanimated's shared element transitions are
@@ -23,6 +24,7 @@ export interface Rect {
 interface Flight {
   mangaId: number;
   uri: string;
+  sourceId: string;
   from: Rect;
   to: Rect;
   /** Outbound flights wait for the manga screen to have its own cover ready. */
@@ -56,19 +58,19 @@ export function useOpenManga() {
   const { top } = useSafeAreaInsets();
   const reduced = useReducedMotion();
 
-  return (manga: { id: number; thumbnailUrl?: string | null }, from?: Rect) => {
+  return (manga: { id: number; sourceId: string; thumbnailUrl?: string | null }, from?: Rect) => {
     const { origins } = useFlightStore.getState();
     origins.delete(manga.id);
     if (from && manga.thumbnailUrl && !reduced) {
       origins.set(manga.id, from);
-      takeOff({ mangaId: manga.id, uri: manga.thumbnailUrl, from, to: detailCoverRect(top), outbound: true });
+      takeOff({ mangaId: manga.id, uri: manga.thumbnailUrl, sourceId: manga.sourceId, from, to: detailCoverRect(top), outbound: true });
     }
     router.push({ pathname: '/manga/[mangaId]', params: { mangaId: manga.id } });
   };
 }
 
 /** For the manga screen: hides its cover during the flight, and sends it back when the screen closes. */
-export function useCoverLanding(mangaId: number, uri: string | null | undefined) {
+export function useCoverLanding({ id: mangaId, sourceId, thumbnailUrl: uri }: Manga) {
   const { top } = useSafeAreaInsets();
   const flying = useFlightStore((s) => s.flight?.mangaId === mangaId);
   return {
@@ -80,7 +82,7 @@ export function useCoverLanding(mangaId: number, uri: string | null | undefined)
       const origin = useFlightStore.getState().origins.get(mangaId);
       const from = detailCoverRect(top);
       if (!origin || !uri || scrolled > from.y) return;
-      takeOff({ mangaId, uri, from: { ...from, y: from.y - scrolled }, to: origin, outbound: false });
+      takeOff({ mangaId, uri, sourceId, from: { ...from, y: from.y - scrolled }, to: origin, outbound: false });
     },
   };
 }
@@ -105,7 +107,7 @@ export function CoverFlightHost() {
 
 const arrive = () => useFlightStore.setState({ arrived: true });
 
-function FlyingCover({ flight: { uri, from, to, outbound } }: { flight: Flight }) {
+function FlyingCover({ flight: { uri, sourceId, from, to, outbound } }: { flight: Flight }) {
   const progress = useSharedValue(0);
 
   useEffect(() => {
@@ -126,7 +128,7 @@ function FlyingCover({ flight: { uri, from, to, outbound } }: { flight: Flight }
 
   return (
     <Animated.View pointerEvents="none" style={[styles.cover, { width, height: width * COVER_RATIO }, style]}>
-      <Image source={{ uri }} contentFit="cover" style={StyleSheet.absoluteFill} accessible={false} />
+      <CoverImage uri={uri} sourceId={sourceId} />
     </Animated.View>
   );
 }

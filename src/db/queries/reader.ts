@@ -125,6 +125,7 @@ export interface HistoryEntry {
   readAt: number;
   mangaId: number;
   mangaTitle: string;
+  sourceId: string;
   thumbnailUrl: string | null;
   chapterId: number;
   chapterName: string;
@@ -138,6 +139,7 @@ export async function getReadingHistory(limit: number, offset: number): Promise<
       readAt: history.readAt,
       mangaId: manga.id,
       mangaTitle: manga.title,
+      sourceId: manga.sourceId,
       thumbnailUrl: manga.thumbnailUrl,
       chapterId: chapter.id,
       chapterName: chapter.name,
@@ -187,6 +189,7 @@ export async function upsertHistory(
 export interface ContinueEntry {
   mangaId: number;
   mangaTitle: string;
+  sourceId: string;
   thumbnailUrl: string | null;
   chapterId: number;
   chapterName: string;
@@ -204,6 +207,7 @@ export async function getContinueReading(): Promise<ContinueEntry | null> {
     .select({
       mangaId: manga.id,
       mangaTitle: manga.title,
+      sourceId: manga.sourceId,
       thumbnailUrl: manga.thumbnailUrl,
       chapterId: chapter.id,
       chapterName: chapter.name,

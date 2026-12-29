@@ -1,10 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Play } from '@icons';
 import { color, radius, space } from '@theme';
-import { Cover, Press, Text } from '@ui';
+import { Cover, CoverImage, Press, Text } from '@ui';
 import { useCoverTint } from '@hooks/useCoverTint';
 import { useContinueReading } from '@queries/manga';
 import { shortChapter } from '@utils/chapterTitle';
@@ -13,7 +12,7 @@ import { shortChapter } from '@utils/chapterTitle';
 export function ContinueCard() {
   const router = useRouter();
   const { data: next } = useContinueReading();
-  const tint = useCoverTint(next?.thumbnailUrl);
+  const tint = useCoverTint(next?.thumbnailUrl, next?.sourceId);
   if (!next) return null;
 
   const chapter = shortChapter(next.chapterName, next.chapterNumber);
@@ -31,10 +30,10 @@ export function ContinueCard() {
       style={styles.card}
     >
       {next.thumbnailUrl && (
-        <Image source={{ uri: next.thumbnailUrl }} contentFit="cover" blurRadius={24} style={StyleSheet.absoluteFill} accessible={false} />
+        <CoverImage uri={next.thumbnailUrl} sourceId={next.sourceId} blurRadius={24} />
       )}
       <LinearGradient colors={[color.overlay, color.scrim]} style={StyleSheet.absoluteFill} />
-      <Cover uri={next.thumbnailUrl} title={next.mangaTitle} width={72} />
+      <Cover uri={next.thumbnailUrl} sourceId={next.sourceId} title={next.mangaTitle} width={72} />
       <View style={styles.text}>
         <Text variant="heading" numberOfLines={2}>
           {next.mangaTitle}
