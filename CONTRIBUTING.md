@@ -58,7 +58,7 @@ change `app.json` or the module instead.
 - **Database:** add migrations to `src/db/migrations/migrations.ts` and never edit one that has shipped. Timestamps are Unix seconds.
 - **Extensions:** `sourceId` is a string everywhere, because JavaScript cannot hold it as a number.
 - **Tests:** a bug fix comes with a test that fails without it. Tests live in `__tests__/`.
-- **Commits and PR titles:** [Conventional Commits](https://www.conventionalcommits.org/). Release notes are generated from them.
+- **Commits and PR titles:** [Conventional Commits](https://www.conventionalcommits.org/). The next version number comes from them.
 
 ## Design and images
 
