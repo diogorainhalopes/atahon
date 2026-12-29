@@ -1,4 +1,4 @@
-import { findTwin, matchesSearch, plainTitle } from '@utils/titleMatch';
+import { findTwin, matchesSearch, plainTitle, titleLikeness } from '@utils/titleMatch';
 
 it('ignores case, accents and punctuation', () => {
   expect(plainTitle('Frieren: Beyond Journey’s End')).toBe(plainTitle("FRIEREN - Beyond Journey's End!"));
@@ -20,4 +20,11 @@ it('finds the same manga from another source, but never itself', () => {
   expect(findTwin({ id: 3, title: 'Spy X Family' }, library)?.id).toBe(1);
   expect(findTwin({ id: 1, title: 'SPY x FAMILY' }, library)).toBeUndefined();
   expect(findTwin({ id: 3, title: '??' }, library)).toBeUndefined();
+});
+
+it('tells the same manga under a longer title from another one', () => {
+  expect(titleLikeness('Frieren: Beyond Journey’s End', 'Frieren')).toBeGreaterThan(0.35);
+  expect(titleLikeness('Say Hello to Black Jack', 'Give My Regards to Black Jack')).toBeGreaterThan(0.35);
+  expect(titleLikeness('ブラックジャックによろしく', '新ブラックジャックによろしく')).toBeGreaterThan(0.8);
+  expect(titleLikeness('Chainsaw Man', 'Witch Hat Atelier')).toBeLessThan(0.35);
 });

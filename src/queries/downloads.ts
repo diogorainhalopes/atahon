@@ -80,6 +80,20 @@ export async function deleteMangaDownloads(mangaId: number): Promise<void> {
   await resetMangaDownloads(mangaId);
 }
 
+/** Stops a manga's downloads and forgets what was not finished. Finished chapters stay. */
+export async function cancelMangaDownloads(mangaId: number): Promise<number> {
+  const stopped = stopMangaDownloads(mangaId);
+
+  // Clean up partial files for chapters that were mid-download.
+  for (const q of stopped) {
+    if (q.status === 'downloading') await deleteChapterFiles(mangaId, q.chapterId);
+  }
+
+  // Clear DB queue rows and reset chapter.downloadStatus to 0.
+  await bulkDeleteDownloadEntries(stopped.map((q) => q.chapterId));
+  return stopped.length;
+}
+
 /**
  * Enqueue a single chapter for download.
  */
@@ -295,20 +309,10 @@ export function useCancelMangaDownloads() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ mangaId }: { mangaId: number }) => {
-      const stopped = stopMangaDownloads(mangaId);
-      const cancelledIds = stopped.map((q) => q.chapterId);
-
-      // Clean up partial files for chapters that were mid-download.
-      for (const q of stopped) {
-        if (q.status === 'downloading') await deleteChapterFiles(mangaId, q.chapterId);
-      }
-
-      // Clear DB queue rows and reset chapter.downloadStatus to 0.
-      await bulkDeleteDownloadEntries(cancelledIds);
-
-      return { mangaId, cancelledCount: cancelledIds.length };
-    },
+    mutationFn: async ({ mangaId }: { mangaId: number }) => ({
+      mangaId,
+      cancelledCount: await cancelMangaDownloads(mangaId),
+    }),
     onSuccess: ({ mangaId }) => {
       queryClient.invalidateQueries({ queryKey: downloadKeys.active() });
       queryClient.invalidateQueries({ queryKey: mangaKeys.chapters(mangaId) });

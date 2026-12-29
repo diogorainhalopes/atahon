@@ -6,6 +6,11 @@ export async function onWifi(): Promise<boolean> {
   return type === Network.NetworkStateType.WIFI || type === Network.NetworkStateType.ETHERNET;
 }
 
+export async function online(): Promise<boolean> {
+  const { isConnected, isInternetReachable } = await Network.getNetworkStateAsync();
+  return isConnected !== false && isInternetReachable !== false;
+}
+
 /** False while "Wi-Fi Only" is on and the phone is on something else. */
 export async function downloadsAllowed(): Promise<boolean> {
   return !useSettingsStore.getState().downloadOnWifiOnly || onWifi();

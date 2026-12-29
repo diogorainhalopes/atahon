@@ -1,9 +1,7 @@
 import { useInfiniteQuery, useMutation, useQueries, useQuery } from '@tanstack/react-query';
 import ExtensionBridge from 'extension-bridge';
 import type { FilterList, MangasPage, SManga, SourceInfo } from '@/types/extensions';
-import { db } from '@db/client';
-import { manga } from '@db/schema';
-import { and, eq } from 'drizzle-orm';
+import { saveFromSource } from '@db/queries/manga';
 import { createLimiter } from '@utils/limiter';
 
 // ─── Query keys ───────────────────────────────────────────────────────────────
@@ -15,6 +13,7 @@ export const sourceKeys = {
   search: (sourceId: string, query: string) =>
     [...sourceKeys.all, sourceId, 'search', query] as const,
   firstResults: (sourceId: string, query: string) => [...sourceKeys.all, sourceId, 'firstResults', query] as const,
+  chapters: (sourceId: string, url: string) => [...sourceKeys.all, sourceId, 'chapters', url] as const,
   filters: (sourceId: string) => [...sourceKeys.all, sourceId, 'filters'] as const,
 };
 
@@ -115,45 +114,6 @@ export function useSourceFilters(sourceId: string) {
 
 export function useUpsertBrowseManga() {
   return useMutation({
-    mutationFn: async ({
-      sourceId,
-      sourceUrl,
-      title,
-      thumbnailUrl,
-      memo,
-    }: {
-      sourceId: string;
-      sourceUrl: string;
-      title: string;
-      thumbnailUrl?: string;
-      memo?: string;
-    }) => {
-      // Find existing record first
-      const existing = await db
-        .select({ id: manga.id })
-        .from(manga)
-        .where(and(eq(manga.sourceId, sourceId), eq(manga.sourceUrl, sourceUrl)))
-        .limit(1);
-
-      if (existing.length > 0) {
-        return existing[0].id;
-      }
-
-      const rows = await db
-        .insert(manga)
-        .values({
-          sourceId,
-          sourceUrl,
-          title,
-          thumbnailUrl,
-          memo,
-          status: 0,
-          inLibrary: false,
-          initialized: false,
-        })
-        .returning({ id: manga.id });
-
-      return rows[0].id;
-    },
+    mutationFn: ({ sourceId, found }: { sourceId: string; found: SManga }) => saveFromSource(sourceId, found),
   });
 }

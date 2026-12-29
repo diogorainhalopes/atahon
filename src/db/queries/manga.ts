@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gt, inArray, or, sql } from 'drizzle-orm';
 import { db } from '@db/client';
 import { manga, chapter, type Manga, type Chapter } from '@db/schema';
-import type { SChapter } from '@/types/extensions';
+import type { SChapter, SManga } from '@/types/extensions';
 import { chapterNumber } from '@utils/chapterNumber';
 
 export async function getLibraryManga(): Promise<Manga[]> {
@@ -264,8 +264,38 @@ export async function upsertChaptersFromSource(
 export async function markMangaChecked(mangaId: number): Promise<void> {
   await db
     .update(manga)
-    .set({ lastUpdatedAt: Math.floor(Date.now() / 1000) })
+    .set({ lastUpdatedAt: Math.floor(Date.now() / 1000), failingSince: null, failedAt: null })
     .where(eq(manga.id, mangaId));
+}
+
+/** Remembers that these could not be checked, and since when. */
+export async function markMangaFailing(mangaIds: number[]): Promise<void> {
+  if (mangaIds.length === 0) return;
+  const now = Math.floor(Date.now() / 1000);
+  await db
+    .update(manga)
+    .set({ failingSince: sql`coalesce(${manga.failingSince}, ${now})`, failedAt: now })
+    .where(inArray(manga.id, mangaIds));
+}
+
+/** Saves a manga that a source listed, unless it is known, and returns its id. */
+export async function saveFromSource(sourceId: string, found: SManga): Promise<number> {
+  const [known] = await db
+    .select({ id: manga.id })
+    .from(manga)
+    .where(and(eq(manga.sourceId, sourceId), eq(manga.sourceUrl, found.url)))
+    .limit(1);
+  if (known) return known.id;
+  const [added] = await db
+    .insert(manga)
+    .values({ sourceId, sourceUrl: found.url, title: found.title, thumbnailUrl: found.thumbnail_url, memo: found.memo })
+    .returning({ id: manga.id });
+  return added.id;
+}
+
+export async function hasChapters(mangaId: number): Promise<boolean> {
+  const rows = await db.select({ id: chapter.id }).from(chapter).where(eq(chapter.mangaId, mangaId)).limit(1);
+  return rows.length > 0;
 }
 
 // ─── Library chapter counts ────────────────────────────────────────────────

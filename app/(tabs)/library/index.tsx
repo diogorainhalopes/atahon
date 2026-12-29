@@ -5,7 +5,7 @@ import { FlashList } from '@shopify/flash-list';
 import { useQueryClient } from '@tanstack/react-query';
 import { Books, FolderOpen, FunnelSimple, MagnifyingGlass, SlidersHorizontal, Stack, Trash } from '@icons';
 import { color, space } from '@theme';
-import { Cover, CoverGridSkeleton, EmptyState, IconButton, ListRow, TabHeader, Text } from '@ui';
+import { Banner, Button, Cover, CoverGridSkeleton, EmptyState, IconButton, ListRow, TabHeader, Text } from '@ui';
 import { BucketPickerModal } from '@components/BucketPickerModal';
 import { ContinueCard } from '@components/ContinueCard';
 import { CoverCard, useCoverGrid } from '@components/CoverCard';
@@ -16,6 +16,7 @@ import { SelectionActions, SelectionHeader } from '@components/Selection';
 import { useTabBar, useTabBarSpace } from '@components/TabBar';
 import { useRefreshOnFocus } from '@hooks/useRefreshOnFocus';
 import { mangaKeys, useLibraryChapterCounts, useLibraryManga } from '@queries/manga';
+import { useTroubledManga } from '@queries/move';
 import { useSettingsStore } from '@stores/settingsStore';
 import type { Manga } from '@db/schema';
 
@@ -53,6 +54,8 @@ export default function LibraryScreen() {
   const ids = useMemo(() => (library ?? []).map((m) => m.id), [library]);
   const { data: counts } = useLibraryChapterCounts(ids);
   useRefreshOnFocus(() => queryClient.invalidateQueries({ queryKey: mangaKeys.library() }));
+
+  const troubled = useTroubledManga();
 
   const layout = useSettingsStore((s) => s.libraryDisplayMode);
   const gridSize = useSettingsStore((s) => s.gridSize);
@@ -166,9 +169,18 @@ export default function LibraryScreen() {
           numColumns={isList ? 1 : grid.columns}
           ListHeaderComponent={
             filters.size === 0 && !selecting ? (
-              <View style={isList && styles.listCard}>
-                <ContinueCard />
-              </View>
+              <>
+                {troubled.length > 0 && (
+                  <View style={!isList && styles.gridBanner}>
+                    <Banner message={`${troubled.length} manga no longer ${troubled.length === 1 ? 'gets' : 'get'} new chapters.`}>
+                      <Button label="Fix" kind="plain" compact onPress={() => router.push('/move')} />
+                    </Banner>
+                  </View>
+                )}
+                <View style={isList && styles.listCard}>
+                  <ContinueCard />
+                </View>
+              </>
             ) : null
           }
           contentContainerStyle={{ ...(isList ? null : grid.padding), paddingTop: space.xs, paddingBottom }}
@@ -204,6 +216,8 @@ export default function LibraryScreen() {
 }
 
 const styles = StyleSheet.create({
+  // Level with the covers, which start closer to the edge than a banner does.
+  gridBanner: { marginHorizontal: space.gutter / 2 - space.lg },
   screen: { flex: 1, backgroundColor: color.ink },
   listCard: { paddingHorizontal: space.md },
 });
