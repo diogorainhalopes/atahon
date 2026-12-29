@@ -4,6 +4,7 @@ import Animated, { interpolate, useAnimatedStyle, useSharedValue, withTiming } f
 import { scheduleOnRN } from 'react-native-worklets';
 import { color, duration, ease, radius, space } from '@theme';
 import { Button, type ButtonProps } from './Button';
+import { EscapeKey } from './EscapeKey';
 import { Text } from './Text';
 import { useMounted } from './useMounted';
 
@@ -48,6 +49,7 @@ export function Dialog({ visible, onClose, title, message, children, confirm, ca
 
   return (
     <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType="none" onRequestClose={onClose}>
+      <EscapeKey onPress={onClose} />
       <Animated.View style={[StyleSheet.absoluteFill, scrim]}>
         <Pressable
           style={[StyleSheet.absoluteFill, { backgroundColor: color.scrim }]}

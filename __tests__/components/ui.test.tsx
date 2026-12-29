@@ -88,6 +88,25 @@ it('Sheet shows its content and closes from outside', async () => {
   expect(onClose).toHaveBeenCalled();
 });
 
+it('Escape closes a Dialog and a Sheet', async () => {
+  const closeDialog = jest.fn();
+  const closeSheet = jest.fn();
+  const dialog = await render(
+    <Dialog visible onClose={closeDialog} title="Clear history?" confirm={{ label: 'Clear', onPress: jest.fn() }} />,
+  );
+  await fireEvent(screen.getByTestId('escape-key'), 'escape');
+  expect(closeDialog).toHaveBeenCalledTimes(1);
+  await dialog.unmount();
+
+  await render(
+    <Sheet visible onClose={closeSheet} title="View">
+      <Text>Cover size</Text>
+    </Sheet>,
+  );
+  await fireEvent(screen.getByTestId('escape-key'), 'escape');
+  expect(closeSheet).toHaveBeenCalledTimes(1);
+});
+
 it('SwitchRow turns on and SearchField clears', async () => {
   const onChange = jest.fn();
   const onChangeText = jest.fn();
