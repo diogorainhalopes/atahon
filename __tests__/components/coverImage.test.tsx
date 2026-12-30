@@ -39,6 +39,15 @@ it('asks for a cover with the headers of its source', async () => {
   await waitFor(() => expect(latest().source).toEqual({ uri, headers }));
 });
 
+it('does not send a login to another host', async () => {
+  const login = { ...headers, Authorization: 'secret' };
+  installed.mockResolvedValue([{ sources: [{ id: '1', baseUrl: 'https://site.example', headers: login }] }] as never);
+  await show(<CoverImage uri="https://cdn.example/cover.jpg" sourceId="1" />);
+  await waitFor(() => expect(latest().source.headers).toEqual(headers));
+  await show(<CoverImage uri={uri} sourceId="1" />);
+  await waitFor(() => expect(latest().source.headers).toEqual(login));
+});
+
 it('asks over https, because Android blocks http in release builds', async () => {
   await show(<CoverImage uri="http://site.example/cover.jpg" sourceId="2" />);
   expect(latest().source.uri).toBe(uri);
