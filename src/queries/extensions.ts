@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ExtensionBridge } from 'extension-bridge';
 import type { ExtensionInfo, SourceInfo } from '@/types/extensions';
 import type { ExtensionRepo } from '@db/schema';
@@ -31,20 +31,22 @@ export function useRepos() {
   });
 }
 
+/** Loads the index first, so an address that does not work is never saved. */
+export async function addRepoByAddress(queryClient: QueryClient, input: string): Promise<ExtensionRepo> {
+  const url = normalizeRepoUrl(input);
+  const repos = await getAllRepos();
+  if (repos.some((repo) => repoFolder(repo.url) === repoFolder(url))) {
+    throw new Error('This repository URL is already in your list.');
+  }
+  const index = await fetchRepoIndex(url);
+  queryClient.setQueryData(extensionKeys.index(url), index);
+  return addRepo(url, index.name ?? repoNameFromUrl(url));
+}
+
 export function useAddRepo() {
   const queryClient = useQueryClient();
   return useMutation({
-    /** Loads the index first, so an address that does not work is never saved. */
-    mutationFn: async (input: string) => {
-      const url = normalizeRepoUrl(input);
-      const repos = await getAllRepos();
-      if (repos.some((repo) => repoFolder(repo.url) === repoFolder(url))) {
-        throw new Error('This repository URL is already in your list.');
-      }
-      const index = await fetchRepoIndex(url);
-      queryClient.setQueryData(extensionKeys.index(url), index);
-      return addRepo(url, index.name ?? repoNameFromUrl(url));
-    },
+    mutationFn: (input: string) => addRepoByAddress(queryClient, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: extensionKeys.repos() });
       queryClient.invalidateQueries({ queryKey: extensionKeys.merged() });

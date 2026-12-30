@@ -60,6 +60,13 @@ object TrustedSigners {
         }
     }
 
+    /**
+     * Whether the user has to agree before this signer's extension is installed. [expected] is who
+     * signed it on another device: it can only add a question, never answer one.
+     */
+    fun mustAsk(signer: String, trusted: Boolean, expected: String?): Boolean =
+        !trusted || (expected != null && signer != expected)
+
     /** Some tools write fingerprints in capitals, with colons. */
     private fun normalize(fingerprint: String) = fingerprint.filter { it.isLetterOrDigit() }.lowercase()
 

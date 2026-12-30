@@ -3,7 +3,9 @@ jest.mock('react-native-reanimated', () => ({ ...require('react-native-reanimate
 jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
-jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), push: jest.fn() }) }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), push: mockPush }) }));
+jest.mock('@db/queries/repos', () => ({ getAllRepos: jest.fn(async () => []) }));
 jest.mock('expo-constants', () => ({ __esModule: true, default: { deviceName: 'Here' } }));
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(async () => {}) }));
 jest.mock('extension-bridge', () => ({ __esModule: true, default: { getInstalledExtensions: jest.fn(async () => []), saveFile: jest.fn(async () => true) } }));
@@ -116,6 +118,24 @@ it('shows what would change, and adds without a copy', async () => {
   await press('Import');
   expect(importLibrary).toHaveBeenCalledWith(file, 'add');
   expect(mockDisk.files.has(COPY)).toBe(false);
+});
+
+it('offers repositories and extensions after the import, also when the library is here already', async () => {
+  const repos = [{ url: 'https://example.org/index.json', name: 'Repo', enabled: true }];
+  mockDisk.picked = JSON.stringify({ ...file, repos });
+  await press('Choose a file');
+  expect(screen.getByText(/get back 1 repository from there/)).toBeTruthy();
+  await press('Import');
+  expect(mockPush).toHaveBeenCalledWith('/settings/restore-sources');
+
+  mockPush.mockClear();
+  jest.mocked(importLibrary).mockClear();
+  mockDisk.picked = JSON.stringify({ ...file, manga: [], repos });
+  await press('Choose a file');
+  await press('Continue');
+  expect(importLibrary).not.toHaveBeenCalled();
+  expect(mockPush).toHaveBeenCalledWith('/settings/restore-sources');
+  expect(screen.getByText('Get your sources back')).toBeTruthy();
 });
 
 const replace = async () => {
