@@ -1,6 +1,6 @@
 import ExtensionBridge from 'extension-bridge';
-import { getLibraryManga, markMangaFailing } from '@db/queries/manga';
-import type { Chapter, Manga } from '@db/schema';
+import { getLibraryManga, markMangaFailing, type LibraryManga } from '@db/queries/manga';
+import type { Chapter } from '@db/schema';
 import { online } from '@utils/downloadNetwork';
 import { Logger } from '@utils/logger';
 import { refreshChapters } from './refreshChapters';
@@ -10,7 +10,7 @@ const SOURCES_AT_ONCE = 4;
 const GIVE_UP_AFTER = 3;
 
 export interface LibraryUpdate {
-  news: { manga: Manga; chapters: Chapter[] }[];
+  news: { manga: LibraryManga; chapters: Chapter[] }[];
   failedSources: number;
 }
 
@@ -35,7 +35,7 @@ async function run(olderThan: number): Promise<LibraryUpdate> {
   const extensions = await ExtensionBridge.getInstalledExtensions();
   const installed = new Set(extensions.flatMap((e) => e.sources.map((s) => s.id)));
 
-  const bySource = new Map<string, Manga[]>();
+  const bySource = new Map<string, LibraryManga[]>();
   for (const m of due) {
     if (!installed.has(m.sourceId)) continue;
     bySource.set(m.sourceId, [...(bySource.get(m.sourceId) ?? []), m]);
@@ -49,9 +49,9 @@ async function run(olderThan: number): Promise<LibraryUpdate> {
   return result;
 }
 
-async function updateSource(mangas: Manga[], result: LibraryUpdate): Promise<void> {
+async function updateSource(mangas: LibraryManga[], result: LibraryUpdate): Promise<void> {
   let failures = 0;
-  const failed: Manga[] = [];
+  const failed: LibraryManga[] = [];
   let worked = false;
   for (const manga of mangas) {
     try {

@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 import { matchChapters } from '@/library/matchChapters';
 import { db } from '@db/client';
 import { chapter, history, manga, mangaCategory, type Chapter } from '@db/schema';
@@ -23,8 +23,9 @@ export function moveManga(fromId: number, toId: number): void {
     const from = tx.select().from(manga).where(eq(manga.id, fromId)).get();
     const to = tx.select().from(manga).where(eq(manga.id, toId)).get();
     if (!from || !to) throw new Error('This manga is no longer saved.');
-    const old = tx.select().from(chapter).where(eq(chapter.mangaId, fromId)).all();
-    const fresh = tx.select().from(chapter).where(eq(chapter.mangaId, toId)).all();
+    // In a fixed order, because the first version stands in when none is by the same group.
+    const old = tx.select().from(chapter).where(eq(chapter.mangaId, fromId)).orderBy(asc(chapter.id)).all();
+    const fresh = tx.select().from(chapter).where(eq(chapter.mangaId, toId)).orderBy(asc(chapter.id)).all();
     const matches = matchChapters(old, fresh);
 
     const progress = new Map<number, Pick<Chapter, 'read' | 'readAt' | 'lastPageRead' | 'bookmark'>>();

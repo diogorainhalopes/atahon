@@ -50,7 +50,7 @@ it('takes progress, history, buckets and the place in the library along', () => 
     { id: 1, in_library: 0, library_added_at: null, smart_downloads: 0, last_read_chapter_id: 13, last_read_page: 8, failing_since: null },
     { id: 2, in_library: 1, library_added_at: 500, smart_downloads: 1, last_read_chapter_id: 24, last_read_page: 8, failing_since: null },
   ]);
-  expect(all('SELECT id, read, read_at, last_page_read, bookmark FROM chapter WHERE manga_id = 2')).toEqual([
+  expect(all('SELECT id, read, read_at, last_page_read, bookmark FROM chapter WHERE manga_id = 2 ORDER BY id')).toEqual([
     { id: 21, read: 1, read_at: 100, last_page_read: 19, bookmark: 1 },
     { id: 23, read: 0, read_at: null, last_page_read: 0, bookmark: 0 },
     { id: 24, read: 0, read_at: null, last_page_read: 8, bookmark: 0 },

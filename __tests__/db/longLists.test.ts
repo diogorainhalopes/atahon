@@ -19,7 +19,7 @@ jest.mock('@db/client', () => ({
   })),
 }));
 
-import { getLibraryUpdates } from '@db/queries/manga';
+import { getLibraryChapterCounts, getLibraryManga, getLibraryUpdates } from '@db/queries/manga';
 import { getReadingHistory, upsertHistory } from '@db/queries/reader';
 import { PAGE_SIZE, pagedOptions } from '@queries/paged';
 
@@ -87,4 +87,23 @@ it('shows a row once when it moves between pages', async () => {
   expect(hasNextPage).toBe(false);
   stop();
   client.clear();
+});
+
+it('counts what was read in the library from an index alone', async () => {
+  mockSqlite.exec('UPDATE chapter SET read = 1 WHERE manga_id = 2 AND id <= 500');
+  const counts = await getLibraryChapterCounts();
+  expect(mockPlans[0]).toContain('USING COVERING INDEX chapter_read');
+  expect(mockPlans[0]).not.toContain('TEMP B-TREE');
+  expect(Object.keys(counts)).toHaveLength(9); // the last manga is not in the library
+  expect(counts[2]).toEqual({ mangaId: 2, total: 100, readCount: 50 });
+
+  mockSqlite.exec('UPDATE chapter SET read = 1 WHERE manga_id = 2');
+  expect((await getLibraryChapterCounts())[2].readCount).toBe(100);
+});
+
+it('reads the library without the texts that only the manga screen shows', async () => {
+  const [first] = await getLibraryManga();
+  expect(first).toMatchObject({ sourceId: '1', title: expect.any(String), smartDownloads: false, failingSince: null });
+  expect(first).not.toHaveProperty('description');
+  expect(first).not.toHaveProperty('memo');
 });

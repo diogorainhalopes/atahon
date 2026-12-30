@@ -68,6 +68,7 @@ export const chapter = sqliteTable(
   (t) => ({
     uniqueChapter: uniqueIndex('unique_chapter').on(t.mangaId, t.sourceUrl),
     byUpload: index('chapter_upload').on(t.uploadDate, t.chapterNumber),
+    byRead: index('chapter_read').on(t.mangaId, t.read),
   }),
 );
 
