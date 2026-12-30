@@ -56,6 +56,12 @@ export default function SettingsScreen() {
               <Segmented label="Cover size" options={SIZES} value={s.gridSize} onChange={s.setGridSize} />
             </Setting>
           )}
+          <ListRow
+            title="Move or back up"
+            subtitle="Take your library to another device, or keep a copy"
+            opens
+            onPress={() => router.push('/settings/library-file')}
+          />
         </Section>
 
         <Section title="New chapters" note="Android decides the exact time. Pull down on Updates to check now.">
