@@ -2,7 +2,8 @@ import { Dimensions, PixelRatio } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import ExtensionBridge from 'extension-bridge';
 import { Logger } from '@utils/logger';
-import { useDownloadStore } from '@stores/downloadStore';
+import { useDownloadStore, type DownloadItem } from '@stores/downloadStore';
+import type { Page } from '@/types/extensions';
 import { useSettingsStore } from '@stores/settingsStore';
 import { updateDownloadProgress, markDownloadComplete, markDownloadError } from '@db/queries/downloads';
 import { getKnownChapter } from '@db/queries/reader';
@@ -17,6 +18,9 @@ import { keepWithinLimit } from '@/library/cleanUpDownloads';
 const SCREEN_WIDTH_PX = Math.round(PixelRatio.getPixelSizeForLayoutSize(Dimensions.get('window').width));
 
 const MODULE = 'DownloadWorker';
+
+/** Of one chapter. */
+const PAGES_AT_ONCE = 3;
 
 class DownloadCancelledError extends Error {
   constructor(chapterId: number) {
@@ -141,10 +145,30 @@ function pump(): void {
   }
 }
 
+async function savePage(item: DownloadItem, page: Page, path: string, quality: number, maxWidth: number): Promise<void> {
+  const { chapterId, mangaId, sourceId } = item;
+  let { imageUrl } = page;
+  if (!imageUrl && page.url) {
+    try {
+      imageUrl = await ExtensionBridge.getImageUrl(sourceId, page.index, page.url);
+    } catch (e) {
+      Logger.warn(MODULE, `Failed to resolve image URL for page ${page.index}:`, e);
+      throw new Error(`Failed to resolve page ${page.index}`);
+    }
+  }
+  if (!imageUrl) throw new Error(`No image URL for page ${page.index}`);
+
+  throwIfCancelled(chapterId);
+  if (!(await FileSystem.getInfoAsync(chapterDir(mangaId, chapterId))).exists) {
+    throw new Error('Download cancelled: chapter directory was deleted');
+  }
+  await ExtensionBridge.downloadPage(sourceId, { index: page.index, url: page.url, imageUrl }, path, quality, maxWidth);
+}
+
 /**
  * Download a single chapter: fetch pages, write files, update DB.
  */
-async function downloadChapter(item: ReturnType<typeof useDownloadStore.getState>['queue'][0]): Promise<void> {
+async function downloadChapter(item: DownloadItem): Promise<void> {
   const { chapterId, mangaId, sourceId, chapterUrl } = item;
 
   try {
@@ -187,69 +211,30 @@ async function downloadChapter(item: ReturnType<typeof useDownloadStore.getState
       pages: [],
     };
 
-    // Batch download up to 3 pages concurrently
-    const BATCH_SIZE = 3;
-    for (let i = 0; i < pages.length; i += BATCH_SIZE) {
-      throwIfCancelled(chapterId);
-      await throwIfNoWifi();
-      const batch = pages.slice(i, i + BATCH_SIZE);
-
-      // Resolve image URLs in parallel
-      const resolvedUrls = await Promise.all(
-        batch.map(async (page) => {
-          let imageUrl = page.imageUrl;
-          if (!imageUrl && page.url) {
-            try {
-              imageUrl = await ExtensionBridge.getImageUrl(sourceId, page.index, page.url);
-            } catch (e) {
-              Logger.warn(MODULE, `Failed to resolve image URL for page ${page.index}:`, e);
-              throw new Error(`Failed to resolve page ${page.index}`);
-            }
-          }
-          return { page, imageUrl };
-        }),
-      );
-
-      // Download images in parallel
-      await Promise.all(
-        resolvedUrls.map(async ({ page, imageUrl }) => {
+    let next = 0;
+    let finished = 0;
+    let failure: { error: unknown } | null = null;
+    const downloadNext = async () => {
+      while (!failure && next < pages.length) {
+        const page = pages[next++];
+        try {
           throwIfCancelled(chapterId);
-          // Check if download was cancelled (directory deleted)
-          const dirExists = await FileSystem.getInfoAsync(chapterDir(mangaId, chapterId));
-          if (!dirExists.exists) {
-            throw new Error(`Download cancelled: chapter directory was deleted`);
-          }
-
-          if (!imageUrl) {
-            throw new Error(`No image URL for page ${page.index}`);
-          }
-
-          const filename = `${page.index}.${ext}`;
-          const filepath = pagePath(mangaId, chapterId, page.index, ext);
-
-          try {
-            Logger.debug(MODULE, `Downloading page ${page.index}/${pages.length} to ${filename}`);
-            await ExtensionBridge.downloadPage(
-              sourceId,
-              { index: page.index, url: page.url, imageUrl },
-              filepath,
-              quality,
-              maxWidth,
-            );
-          } catch (e) {
-            Logger.error(MODULE, `Failed to download page ${page.index}:`, e);
-            throw e;
-          }
-        }),
-      );
-
-      // Update progress after each batch
-      const progress = Math.min((i + batch.length) / pages.length, 1);
-      useDownloadStore.getState().updateProgress(chapterId, progress);
-      await updateDownloadProgress(chapterId, progress, 1); // 1 = downloading
-
-      Logger.debug(MODULE, `Progress: ${Math.round(progress * 100)}%`);
-    }
+          await throwIfNoWifi();
+          await savePage(item, page, pagePath(mangaId, chapterId, page.index, ext), quality, maxWidth);
+          // Cancelling has cleaned up the database by now, so nothing may be written to it.
+          throwIfCancelled(chapterId);
+          const progress = ++finished / pages.length;
+          useDownloadStore.getState().updateProgress(chapterId, progress);
+          await updateDownloadProgress(chapterId, progress, 1); // 1 = downloading
+        } catch (error) {
+          // No new pages after this. The ones on their way are waited for, so nothing is still
+          // being written when the chapter is marked as failed.
+          failure ??= { error };
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: PAGES_AT_ONCE }, downloadNext));
+    if (failure) throw (failure as { error: unknown }).error;
 
     // Step 6: Write pages.json (completion sentinel)
     Logger.debug(MODULE, `Writing pages.json for chapter ${chapterId}`);
