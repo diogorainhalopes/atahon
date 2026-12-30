@@ -254,7 +254,7 @@ function MangaDetail({ manga }: { manga: Manga }) {
   const { mutate: enqueueAll } = enqueue;
   const download = useCallback(
     (wanted: Chapter[]) =>
-      guard(() =>
+      guard(wanted.map((ch) => ({ chapterId: ch.id, mangaId: manga.id })), () =>
         enqueueAll(
           wanted.map((ch) => ({
             chapterId: ch.id,
