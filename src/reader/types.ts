@@ -4,6 +4,9 @@ export interface ReaderPage {
   index: number;
   url?: string;
   imageUrl?: string;
+  /** Size of the image, when it is known before it is drawn. */
+  width?: number;
+  height?: number;
   state: PageLoadState;
   error?: string;
 }

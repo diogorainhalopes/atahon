@@ -44,6 +44,13 @@ export interface TrustedSigner {
 /** The extension, or who the user has to agree to before it can be installed. */
 export type InstallResult = InstalledExtensionInfo | { untrustedSigner: string };
 
+/** A page on this device. The size is as shown, and missing when it could not be read. */
+export interface PageFile {
+  uri: string;
+  width?: number;
+  height?: number;
+}
+
 export interface ExtensionBridgeNativeModule {
   getInstalledExtensions(): Promise<InstalledExtensionInfo[]>;
   getInstalledSources(): Promise<SourceInfo[]>;
@@ -63,6 +70,7 @@ export interface ExtensionBridgeNativeModule {
   updateDownloadNotification(completed: number, total: number, chapterName: string): Promise<void>;
   stopDownloadService(): Promise<void>;
   notifyNewChapters(title: string, lines: string[]): Promise<void>;
+  getImageSizes(files: string[]): Promise<([number, number] | null)[]>;
   saveFile(file: string, name: string, mimeType: string): Promise<boolean>;
   getCpuTypes(): string[];
 }
@@ -174,21 +182,25 @@ class ExtensionBridgeAPI {
   }
 
   /**
-   * Downloads a page the way its source wants and returns a local `file://` address.
+   * Downloads a page the way its source wants and returns the local file.
    * Pass `refresh` to skip a cached copy that failed to display.
    */
   async getPageImage(
     sourceId: string,
     page: { index: number; url?: string; imageUrl: string },
     refresh = false,
-  ): Promise<string> {
-    const { uri } = await this.call<{ uri: string }>(sourceId, 'getPageImage', {
+  ): Promise<PageFile> {
+    return this.call(sourceId, 'getPageImage', {
       pageIndex: page.index,
       pageUrl: page.url,
       imageUrl: page.imageUrl,
       refresh,
     });
-    return uri;
+  }
+
+  /** Width and height of images on this device, in the same order. Null when one could not be read. */
+  async getImageSizes(files: string[]): Promise<([number, number] | null)[]> {
+    return this.native().getImageSizes(files);
   }
 
   async downloadPage(

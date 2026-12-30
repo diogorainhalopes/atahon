@@ -1,4 +1,4 @@
-import { memo, useCallback, useState } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import { Dimensions, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -28,8 +28,18 @@ interface ContinuousPageImageProps {
 }
 
 function ContinuousPageImageInner({ page, connectPages, onRetry, onImageError, onTap, onLongPress }: ContinuousPageImageProps) {
-  const [displayHeight, setDisplayHeight] = useState(SCREEN_HEIGHT);
-  const containerHeight = useSharedValue(SCREEN_HEIGHT);
+  // Only for a page whose size is not known before it loads. The list reuses this for other pages.
+  const [loaded, setLoaded] = useState<{ uri?: string; height: number } | null>(null);
+  const displayHeight =
+    page.width && page.height
+      ? Math.round(SCREEN_WIDTH * (page.height / page.width))
+      : loaded && loaded.uri === page.imageUrl
+        ? loaded.height
+        : SCREEN_HEIGHT;
+  const containerHeight = useSharedValue(displayHeight);
+  useEffect(() => {
+    containerHeight.value = displayHeight;
+  }, [containerHeight, displayHeight]);
 
   const scale = useSharedValue(1);
   const translateX = useSharedValue(0);
@@ -42,12 +52,10 @@ function ContinuousPageImageInner({ page, connectPages, onRetry, onImageError, o
     (e: { source: { width: number; height: number } }) => {
       const { width, height } = e.source;
       if (width > 0) {
-        const h = Math.round(SCREEN_WIDTH * (height / width));
-        setDisplayHeight(h);
-        containerHeight.value = h;
+        setLoaded({ uri: page.imageUrl, height: Math.round(SCREEN_WIDTH * (height / width)) });
       }
     },
-    [],
+    [page.imageUrl],
   );
 
   // ─── Pinch to zoom ──────────────────────────────────────────────────
@@ -204,7 +212,7 @@ function ContinuousPageImageInner({ page, connectPages, onRetry, onImageError, o
             source={{ uri: page.imageUrl! }}
             style={{ width: SCREEN_WIDTH, height: displayHeight }}
             contentFit="contain"
-            onLoad={handleLoad}
+            onLoad={page.width && page.height ? undefined : handleLoad}
             onError={() => onImageError(page.index)}
             transition={{ duration: 150 }}
           />
