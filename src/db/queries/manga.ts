@@ -206,61 +206,85 @@ export async function getLibraryUpdates(limit: number, offset: number): Promise<
   return rows;
 }
 
+/** What a source says about a chapter. The rest of the row belongs to the reader. */
+const fromSource = {
+  name: chapter.name,
+  chapterNumber: chapter.chapterNumber,
+  volumeNumber: chapter.volumeNumber,
+  sourceOrder: chapter.sourceOrder,
+  scanlator: chapter.scanlator,
+  uploadDate: chapter.uploadDate,
+  memo: chapter.memo,
+};
+const SOURCE_FIELDS = Object.keys(fromSource) as (keyof typeof fromSource)[];
+const CHAPTERS_AT_ONCE = 50;
+
+/**
+ * Saves the chapters a source lists and returns the ones that were not known. Chapters that did not
+ * change are not written. One transaction, which has to be synchronous with this driver.
+ */
 export async function upsertChaptersFromSource(
   mangaId: number,
   chapters: SChapter[],
 ): Promise<Chapter[]> {
-  const [known] = await db.select({ title: manga.title }).from(manga).where(eq(manga.id, mangaId));
+  return db.transaction((tx) => {
+    const known = tx.select({ title: manga.title }).from(manga).where(eq(manga.id, mangaId)).get();
+    const saved = new Map(
+      tx
+        .select({ sourceUrl: chapter.sourceUrl, ...fromSource })
+        .from(chapter)
+        .where(eq(chapter.mangaId, mangaId))
+        .all()
+        .map((row) => [row.sourceUrl, row]),
+    );
 
-  // Snapshot existing sourceUrls
-  const existing = await db
-    .select({ sourceUrl: chapter.sourceUrl })
-    .from(chapter)
-    .where(eq(chapter.mangaId, mangaId));
-  const existingUrls = new Set(existing.map((r) => r.sourceUrl));
-
-  const BATCH_SIZE = 50;
-
-  for (let i = 0; i < chapters.length; i += BATCH_SIZE) {
-    const batch = chapters.slice(i, i + BATCH_SIZE);
-    const values = batch.map((ch, j) => ({
-      mangaId,
-      sourceUrl: ch.url,
-      name: ch.name,
-      chapterNumber: chapterNumber(ch.chapter_number, ch.name, known?.title ?? ''),
-      volumeNumber: ch.volume_number ?? null,
-      // Sources list the newest first. Counting from the oldest keeps places as chapters are added.
-      sourceOrder: chapters.length - (i + j),
-      scanlator: ch.scanlator ?? null,
-      uploadDate: ch.date_upload > 0 ? Math.floor(ch.date_upload / 1000) : null,
-      memo: ch.memo ?? null,
-    }));
-
-    await db
-      .insert(chapter)
-      .values(values)
-      .onConflictDoUpdate({
-        target: [chapter.mangaId, chapter.sourceUrl],
-        set: {
-          // Only what the source says; read, progress and download state stay.
-          name: sql`excluded.name`,
-          chapterNumber: sql`excluded.chapter_number`,
-          volumeNumber: sql`excluded.volume_number`,
-          sourceOrder: sql`excluded.source_order`,
-          scanlator: sql`excluded.scanlator`,
-          uploadDate: sql`excluded.upload_date`,
-          memo: sql`excluded.memo`,
+    // By address: when a source lists a chapter twice, the last one counts.
+    const listed = new Map(
+      chapters.map((ch, i) => [
+        ch.url,
+        {
+          name: ch.name,
+          chapterNumber: chapterNumber(ch.chapter_number, ch.name, known?.title ?? ''),
+          volumeNumber: ch.volume_number ?? null,
+          // Sources list the newest first. Counting from the oldest keeps places as chapters are added.
+          sourceOrder: chapters.length - i,
+          scanlator: ch.scanlator ?? null,
+          uploadDate: ch.date_upload > 0 ? Math.floor(ch.date_upload / 1000) : null,
+          memo: ch.memo ?? null,
         },
-      });
-  }
+      ]),
+    );
 
-  // Return newly inserted chapters
-  const newUrls = chapters.map((c) => c.url).filter((url) => !existingUrls.has(url));
-  if (newUrls.length === 0) return [];
-  return db
-    .select()
-    .from(chapter)
-    .where(and(eq(chapter.mangaId, mangaId), inArray(chapter.sourceUrl, newUrls)));
+    const changed = [...listed].flatMap(([sourceUrl, now]) => {
+      const before = saved.get(sourceUrl);
+      const same = before && SOURCE_FIELDS.every((field) => before[field] === now[field]);
+      return same ? [] : [{ mangaId, sourceUrl, ...now }];
+    });
+
+    const news: Chapter[] = [];
+    for (let i = 0; i < changed.length; i += CHAPTERS_AT_ONCE) {
+      const written = tx
+        .insert(chapter)
+        .values(changed.slice(i, i + CHAPTERS_AT_ONCE))
+        .onConflictDoUpdate({
+          target: [chapter.mangaId, chapter.sourceUrl],
+          // Only what the source says; read, progress and download state stay.
+          set: {
+            name: sql`excluded.name`,
+            chapterNumber: sql`excluded.chapter_number`,
+            volumeNumber: sql`excluded.volume_number`,
+            sourceOrder: sql`excluded.source_order`,
+            scanlator: sql`excluded.scanlator`,
+            uploadDate: sql`excluded.upload_date`,
+            memo: sql`excluded.memo`,
+          },
+        })
+        .returning()
+        .all();
+      news.push(...written.filter((ch) => !saved.has(ch.sourceUrl)));
+    }
+    return news;
+  });
 }
 
 export async function markMangaChecked(mangaId: number): Promise<void> {
