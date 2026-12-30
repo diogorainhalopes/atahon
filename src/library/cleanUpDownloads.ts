@@ -7,7 +7,10 @@ import { deleteChapterFiles, downloadedBytes } from '@utils/downloadPaths';
 import { Logger } from '@utils/logger';
 import { queryClient } from '@utils/queryClient';
 
-const GB = 1024 ** 3;
+export const GB = 1024 ** 3;
+
+/** Whether the storage limit may delete this chapter. */
+export const canMakeRoom = (item: ReadDownload) => item.finished || item.readLongAgo;
 
 /** Deletes chapters that were finished, if the setting or the manga's smart downloads ask for it. */
 export async function deleteReadDownloads(): Promise<void> {
@@ -29,7 +32,7 @@ export async function keepWithinLimit(): Promise<void> {
   let used = await downloadedBytes();
   if (used <= limit) return;
   for (const item of await getReadDownloads()) {
-    if (!item.finished && !item.readLongAgo) continue;
+    if (!canMakeRoom(item)) continue;
     const size = await downloadedBytes(item.mangaId, item.chapterId);
     if (await deleteUnlessOpen(item)) used -= size;
     if (used <= limit) return;

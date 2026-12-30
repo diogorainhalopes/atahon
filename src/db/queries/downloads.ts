@@ -280,6 +280,16 @@ export async function getCompletedDownloads(): Promise<
   return rows;
 }
 
+/** The chapters downloaded last, of one manga or of all. */
+export async function getDownloaded(limit: number, mangaId?: number): Promise<{ chapterId: number; mangaId: number }[]> {
+  return db
+    .select({ chapterId: chapter.id, mangaId: chapter.mangaId })
+    .from(chapter)
+    .where(and(eq(chapter.downloadStatus, 3), mangaId === undefined ? undefined : eq(chapter.mangaId, mangaId)))
+    .orderBy(desc(chapter.downloadedAt), desc(chapter.id))
+    .limit(limit);
+}
+
 export interface ReadDownload {
   chapterId: number;
   mangaId: number;
