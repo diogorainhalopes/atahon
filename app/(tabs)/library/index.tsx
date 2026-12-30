@@ -18,14 +18,14 @@ import { useRefreshOnFocus } from '@hooks/useRefreshOnFocus';
 import { mangaKeys, useLibraryChapterCounts, useLibraryManga } from '@queries/manga';
 import { useTroubledManga } from '@queries/move';
 import { useSettingsStore } from '@stores/settingsStore';
-import type { Manga } from '@db/schema';
+import type { LibraryManga } from '@db/queries/manga';
 
 const COLUMNS = { small: 4, medium: 3, large: 2 } as const;
 const STATUS_COMPLETED = 2;
 
 type Counts = { total: number; readCount: number };
 
-function readingStatus(manga: Manga, counts?: Counts): MangaReadingStatus {
+function readingStatus(manga: LibraryManga, counts?: Counts): MangaReadingStatus {
   if (manga.status === STATUS_COMPLETED) return 'completed';
   if (!counts || counts.readCount === 0) return 'not_started';
   return counts.readCount >= counts.total ? 'caught_up' : 'reading';
@@ -51,8 +51,7 @@ export default function LibraryScreen() {
   const [removing, setRemoving] = useState<number[] | null>(null);
 
   const { data: library } = useLibraryManga();
-  const ids = useMemo(() => (library ?? []).map((m) => m.id), [library]);
-  const { data: counts } = useLibraryChapterCounts(ids);
+  const { data: counts } = useLibraryChapterCounts();
   useRefreshOnFocus(() => queryClient.invalidateQueries({ queryKey: mangaKeys.library() }));
 
   const troubled = useTroubledManga();
@@ -83,7 +82,7 @@ export default function LibraryScreen() {
     };
   }, [selecting, stopSelecting]);
 
-  const renderItem = ({ item }: { item: Manga }) => {
+  const renderItem = ({ item }: { item: LibraryManga }) => {
     const { total = 0, readCount = 0 } = counts?.[item.id] ?? {};
     const isSelected = selected?.has(item.id) ?? false;
     const select = () => setSelected((before) => toggled(before ?? new Set<number>(), item.id));

@@ -4,9 +4,27 @@ import { manga, chapter, type Manga, type Chapter } from '@db/schema';
 import type { SChapter, SManga } from '@/types/extensions';
 import { chapterNumber } from '@utils/chapterNumber';
 
-export async function getLibraryManga(): Promise<Manga[]> {
+/** Only what lists and checks of the library need. Descriptions alone can be most of the data. */
+const libraryColumns = {
+  id: manga.id,
+  sourceId: manga.sourceId,
+  sourceUrl: manga.sourceUrl,
+  title: manga.title,
+  author: manga.author,
+  artist: manga.artist,
+  status: manga.status,
+  thumbnailUrl: manga.thumbnailUrl,
+  smartDownloads: manga.smartDownloads,
+  lastUpdatedAt: manga.lastUpdatedAt,
+  failingSince: manga.failingSince,
+  failedAt: manga.failedAt,
+};
+
+export type LibraryManga = Pick<Manga, keyof typeof libraryColumns>;
+
+export async function getLibraryManga(): Promise<LibraryManga[]> {
   return db
-    .select()
+    .select(libraryColumns)
     .from(manga)
     .where(eq(manga.inLibrary, true))
     .orderBy(desc(manga.libraryAddedAt));
@@ -332,11 +350,7 @@ export interface ChapterCount {
   readCount: number;
 }
 
-export async function getLibraryChapterCounts(
-  mangaIds: number[],
-): Promise<Record<number, ChapterCount>> {
-  if (mangaIds.length === 0) return {};
-
+export async function getLibraryChapterCounts(): Promise<Record<number, ChapterCount>> {
   const rows = await db
     .select({
       mangaId: chapter.mangaId,
@@ -344,7 +358,7 @@ export async function getLibraryChapterCounts(
       readCount: sql<number>`SUM(CASE WHEN ${chapter.read} THEN 1 ELSE 0 END)`,
     })
     .from(chapter)
-    .where(inArray(chapter.mangaId, mangaIds))
+    .where(inArray(chapter.mangaId, db.select({ id: manga.id }).from(manga).where(eq(manga.inLibrary, true))))
     .groupBy(chapter.mangaId);
 
   const result: Record<number, ChapterCount> = {};

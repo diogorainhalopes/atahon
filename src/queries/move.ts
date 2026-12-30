@@ -5,6 +5,7 @@ import { compareChapters, type Comparison } from '@/library/matchChapters';
 import { moveToSource } from '@/library/moveToSource';
 import { sourceTrouble, type Trouble } from '@/library/sourceTrouble';
 import type { SChapter, SManga, SourceInfo } from '@/types/extensions';
+import type { LibraryManga } from '@db/queries/manga';
 import type { Chapter, Manga } from '@db/schema';
 import { chapterNumber } from '@utils/chapterNumber';
 import { createLimiter } from '@utils/limiter';
@@ -17,7 +18,7 @@ import { mangaKeys, useLibraryManga } from './manga';
 import { sourceKeys, useSearchEverywhere } from './sources';
 
 /** Library manga that no longer get new chapters. */
-export function useTroubledManga(): { manga: Manga; trouble: Trouble }[] {
+export function useTroubledManga(): { manga: LibraryManga; trouble: Trouble }[] {
   const { data: library } = useLibraryManga();
   const { data: extensions } = useInstalledExtensions();
   return useMemo(() => {

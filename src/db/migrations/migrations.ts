@@ -74,6 +74,13 @@ export const migrationJournal = {
       tag: '0008_failing_checks',
       breakpoints: true,
     },
+    {
+      idx: 9,
+      version: '7',
+      when: 1700000009000,
+      tag: '0009_chapter_read_index',
+      breakpoints: true,
+    },
   ],
 };
 
@@ -196,6 +203,9 @@ export const migrationStatements = {
   '0008_failing_checks': `
     ALTER TABLE manga ADD COLUMN failing_since INTEGER;
     ALTER TABLE manga ADD COLUMN failed_at INTEGER;
+  `,
+  '0009_chapter_read_index': `
+    CREATE INDEX IF NOT EXISTS chapter_read ON chapter (manga_id, read);
   `,
 };
 

@@ -22,6 +22,7 @@ import {
   getLibraryChapterCounts,
   updateMangaLastRead,
   type ChapterCount,
+  type LibraryManga,
 } from '@db/queries/manga';
 import type { Manga } from '@db/schema';
 import { deleteReadDownloads } from '@/library/cleanUpDownloads';
@@ -45,7 +46,7 @@ export const mangaKeys = {
 // ─── Queries ──────────────────────────────────────────────────────────────────
 
 export function useLibraryManga() {
-  return useQuery<Manga[]>({
+  return useQuery<LibraryManga[]>({
     queryKey: mangaKeys.library(),
     queryFn: getLibraryManga,
   });
@@ -83,11 +84,10 @@ export function useLatestReadChapters(mangaIds: number[]) {
   });
 }
 
-export function useLibraryChapterCounts(mangaIds: number[]) {
+export function useLibraryChapterCounts() {
   return useQuery<Record<number, ChapterCount>>({
     queryKey: mangaKeys.chapterCounts(),
-    queryFn: () => getLibraryChapterCounts(mangaIds),
-    enabled: mangaIds.length > 0,
+    queryFn: getLibraryChapterCounts,
     staleTime: 0,
   });
 }
