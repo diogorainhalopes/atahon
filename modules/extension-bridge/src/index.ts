@@ -57,6 +57,7 @@ export interface ExtensionBridgeNativeModule {
   updateDownloadNotification(completed: number, total: number, chapterName: string): Promise<void>;
   stopDownloadService(): Promise<void>;
   notifyNewChapters(title: string, lines: string[]): Promise<void>;
+  saveFile(file: string, name: string, mimeType: string): Promise<boolean>;
   getCpuTypes(): string[];
 }
 
@@ -221,6 +222,11 @@ class ExtensionBridgeAPI {
     } catch (e) {
       console.warn('[ExtensionBridge] stopDownloadService failed:', e);
     }
+  }
+
+  /** Lets the user choose where to save a copy of a `file://` address. False when they did not. */
+  async saveFile(file: string, name: string, mimeType: string): Promise<boolean> {
+    return this.native().saveFile(file, name, mimeType);
   }
 
   /** What this phone can run, best first, such as `arm64-v8a`. */

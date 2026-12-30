@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color, space } from '@theme';
 import { Banner, Button, Dialog, ListRow, Section, Segmented, Sheet, showToast, Text, TopBar } from '@ui';
-import { exportLibrary, pickLibrary, previewImport, runImport, savedCopyDate, undoReplace } from '@/library/libraryFile';
+import { pickLibrary, previewImport, runImport, savedCopyDate, saveLibrary, sendLibrary, undoReplace } from '@/library/libraryFile';
 import type { LibraryFile } from '@/transfer/format';
 import type { ImportSummary } from '@/transfer/plan';
 import { formatDate, formatTime, plural } from '@utils/format';
@@ -48,7 +48,7 @@ function replaceWarning({ mangaRemoved, downloadsDeleted }: ImportSummary): stri
 
 export default function LibraryFileScreen() {
   const insets = useSafeAreaInsets();
-  const [busy, setBusy] = useState<'export' | 'pick' | 'import' | 'undo' | null>(null);
+  const [busy, setBusy] = useState<'save' | 'send' | 'pick' | 'import' | 'undo' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<{ file: LibraryFile; summaries: Record<Mode, ImportSummary> } | null>(null);
   const [mode, setMode] = useState<Mode>('add');
@@ -72,6 +72,11 @@ export default function LibraryFileScreen() {
       setCopyDate(savedCopyDate());
     }
   };
+
+  const save = () =>
+    run('save', async () => {
+      if (await saveLibrary()) showToast('Library saved');
+    });
 
   const pick = () =>
     run('pick', async () => {
@@ -107,9 +112,14 @@ export default function LibraryFileScreen() {
           note="The file has your manga, buckets, reading history, repositories and the names of your extensions. It is not encrypted. Downloads and settings are not in it."
         >
           <ListRow
-            title={busy === 'export' ? 'Getting your library ready…' : 'Export your library'}
-            subtitle="Send it to another device, or keep it as a backup"
-            onPress={() => run('export', exportLibrary)}
+            title="Save on this device"
+            subtitle="Choose a folder, such as Downloads"
+            onPress={save}
+          />
+          <ListRow
+            title="Send to another device"
+            subtitle="With Quick Share, Drive or another app"
+            onPress={() => run('send', sendLibrary)}
           />
         </Section>
         <Section title="Import">
