@@ -53,6 +53,8 @@
     ".expo/types/**/*.ts"
   ],
   "exclude": [
+    "**/build",
+    "**/.cxx",
     "node_modules",
     "docs"
   ]

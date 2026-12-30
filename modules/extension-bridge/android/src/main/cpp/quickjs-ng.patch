@@ -1,0 +1,94 @@
+--- a/quickjs.c
++++ b/quickjs.c
+@@ -565,6 +565,8 @@
+ /* must be large enough to have a negligible runtime cost and small
+    enough to call the interrupt callback often. */
+ #define JS_INTERRUPT_COUNTER_INIT 10000
++/* Atahon: what a call to a built-in counts for. One can take as long as thousands of other steps. */
++#define JS_INTERRUPT_C_CALL_COST 500
+ 
+ struct JSContext {
+     JSGCObjectHeader header; /* must come first */
+@@ -2781,6 +2783,7 @@
+ static JSString *js_alloc_string(JSContext *ctx, int max_len, int is_wide_char)
+ {
+     JSString *p;
++    ctx->interrupt_counter -= max_len >> 10; /* checked by the next poll */
+     p = js_alloc_string_rt(ctx->rt, max_len, is_wide_char);
+     if (unlikely(!p)) {
+         JS_ThrowOutOfMemory(ctx);
+@@ -10517,6 +10520,10 @@
+     }
+     val = JS_EXCEPTION;
+     present = -1;
++    if (js_poll_interrupts(ctx)) {
++        *pval = JS_EXCEPTION;
++        return -1;
++    }
+     prop = JS_NewAtomInt64(ctx, idx);
+     if (likely(prop != JS_ATOM_NULL)) {
+         present = JS_HasProperty(ctx, obj, prop);
+@@ -10545,6 +10552,8 @@
+         if (js_get_fast_array_element(ctx, p, idx, &val))
+             return val;
+     }
++    if (js_poll_interrupts(ctx))
++        return JS_EXCEPTION;
+     prop = JS_NewAtomInt64(ctx, idx);
+     if (prop == JS_ATOM_NULL)
+         return JS_EXCEPTION;
+@@ -12377,6 +12386,8 @@
+         /* fast path for fast arrays */
+         return JS_DeleteProperty(ctx, obj, __JS_AtomFromUInt32(idx), flags);
+     }
++    if (js_poll_interrupts(ctx))
++        return -1;
+     prop = JS_NewAtomInt64(ctx, idx);
+     if (prop == JS_ATOM_NULL)
+         return -1;
+@@ -13079,6 +13090,9 @@
+         JS_ThrowRangeError(ctx, "BigInt is too large to allocate");
+         return NULL;
+     }
++    ctx->interrupt_counter -= len;
++    if (js_poll_interrupts(ctx))
++        return NULL;
+     r = js_malloc(ctx, sizeof(JSBigInt) + len * sizeof(js_limb_t));
+     if (!r)
+         return NULL;
+@@ -16392,6 +16406,7 @@
+ 
+     if (tag_is_string(tag1) && tag_is_string(tag2)) {
+         if (tag1 == JS_TAG_STRING && tag2 == JS_TAG_STRING) {
++            ctx->interrupt_counter -= JS_VALUE_GET_STRING(op1)->len >> 10;
+             res = js_string_compare(JS_VALUE_GET_STRING(op1),
+                                     JS_VALUE_GET_STRING(op2));
+         } else {
+@@ -16696,6 +16711,7 @@
+             if (!tag_is_string(tag2)) {
+                 res = false;
+             } else if (tag1 == JS_TAG_STRING && tag2 == JS_TAG_STRING) {
++                ctx->interrupt_counter -= JS_VALUE_GET_STRING(op1)->len >> 10;
+                 res = js_string_eq(JS_VALUE_GET_STRING(op1),
+                                    JS_VALUE_GET_STRING(op2));
+             } else {
+@@ -18275,6 +18291,9 @@
+     cproto = p->u.cfunc.cproto;
+     arg_count = p->u.cfunc.length;
+ 
++    ctx->interrupt_counter -= JS_INTERRUPT_C_CALL_COST;
++    if (js_poll_interrupts(ctx))
++        return JS_EXCEPTION;
+     /* better to always check stack overflow */
+     if (js_check_stack_overflow(rt, sizeof(arg_buf[0]) * arg_count))
+         return JS_ThrowStackOverflow(ctx);
+@@ -38764,6 +38783,9 @@
+     JSModuleDef *m;
+     bool is_strict_mode;
+ 
++    ctx->interrupt_counter -= min_int64(input_len, JS_INTERRUPT_COUNTER_INIT);
++    if (js_poll_interrupts(ctx))
++        return JS_EXCEPTION;
+     js_parse_init(ctx, s, input, input_len, filename, line);
+     skip_shebang(&s->buf_ptr, s->buf_end);
+ 

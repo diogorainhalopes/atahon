@@ -5,7 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 /** @type {import('eslint').Linter.Config[]} */
 export default [
   {
-    ignores: ['node_modules/**', 'android/**', 'ios/**', '.expo/**', 'dist/**'],
+    ignores: ['node_modules/**', '**/build/**', '**/.cxx/**', 'android/**', 'ios/**', '.expo/**', 'dist/**'],
   },
   {
     files: ['**/*.ts', '**/*.tsx'],
