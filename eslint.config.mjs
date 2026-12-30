@@ -26,7 +26,8 @@ export default [
       'react-hooks/exhaustive-deps': 'warn',
       '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/no-explicit-any': 'warn',
-      'no-console': ['warn', { allow: ['warn', 'error'] }],
+      // Use Logger. It keeps what someone reads out of the log of a release.
+      'no-console': ['error', { allow: ['warn', 'error'] }],
     },
   },
   {

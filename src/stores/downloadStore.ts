@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { Logger } from '@utils/logger';
 
 export type DownloadStatus = 'queued' | 'downloading' | 'paused' | 'error' | 'completed';
 
@@ -44,7 +45,7 @@ export const useDownloadStore = create<DownloadState>((set) => ({
     set((s) => {
       const alreadyExists = s.queue.some((q) => q.chapterId === item.chapterId);
       if (alreadyExists) {
-        console.log(`[DownloadStore] ⚠️ Chapter ${item.chapterId} already in queue`);
+        Logger.debug('DownloadStore', `⚠️ Chapter ${item.chapterId} already in queue`);
         return s;
       }
       const newItem: DownloadItem = {
@@ -54,13 +55,13 @@ export const useDownloadStore = create<DownloadState>((set) => ({
         addedAt: Date.now(),
       };
       const newQueue = [...s.queue, newItem];
-      console.log(`[DownloadStore] ➕ Chapter ${item.chapterId} enqueued (total: ${newQueue.length})`);
+      Logger.debug('DownloadStore', `➕ Chapter ${item.chapterId} enqueued (total: ${newQueue.length})`);
       return { queue: newQueue };
     }),
 
   updateProgress: (chapterId, progress) =>
     set((s) => {
-      console.log(`[DownloadStore] 📊 Chapter ${chapterId} progress: ${Math.round(progress * 100)}%`);
+      Logger.debug('DownloadStore', `📊 Chapter ${chapterId} progress: ${Math.round(progress * 100)}%`);
       return {
         queue: s.queue.map((q) => (q.chapterId === chapterId ? { ...q, progress } : q)),
       };
@@ -68,7 +69,7 @@ export const useDownloadStore = create<DownloadState>((set) => ({
 
   updateStatus: (chapterId, status, error) =>
     set((s) => {
-      console.log(`[DownloadStore] 🔄 Chapter ${chapterId} status: ${status}${error ? ` (${error})` : ''}`);
+      Logger.debug('DownloadStore', `🔄 Chapter ${chapterId} status: ${status}${error ? ` (${error})` : ''}`);
       return {
         queue: s.queue.map((q) =>
           q.chapterId === chapterId ? { ...q, status, error } : q,

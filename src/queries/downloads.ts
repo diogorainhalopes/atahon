@@ -15,6 +15,7 @@ import { deleteChapterFiles, deleteMangaFiles } from '@utils/downloadPaths';
 import { useDownloadStore, type DownloadItem } from '@stores/downloadStore';
 import { startWorker } from '@utils/downloadWorker';
 import { mangaKeys } from './manga';
+import { Logger } from '@utils/logger';
 
 export const downloadKeys = {
   all: ['downloads'] as const,
@@ -118,11 +119,11 @@ export function useEnqueueDownload() {
       chapterUrl: string;
       priority?: number;
     }) => {
-      console.log(`[Downloads] 📥 useEnqueueDownload called for chapter ${chapterId}`);
+      Logger.debug('Downloads', `📥 useEnqueueDownload called for chapter ${chapterId}`);
 
       // Enqueue in DB
       await enqueueChapter({ chapterId, mangaId, priority });
-      console.log(`[Downloads] 📝 Chapter ${chapterId} enqueued in DB`);
+      Logger.debug('Downloads', `📝 Chapter ${chapterId} enqueued in DB`);
 
       // Also enqueue in Zustand store (the worker reads from the store)
       useDownloadStore.getState().enqueue({
@@ -134,13 +135,13 @@ export function useEnqueueDownload() {
         sourceId,
         chapterUrl,
       });
-      console.log(`[Downloads] 📝 Chapter ${chapterId} enqueued in Zustand store`);
-      console.log(`[Downloads] Queue size: ${useDownloadStore.getState().queue.length}`);
+      Logger.debug('Downloads', `📝 Chapter ${chapterId} enqueued in Zustand store`);
+      Logger.debug('Downloads', `Queue size: ${useDownloadStore.getState().queue.length}`);
 
       return { chapterId, mangaId };
     },
     onSuccess: ({ chapterId, mangaId }) => {
-      console.log(`[Downloads] ✅ Enqueue success for chapter ${chapterId}, starting worker...`);
+      Logger.debug('Downloads', `✅ Enqueue success for chapter ${chapterId}, starting worker...`);
 
       // Invalidate downloads queries
       queryClient.invalidateQueries({ queryKey: downloadKeys.active() });
@@ -152,7 +153,7 @@ export function useEnqueueDownload() {
       startWorker();
     },
     onError: (error) => {
-      console.error(`[Downloads] ❌ Enqueue error:`, error);
+      Logger.error('Downloads', 'Adding to the queue failed:', error);
     },
   });
 }
