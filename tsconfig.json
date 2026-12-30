@@ -52,7 +52,9 @@
     "expo-env.d.ts",
     ".expo/types/**/*.ts"
   ],
-  "exclude": ["**/build", "**/.cxx", 
+  "exclude": [
+    "**/build",
+    "**/.cxx",
     "node_modules",
     "docs"
   ]
