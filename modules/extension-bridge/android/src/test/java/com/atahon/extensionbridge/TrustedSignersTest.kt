@@ -1,6 +1,8 @@
 package com.atahon.extensionbridge
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TrustedSignersTest {
@@ -29,5 +31,18 @@ class TrustedSignersTest {
     @Test
     fun `refuses an update from someone else, even with the published key`() {
         assertThrows(ExtensionException::class.java) { TrustedSigners.requireExpected(signer, published = signer, installed = other) }
+    }
+
+    @Test
+    fun `asks about a signer who is not trusted, whoever was expected`() {
+        assertTrue(TrustedSigners.mustAsk(signer, trusted = false, expected = null))
+        assertTrue(TrustedSigners.mustAsk(signer, trusted = false, expected = signer))
+    }
+
+    @Test
+    fun `asks about a trusted signer who is not the expected one`() {
+        assertTrue(TrustedSigners.mustAsk(signer, trusted = true, expected = other))
+        assertFalse(TrustedSigners.mustAsk(signer, trusted = true, expected = signer))
+        assertFalse(TrustedSigners.mustAsk(signer, trusted = true, expected = null))
     }
 }

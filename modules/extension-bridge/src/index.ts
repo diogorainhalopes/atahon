@@ -41,13 +41,19 @@ export interface TrustedSigner {
   name: string;
 }
 
-/** The extension, or who has to be trusted before it can be installed. */
+/** The extension, or who the user has to agree to before it can be installed. */
 export type InstallResult = InstalledExtensionInfo | { untrustedSigner: string };
 
 export interface ExtensionBridgeNativeModule {
   getInstalledExtensions(): Promise<InstalledExtensionInfo[]>;
   getInstalledSources(): Promise<SourceInfo[]>;
-  installExtension(apkUrl: string, pkgName: string, versionCode: number, publishedKey: string | null): Promise<InstallResult>;
+  installExtension(
+    apkUrl: string,
+    pkgName: string,
+    versionCode: number,
+    publishedKey: string | null,
+    expectedSigner: string | null,
+  ): Promise<InstallResult>;
   getTrustedSigners(): Promise<TrustedSigner[]>;
   trustSigner(signer: string, name: string): Promise<void>;
   revokeSigner(signer: string): Promise<void>;
@@ -86,16 +92,18 @@ class ExtensionBridgeAPI {
 
   /**
    * Fails if the APK is not the package and version that the repository listed, or if it is signed
-   * with another key than `publishedKey` or the installed version.
+   * with another key than `publishedKey` or the installed version. With `expectedSigner`, a trusted
+   * signer who is someone else is not enough either, and is returned as `untrustedSigner`.
    */
   async installExtension(
     apkUrl: string,
     pkgName: string,
     versionCode: number,
     publishedKey?: string,
+    expectedSigner?: string,
   ): Promise<InstallResult> {
     try {
-      return await this.native().installExtension(apkUrl, pkgName, versionCode, publishedKey ?? null);
+      return await this.native().installExtension(apkUrl, pkgName, versionCode, publishedKey ?? null, expectedSigner ?? null);
     } catch (e) {
       throw new Error(bridgeErrorMessage(e));
     }

@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color, space } from '@theme';
 import { Banner, Button, Dialog, ListRow, Section, Segmented, Sheet, showToast, Text, TopBar } from '@ui';
 import { pickLibrary, previewImport, runImport, savedCopyDate, saveLibrary, sendLibrary, undoReplace } from '@/library/libraryFile';
+import { countLeft, loadSources, missingSources, rememberSources, useRestoreStore, type MissingSources } from '@/library/sourcesFromFile';
 import type { LibraryFile } from '@/transfer/format';
 import type { ImportSummary } from '@/transfer/plan';
 import { formatDate, formatTime, plural } from '@utils/format';
@@ -46,14 +48,29 @@ function replaceWarning({ mangaRemoved, downloadsDeleted }: ImportSummary): stri
   return `${lost ? `${lost}. ` : ''}You can undo this later, but deleted downloads do not come back.`;
 }
 
+/** Such as "1 repository and 2 extensions". Empty when nothing is missing. */
+const sourcesLine = ({ repos, extensions }: MissingSources) =>
+  [
+    repos.length > 0 && (repos.length === 1 ? '1 repository' : `${repos.length} repositories`),
+    extensions.length > 0 && plural(extensions.length, 'extension'),
+  ]
+    .filter(Boolean)
+    .join(' and ');
+
 export default function LibraryFileScreen() {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState<'save' | 'send' | 'pick' | 'import' | 'undo' | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [picked, setPicked] = useState<{ file: LibraryFile; summaries: Record<Mode, ImportSummary> } | null>(null);
+  const [picked, setPicked] = useState<{ file: LibraryFile; summaries: Record<Mode, ImportSummary>; missing: MissingSources } | null>(null);
   const [mode, setMode] = useState<Mode>('add');
   const [asking, setAsking] = useState<'replace' | 'undo' | null>(null);
   const [copyDate, setCopyDate] = useState(savedCopyDate);
+  const sourcesLeft = useRestoreStore(countLeft);
+
+  useEffect(() => {
+    loadSources();
+  }, []);
 
   const run = async (what: NonNullable<typeof busy>, work: () => Promise<void>) => {
     if (busy) return;
@@ -83,7 +100,7 @@ export default function LibraryFileScreen() {
       const file = await pickLibrary();
       if (!file) return;
       setMode('add');
-      setPicked({ file, summaries: previewImport(file) });
+      setPicked({ file, summaries: previewImport(file), missing: await missingSources(file) });
     });
 
   const importPicked = () =>
@@ -92,6 +109,20 @@ export default function LibraryFileScreen() {
       await runImport(picked.file, mode);
       setPicked(null);
       showToast(mode === 'add' ? 'Added to your library' : 'Your library was replaced');
+      await getSourcesBack(picked.file);
+    });
+
+  const getSourcesBack = async (file: LibraryFile) => {
+    await rememberSources(file);
+    if (countLeft(useRestoreStore.getState()) > 0) router.push('/settings/restore-sources');
+  };
+
+  /** For a file whose library is here already. */
+  const skipToSources = () =>
+    run('import', async () => {
+      if (!picked) return;
+      setPicked(null);
+      await getSourcesBack(picked.file);
     });
 
   const undo = () =>
@@ -101,6 +132,7 @@ export default function LibraryFileScreen() {
     });
 
   const summary = picked?.summaries[mode];
+  const missing = picked ? sourcesLine(picked.missing) : '';
 
   return (
     <View style={styles.screen}>
@@ -128,6 +160,14 @@ export default function LibraryFileScreen() {
             subtitle="You see what changes before anything does"
             onPress={pick}
           />
+          {sourcesLeft > 0 && (
+            <ListRow
+              title="Get your sources back"
+              subtitle="Repositories and extensions from the last import"
+              opens
+              onPress={() => router.push('/settings/restore-sources')}
+            />
+          )}
           {copyDate !== null && (
             <ListRow
               title="Undo last replace"
@@ -147,10 +187,10 @@ export default function LibraryFileScreen() {
           <>
             <Button label="Cancel" kind="soft" disabled={busy === 'import'} onPress={() => setPicked(null)} style={styles.wide} />
             <Button
-              label="Import"
+              label={summary?.changes || !missing ? 'Import' : 'Continue'}
               loading={busy === 'import'}
-              disabled={!summary?.changes}
-              onPress={mode === 'add' ? importPicked : () => setAsking('replace')}
+              disabled={!summary?.changes && !missing}
+              onPress={!summary?.changes ? skipToSources : mode === 'add' ? importPicked : () => setAsking('replace')}
               style={styles.wide}
             />
           </>
@@ -170,6 +210,7 @@ export default function LibraryFileScreen() {
                 </Text>
               ))}
             </View>
+            {!!missing && <Text tone="muted">Next, you can get back {missing} from there.</Text>}
           </View>
         )}
       </Sheet>

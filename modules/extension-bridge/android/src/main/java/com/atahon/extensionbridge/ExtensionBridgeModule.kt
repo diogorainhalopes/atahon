@@ -50,8 +50,8 @@ class ExtensionBridgeModule : Module() {
         }
 
         // ── Download + install a private extension ───────────────────────────────
-        // Answers with only "untrustedSigner" when the user has to trust the signer first.
-        AsyncFunction("installExtension") { apkUrl: String, pkgName: String, versionCode: Int, publishedKey: String? ->
+        // Answers with only "untrustedSigner" when the user has to agree to the signer first.
+        AsyncFunction("installExtension") { apkUrl: String, pkgName: String, versionCode: Int, publishedKey: String?, expectedSigner: String? ->
             runBlocking { ExtensionRegistry.ensureLoaded(context) }
             val tmpFile = ExtensionLoader.getDownloadFile(context, pkgName)
             val extFile = ExtensionLoader.getExtFile(context, pkgName)
@@ -69,7 +69,7 @@ class ExtensionBridgeModule : Module() {
                     }
                 }
                 val signer = ExtensionLoader.checkDownload(context, tmpFile, pkgName, versionCode, publishedKey)
-                if (!TrustedSigners.isTrusted(context, signer)) {
+                if (TrustedSigners.mustAsk(signer, TrustedSigners.isTrusted(context, signer), expectedSigner)) {
                     tmpFile.delete()
                     return@AsyncFunction mapOf("untrustedSigner" to signer)
                 }
