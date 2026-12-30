@@ -74,6 +74,7 @@ export default function ReaderScreen() {
     sourceId: chapter?.sourceId ?? '',
     currentPage,
     totalPages,
+    pagesLoading: pages.slice(currentPage).some((page) => page.state === 'queue' || page.state === 'loading'),
   });
 
   // Known as open right away, so its files are safe from the clean-up of the chapter before it.

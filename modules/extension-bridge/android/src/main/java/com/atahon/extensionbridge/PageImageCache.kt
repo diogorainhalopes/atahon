@@ -3,6 +3,8 @@ package com.atahon.extensionbridge
 import android.content.Context
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -15,9 +17,18 @@ object PageImageCache {
 
     private const val MAX_BYTES = 300L * 1024 * 1024
 
+    // The reader can open a page that is still being loaded ahead. It then waits for that download.
+    // A fixed set of locks, large enough that two different pages hardly ever share one.
+    private val locks = Array(1024) { Mutex() }
+
     suspend fun get(context: Context, source: HttpSource, page: Page, refresh: Boolean): File {
+        val name = sha256("${source.id}|${page.imageUrl}")
+        return locks[name.hashCode().mod(locks.size)].withLock { load(context, name, source, page, refresh) }
+    }
+
+    private suspend fun load(context: Context, name: String, source: HttpSource, page: Page, refresh: Boolean): File {
         val dir = File(context.cacheDir, "reader_pages").apply { mkdirs() }
-        val file = File(dir, sha256("${source.id}|${page.imageUrl}"))
+        val file = File(dir, name)
         if (!refresh && file.length() > 0) {
             file.setLastModified(System.currentTimeMillis())
             return file

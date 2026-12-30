@@ -10,6 +10,7 @@ jest.mock('expo-image', () => ({ Image: { prefetch: jest.fn(async () => true) } 
 jest.mock('expo-network', () => ({ getNetworkStateAsync: async () => ({ isConnected: true }) }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ replace: jest.fn() }) }));
 let mockAnonymous = true;
+let mockNextPage = 0;
 jest.mock('@stores/settingsStore', () => ({
   useSettingsStore: (pick: (s: object) => unknown) => pick({ anonymousMode: mockAnonymous }),
 }));
@@ -25,7 +26,7 @@ jest.mock('@db/queries/reader', () => ({
   markChapterRead: jest.fn(async () => {}),
   saveReadingProgress: jest.fn(async () => {}),
   upsertHistory: jest.fn(async () => {}),
-  getAdjacentChapters: async () => ({ prev: null, next: { id: 2 } }),
+  getAdjacentChapters: async () => ({ prev: null, next: { id: 2, lastPageRead: mockNextPage } }),
 }));
 
 import ExtensionBridge from 'extension-bridge';
@@ -36,6 +37,7 @@ import { markChapterRead } from '@db/queries/reader';
 import { readChapterIndex } from '@utils/downloadPaths';
 
 const getPageList = jest.mocked(ExtensionBridge.getPageList);
+const getImageUrl = jest.mocked(ExtensionBridge.getImageUrl);
 const getPageImage = jest.mocked(ExtensionBridge.getPageImage);
 const downloaded = jest.mocked(readChapterIndex);
 
@@ -51,6 +53,7 @@ const settle = () => act(async () => { await new Promise((resolve) => setTimeout
 beforeEach(() => {
   jest.clearAllMocks();
   mockAnonymous = true;
+  mockNextPage = 0;
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   getPageList.mockResolvedValue(PAGES as never);
   getPageImage.mockImplementation(async (_source, page) => `file:///cache/${page.index}`);
@@ -98,21 +101,22 @@ describe('pages', () => {
 });
 
 describe('next chapter', () => {
-  const open = (currentPage: number) =>
+  const open = (currentPage: number, pagesLoading = false) =>
     renderHook(
-      ({ page }: { page: number }) =>
-        useChapterNavigation({ chapterId: 1, mangaId: 1, sourceId: '1', currentPage: page, totalPages: 100 }),
-      { wrapper, initialProps: { page: currentPage } },
+      ({ page, loading }: { page: number; loading: boolean }) =>
+        useChapterNavigation({ chapterId: 1, mangaId: 1, sourceId: '1', currentPage: page, totalPages: 100, pagesLoading: loading }),
+      { wrapper, initialProps: { page: currentPage, loading: pagesLoading } },
     );
+  const loaded = () => getPageImage.mock.calls.map(([, page]) => page.index);
 
   it('fetches its page list near the end, once', async () => {
     const { rerender } = open(50);
     await settle();
     expect(getPageList).not.toHaveBeenCalled();
 
-    rerender({ page: 97 });
+    rerender({ page: 97, loading: false });
     await waitFor(() => expect(getPageList).toHaveBeenCalledWith('1', expect.objectContaining({ url: '/2' })));
-    rerender({ page: 98 });
+    rerender({ page: 98, loading: false });
     await settle();
     expect(getPageList).toHaveBeenCalledTimes(1);
   });
@@ -122,13 +126,68 @@ describe('next chapter', () => {
     open(99);
     await settle();
     expect(getPageList).not.toHaveBeenCalled();
+    expect(getPageImage).not.toHaveBeenCalled();
+  });
+
+  it('loads its first pages once those of this chapter are there', async () => {
+    const { rerender } = open(97, true);
+    await settle();
+    expect(getPageList).toHaveBeenCalledTimes(1);
+    expect(getPageImage).not.toHaveBeenCalled();
+
+    rerender({ page: 97, loading: false });
+    await settle();
+    expect(loaded()).toEqual([0, 1, 2]);
+    expect(getPageList).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts where that chapter will open', async () => {
+    mockNextPage = 60;
+    open(97);
+    await settle();
+    expect(loaded()).toEqual([60, 61, 62]);
+  });
+
+  it('loads one page at a time, and no more after the reader is left', async () => {
+    let finish = () => {};
+    getPageImage.mockImplementation(() => new Promise((resolve) => { finish = () => resolve('file:///cache/0'); }));
+    const { unmount } = open(97);
+    await settle();
+    expect(loaded()).toEqual([0]);
+
+    unmount();
+    finish();
+    await settle();
+    expect(loaded()).toEqual([0]);
+  });
+
+  it('keeps the image addresses it had to ask for', async () => {
+    getPageList.mockResolvedValue(PAGES.map((p) => ({ index: p.index, url: `/page/${p.index}` })) as never);
+    getImageUrl.mockImplementation(async (_source, i) => `https://example.com/${i}`);
+    open(97);
+    await settle();
+    expect(getImageUrl).toHaveBeenCalledTimes(3);
+    expect(client.getQueryData<typeof PAGES>(['reader', 'pages', 2])?.slice(0, 4).map((p) => p.imageUrl)).toEqual([
+      'https://example.com/0',
+      'https://example.com/1',
+      'https://example.com/2',
+      undefined,
+    ]);
+  });
+
+  it('says nothing when the source fails', async () => {
+    getPageImage.mockRejectedValue(new Error('down'));
+    const { result } = open(97);
+    await settle();
+    expect(loaded()).toEqual([0]);
+    expect(result.current.nextChapter?.id).toBe(2);
   });
 });
 
 describe('cleaning up', () => {
   const read = (...pages: number[]) => {
     const { result, unmount } = renderHook(
-      () => useChapterNavigation({ chapterId: 1, mangaId: 1, sourceId: '1', currentPage: 0, totalPages: 100 }),
+      () => useChapterNavigation({ chapterId: 1, mangaId: 1, sourceId: '1', currentPage: 0, totalPages: 100, pagesLoading: false }),
       { wrapper },
     );
     act(() => pages.forEach((page) => result.current.handlePageChange(page)));

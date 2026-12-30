@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
+import ExtensionBridge from 'extension-bridge';
 import { pageListOptions, useAdjacentChapters } from '@queries/reader';
 import { mangaKeys } from '@queries/manga';
 import { useSettingsStore } from '@stores/settingsStore';
@@ -16,6 +17,7 @@ import { Logger } from '@utils/logger';
 
 const DEBOUNCE_MS = 2000;
 const PREFETCH_NEXT_WITHIN = 3; // pages from the end
+const NEXT_CHAPTER_PAGES = 3; // images of the next chapter to have ready
 
 interface UseChapterNavigationParams {
   chapterId: number;
@@ -23,6 +25,8 @@ interface UseChapterNavigationParams {
   sourceId: string;
   currentPage: number;
   totalPages: number;
+  /** Pages from here on are still loading. The next chapter waits for them. */
+  pagesLoading: boolean;
 }
 
 export function useChapterNavigation({
@@ -31,6 +35,7 @@ export function useChapterNavigation({
   sourceId,
   currentPage,
   totalPages,
+  pagesLoading,
 }: UseChapterNavigationParams) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -45,21 +50,47 @@ export function useChapterNavigation({
     chapterId,
   );
 
-  // Near the end, ask the source for the next chapter's pages, unless it is downloaded.
+  // Near the end, get the next chapter ready, unless it is downloaded.
   const nextId = adjacent?.next?.id;
+  const nextStart = adjacent?.next?.lastPageRead ?? 0;
   const nearEnd = totalPages > 0 && currentPage >= totalPages - PREFETCH_NEXT_WITHIN;
   useEffect(() => {
     if (!nearEnd || !nextId || !sourceId) return;
     let cancelled = false;
-    readChapterIndex(mangaId, nextId)
-      .catch(() => null)
-      .then((downloaded) => {
-        if (!downloaded && !cancelled) queryClient.prefetchQuery(pageListOptions(sourceId, nextId));
-      });
+
+    const preload = async () => {
+      if (await readChapterIndex(mangaId, nextId).catch(() => null)) return;
+      if (cancelled) return;
+      const options = pageListOptions(sourceId, nextId);
+      const pages = await queryClient.fetchQuery(options);
+      if (pagesLoading) return;
+
+      const start = Math.min(nextStart, Math.max(0, pages.length - 1));
+      // One at a time, so the source is not asked for more than the reader needs right now.
+      for (const page of pages.slice(start, start + NEXT_CHAPTER_PAGES)) {
+        if (cancelled) return;
+        let imageUrl = page.imageUrl;
+        if (!imageUrl) {
+          if (!page.url) continue;
+          imageUrl = await ExtensionBridge.getImageUrl(sourceId, page.index, page.url);
+          if (cancelled) return;
+          // Kept with the page list, so the reader does not ask for it again.
+          queryClient.setQueryData(
+            options.queryKey,
+            (list) => list?.map((p) => (p.index === page.index ? { ...p, imageUrl } : p)),
+            { updatedAt: queryClient.getQueryState(options.queryKey)?.dataUpdatedAt },
+          );
+        }
+        await ExtensionBridge.getPageImage(sourceId, { index: page.index, url: page.url, imageUrl });
+      }
+    };
+
+    // What fails here is tried again, and reported, when the chapter is opened.
+    preload().catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [nearEnd, nextId, sourceId, mangaId, queryClient]);
+  }, [nearEnd, pagesLoading, nextId, nextStart, sourceId, mangaId, queryClient]);
 
   // Record history on mount (guard against mangaId=0 before chapter data loads)
   useEffect(() => {
