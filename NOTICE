@@ -5,3 +5,14 @@ The extension bridge (modules/extension-bridge) contains code under the
 eu.kanade.tachiyomi package that follows the extension API of Tachiyomi and
 Mihon, licensed under the Apache License, Version 2.0:
 https://github.com/mihonapp/mihon
+
+It also contains, in modules/extension-bridge/android/src/main/cpp and in the
+app.cash.quickjs package:
+
+quickjs-java, Copyright 2015-2021 Square, Inc., licensed under the Apache
+License, Version 2.0, and changed for Atahon:
+https://github.com/zhanghai/quickjs-java
+
+quickjs-ng, Copyright its authors, licensed under the MIT License, and changed
+for Atahon. See quickjs-ng/LICENSE and quickjs-ng.patch in that folder:
+https://github.com/quickjs-ng/quickjs

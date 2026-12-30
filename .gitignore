@@ -5,6 +5,7 @@ build/
 /ios/
 /android/
 .gradle/
+.cxx/
 
 # Generated native files (re-created by expo prebuild)
 # android/ and ios/ are gitignored — use EAS Build for production
