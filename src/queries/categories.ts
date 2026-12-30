@@ -12,6 +12,7 @@ import {
   removeMangaFromCategory,
 } from '@db/queries/categories';
 import type { Category, Manga } from '@db/schema';
+import { Logger } from '@utils/logger';
 
 // ─── Query keys ───────────────────────────────────────────────────────────────
 
@@ -84,7 +85,7 @@ export function useCreateCategory() {
     },
     onError: (error: unknown) => {
       // Error will be handled by caller
-      console.error('Create category error:', error);
+      Logger.error('Buckets', 'Creating one failed:', error);
     },
   });
 }

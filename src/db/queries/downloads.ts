@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, inArray, not } from 'drizzle-orm';
 import { db } from '@db/client';
 import { downloadQueue, chapter, manga } from '@db/schema';
+import { Logger } from '@utils/logger';
 
 export interface ActiveDownload {
   id: number;
@@ -38,7 +39,7 @@ export async function enqueueChapter({
     .limit(1);
 
   if (existing.length > 0) {
-    console.log(`[Downloads DB] Chapter ${chapterId} already in queue`);
+    Logger.debug('Downloads DB', `Chapter ${chapterId} already in queue`);
     return;
   }
 
@@ -59,7 +60,7 @@ export async function enqueueChapter({
       progress: 0,
     });
 
-  console.log(`[Downloads DB] Chapter ${chapterId} inserted into queue`);
+  Logger.debug('Downloads DB', `Chapter ${chapterId} inserted into queue`);
 }
 
 /**
@@ -79,11 +80,11 @@ export async function bulkEnqueueChapters(
   const toInsert = chapters.filter((ch) => !existingIds.has(ch.chapterId));
 
   if (toInsert.length === 0) {
-    console.log(`[Downloads DB] All ${chapters.length} chapters already in queue`);
+    Logger.debug('Downloads DB', `All ${chapters.length} chapters already in queue`);
     return;
   }
 
-  console.log(`[Downloads DB] Bulk enqueueing ${toInsert.length}/${chapters.length} chapters`);
+  Logger.debug('Downloads DB', `Bulk enqueueing ${toInsert.length}/${chapters.length} chapters`);
 
   // Update chapter download status for all chapters to insert
   for (const ch of toInsert) {
@@ -108,7 +109,7 @@ export async function bulkEnqueueChapters(
     await db.insert(downloadQueue).values(batch);
   }
 
-  console.log(`[Downloads DB] Bulk inserted ${toInsert.length} chapters`);
+  Logger.debug('Downloads DB', `Bulk inserted ${toInsert.length} chapters`);
 }
 
 /**
