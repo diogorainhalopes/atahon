@@ -47,13 +47,30 @@ function write(file: File, library: LibraryFile): void {
   file.write(JSON.stringify(library));
 }
 
-/** Writes the library to a file and offers to send it. */
-export async function exportLibrary(): Promise<void> {
+const FILE_TYPE = 'application/json';
+
+async function exportFile(): Promise<File> {
   const now = new Date();
   const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
   const file = new File(Paths.cache, `atahon-library-${day}.json`);
   write(file, await currentLibrary());
-  await shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Send your library' });
+  return file;
+}
+
+/** Lets the user choose a place on the device for the file. False when they did not. */
+export async function saveLibrary(): Promise<boolean> {
+  const file = await exportFile();
+  try {
+    return await ExtensionBridge.saveFile(file.uri, file.name, FILE_TYPE);
+  } catch (e) {
+    Logger.error('LibraryFile', 'Saving failed:', e);
+    throw new Error('The file could not be saved there. Check that there is free space, or choose another folder.');
+  }
+}
+
+/** Android's share menu has only other apps in it, so it is no way to save the file here. */
+export async function sendLibrary(): Promise<void> {
+  await shareAsync((await exportFile()).uri, { mimeType: FILE_TYPE, dialogTitle: 'Send your library' });
 }
 
 /** Asks for a file and reads it. Null when nothing was chosen. */

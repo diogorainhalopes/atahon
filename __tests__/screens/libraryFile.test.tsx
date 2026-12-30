@@ -6,7 +6,7 @@ jest.mock('@react-native-async-storage/async-storage', () => require('@react-nat
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), push: jest.fn() }) }));
 jest.mock('expo-constants', () => ({ __esModule: true, default: { deviceName: 'Here' } }));
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(async () => {}) }));
-jest.mock('extension-bridge', () => ({ __esModule: true, default: { getInstalledExtensions: jest.fn(async () => []) } }));
+jest.mock('extension-bridge', () => ({ __esModule: true, default: { getInstalledExtensions: jest.fn(async () => []), saveFile: jest.fn(async () => true) } }));
 jest.mock('@queries/downloads', () => ({ deleteMangaDownloads: jest.fn(async () => {}) }));
 jest.mock('@db/queries/transfer', () => ({ readLibrary: jest.fn(), readRepos: () => [], importLibrary: jest.fn() }));
 
@@ -18,6 +18,9 @@ jest.mock('expo-file-system', () => {
     modificationTime = 1_000_000;
     constructor(...parts: string[]) {
       this.uri = parts.join('/');
+    }
+    get name() {
+      return this.uri.split('/').pop();
     }
     get exists() {
       return mockDisk.files.has(this.uri);
@@ -51,6 +54,7 @@ jest.mock('expo-file-system', () => {
 
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { shareAsync } from 'expo-sharing';
+import ExtensionBridge from 'extension-bridge';
 import LibraryFileScreen from '../../app/settings/library-file';
 import { importLibrary, readLibrary } from '@db/queries/transfer';
 import { deleteMangaDownloads } from '@queries/downloads';
@@ -84,10 +88,24 @@ beforeEach(async () => {
 });
 
 it('exports the library without ids and offers to send it', async () => {
-  await press('Export your library');
+  await press('Send to another device');
   const uri = jest.mocked(shareAsync).mock.calls[0][0];
   expect(uri).toMatch(/^cache\/atahon-library-\d{4}-\d\d-\d\d\.json$/);
   expect(JSON.parse(mockDisk.files.get(uri)!)).toMatchObject({ app: 'atahon', device: 'Here', manga: [manga('/here')] });
+});
+
+it('saves the library where the user chooses', async () => {
+  const saveFile = jest.mocked(ExtensionBridge.saveFile);
+  await press('Save on this device');
+  const [uri, name, type] = saveFile.mock.calls[0];
+  expect(JSON.parse(mockDisk.files.get(uri)!).manga).toEqual([manga('/here')]);
+  expect(name).toMatch(/^atahon-library-.*\.json$/);
+  expect(type).toBe('application/json');
+  expect(shareAsync).not.toHaveBeenCalled();
+
+  saveFile.mockRejectedValueOnce(new Error('ENOSPC'));
+  await press('Save on this device');
+  expect(screen.getByText(/could not be saved there/)).toBeTruthy();
 });
 
 it('shows what would change, and adds without a copy', async () => {

@@ -1,10 +1,15 @@
 package com.atahon.extensionbridge
 
 import expo.modules.kotlin.functions.Coroutine
+import android.net.Uri
+import androidx.core.net.toFile
 import eu.kanade.tachiyomi.source.online.HttpSource
+import expo.modules.kotlin.activityresult.AppContextActivityResultLauncher
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
@@ -132,6 +137,16 @@ class ExtensionBridgeModule : Module() {
             val source = ExtensionRegistry.getSource(sourceId.toLong())
                 ?: throw ExtensionException("The extension for this source is not installed, or it is turned off.")
             SourceCaller.call(context, source, method, params)
+        }
+
+        // ── Save a file where the user wants it ──────────────────────────────────
+        lateinit var saveLauncher: AppContextActivityResultLauncher<SaveRequest, Uri?>
+        RegisterActivityContracts { saveLauncher = registerForActivityResult(SaveFileContract()) }
+
+        AsyncFunction("saveFile") Coroutine { file: Uri, name: String, mimeType: String ->
+            val target = saveLauncher.launch(SaveRequest(name, mimeType)) ?: return@Coroutine false
+            withContext(Dispatchers.IO) { copyTo(context, file.toFile(), target) }
+            true
         }
 
         Function("getCpuTypes") { android.os.Build.SUPPORTED_ABIS.toList() }
