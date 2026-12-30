@@ -30,6 +30,8 @@ function backupDatabase(): void {
 /** Run pending migrations on startup. Throws `MigrationError` and keeps all data on failure. */
 export function runMigrations(): void {
   expo.execSync('PRAGMA journal_mode = WAL;');
+  // With WAL, only a power cut can lose the last saves, and it cannot damage the database.
+  expo.execSync('PRAGMA synchronous = NORMAL;');
   expo.execSync('PRAGMA foreign_keys = ON;');
   applyMigrations(expo, migrationStatements, backupDatabase);
 }

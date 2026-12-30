@@ -3,12 +3,18 @@ import { migrationStatements } from '../../src/db/migrations/migrations';
 import type { SChapter } from '@/types/extensions';
 
 const mockSqlite = new DatabaseSync(':memory:');
+jest.mock('expo-sqlite', () => ({ addDatabaseChangeListener: jest.fn() }));
+// The app's own driver, because saving depends on how its transactions behave.
 jest.mock('@db/client', () => ({
-  db: jest.requireActual<typeof import('drizzle-orm/sqlite-proxy')>('drizzle-orm/sqlite-proxy').drizzle(async (query, params, method) => {
-    const statement = mockSqlite.prepare(query);
-    if (method === 'run') return { rows: [statement.run(...params)] };
-    return { rows: statement.all(...params).map((row) => Object.values(row as object)) };
-  }),
+  db: jest.requireActual<typeof import('drizzle-orm/expo-sqlite')>('drizzle-orm/expo-sqlite').drizzle({
+    prepareSync: (sql: string) => ({
+      executeSync: (params: never[]) => mockSqlite.prepare(sql).run(...params),
+      executeForRawResultSync: (params: never[]) => {
+        const rows = mockSqlite.prepare(sql).all(...params).map((row) => Object.values(row as object));
+        return { getAllSync: () => rows, getFirstSync: () => rows[0] };
+      },
+    }),
+  } as never),
 }));
 
 import { upsertChaptersFromSource } from '@db/queries/manga';
@@ -61,4 +67,51 @@ it("follows the source's order, also for chapters added or renumbered later", as
   expect(saved.map((c) => c.chapterNumber)).toEqual([1, null, 2, 1, null]);
   const { prev, next } = await getAdjacentChapters(2, saved[2].id);
   expect([prev?.name, next?.name]).toEqual(['S1 Chapter 1', 'Extra']);
+});
+
+describe('writing only what changed', () => {
+  const list = (...urls: string[]) => urls.map((url) => fromSource({ url: `/d/${url}`, name: `Chapter ${url}`, chapter_number: Number(url) }));
+  const writes = () => (mockSqlite.prepare('SELECT total_changes() AS n').get() as { n: number }).n;
+  const writesOf = async (chapters: SChapter[]) => {
+    const before = writes();
+    const news = await upsertChaptersFromSource(3, chapters);
+    return { written: writes() - before, news: news.map((c) => c.name) };
+  };
+
+  beforeEach(async () => {
+    mockSqlite.exec("DELETE FROM manga WHERE id = 3; INSERT INTO manga (id, source_id, source_url, title, created_at, updated_at) VALUES (3, '1', '/d', 'D', 0, 0);");
+    await upsertChaptersFromSource(3, list('3', '2', '1'));
+  });
+
+  it('writes nothing for the same list', async () => {
+    expect(await writesOf(list('3', '2', '1'))).toEqual({ written: 0, news: [] });
+  });
+
+  it('writes a new chapter without the others', async () => {
+    expect(await writesOf(list('4', '3', '2', '1'))).toEqual({ written: 1, news: ['Chapter 4'] });
+  });
+
+  it.each([
+    { name: 'Renamed' }, { chapter_number: 1.5 }, { volume_number: 2 }, { scanlator: 'Team' }, { date_upload: 5_000_000 }, { memo: '{"id":9}' },
+  ])('writes only the chapter that changed: %p', async (change) => {
+    const [three, two, one] = list('3', '2', '1');
+    expect(await writesOf([three, { ...two, ...change }, one])).toEqual({ written: 1, news: [] });
+  });
+
+  it('moves the newer chapters down when the source removes one', async () => {
+    expect((await writesOf(list('3', '1'))).written).toBe(1);
+    expect((await getChaptersForManga(3)).map((c) => c.name).filter((name) => name !== 'Chapter 2')).toEqual(['Chapter 3', 'Chapter 1']);
+  });
+
+  it('saves a chapter that is listed twice once, as the source last gave it', async () => {
+    const [four, three] = list('4', '3');
+    expect((await writesOf([four, three, { ...four, name: 'Again' }])).news).toEqual(['Again']);
+  });
+
+  it('saves nothing when a part of a long list fails', async () => {
+    const many = Array.from({ length: 120 }, (_, i) => fromSource({ url: `/d/new/${i}` }));
+    many[110] = { ...many[110], name: null as never };
+    await expect(upsertChaptersFromSource(3, many)).rejects.toThrow();
+    expect(await getChaptersForManga(3)).toHaveLength(3);
+  });
 });
