@@ -45,13 +45,19 @@ export function usePageLoader(
           const map = new Map<number, ReaderPage>();
           const chapDir = chapterDir(mangaId, chapterId);
 
-          for (const page of index.pages) {
-            // Use the actual filename from pages.json to preserve extension (jpg or webp)
-            const localPath = `file://${chapDir}${page.filename}`;
+          // The actual filename from pages.json, to preserve the extension (jpg or webp)
+          const files = index.pages.map((page) => `${chapDir}${page.filename}`);
+          // Without sizes the pages still show; their height is then found while they load.
+          const sizes = await ExtensionBridge.getImageSizes(files).catch(() => []);
+          if (!isMounted) return;
+
+          for (const [i, page] of index.pages.entries()) {
             map.set(page.index, {
               index: page.index,
               url: page.url, // Preserve original URL for network fallback if local load fails
-              imageUrl: localPath,
+              imageUrl: files[i],
+              width: sizes[i]?.[0],
+              height: sizes[i]?.[1],
               state: 'ready',
             });
           }
@@ -206,7 +212,7 @@ export function usePageLoader(
         throw new Error('No image URL available');
       }
 
-      const imageUrl = await ExtensionBridge.getPageImage(
+      const { uri, width, height } = await ExtensionBridge.getPageImage(
         sourceId,
         { index, url: page.url, imageUrl: remoteUrl },
         refresh,
@@ -214,7 +220,9 @@ export function usePageLoader(
 
       map.set(index, {
         ...page,
-        imageUrl,
+        imageUrl: uri,
+        width,
+        height,
         state: 'ready',
       });
     } catch (e) {

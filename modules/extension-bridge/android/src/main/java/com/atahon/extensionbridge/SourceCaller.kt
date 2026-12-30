@@ -91,7 +91,12 @@ object SourceCaller {
                     val file = PageImageCache.get(
                         context, httpSource(src), page(params), refresh = params["refresh"] == true,
                     )
-                    JSONObject().put("uri", Uri.fromFile(file).toString()).toString()
+                    val size = ImageSize.of(file)
+                    JSONObject()
+                        .put("uri", Uri.fromFile(file).toString())
+                        .putOpt("width", size?.first)
+                        .putOpt("height", size?.second)
+                        .toString()
                 }
                 "getFilters" -> {
                     val filterList = src.getFilterList()

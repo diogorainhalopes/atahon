@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 
 jest.mock('extension-bridge', () => ({
   __esModule: true,
-  default: { getPageList: jest.fn(), getPageImage: jest.fn(), getImageUrl: jest.fn() },
+  default: { getPageList: jest.fn(), getPageImage: jest.fn(), getImageUrl: jest.fn(), getImageSizes: jest.fn() },
 }));
 jest.mock('expo-image', () => ({ Image: { prefetch: jest.fn(async () => true) } }));
 jest.mock('expo-network', () => ({ getNetworkStateAsync: async () => ({ isConnected: true }) }));
@@ -56,8 +56,9 @@ beforeEach(() => {
   mockNextPage = 0;
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   getPageList.mockResolvedValue(PAGES as never);
-  getPageImage.mockImplementation(async (_source, page) => `file:///cache/${page.index}`);
+  getPageImage.mockImplementation(async (_source, page) => ({ uri: `file:///cache/${page.index}`, width: 800, height: 1200 }));
   downloaded.mockResolvedValue(null);
+  jest.mocked(ExtensionBridge.getImageSizes).mockResolvedValue([[800, 1200], null]);
 });
 afterEach(() => client.clear());
 
@@ -89,6 +90,26 @@ describe('pages', () => {
     rerender({ source: '1' });
     await waitFor(() => expect(result.current.pages[3]?.state).toBe('ready'));
     expect(getPageImage.mock.calls.every(([source]) => source === '1')).toBe(true);
+  });
+
+  it('knows the size of a page before it is drawn', async () => {
+    const { result } = renderHook(() => usePageLoader('1', 1, 0, 3, 1), { wrapper });
+    await waitFor(() => expect(result.current.pages[0]?.state).toBe('ready'));
+    expect(result.current.pages[0]).toMatchObject({ width: 800, height: 1200 });
+  });
+
+  it('knows it for a downloaded chapter too, and opens one whose sizes cannot be read', async () => {
+    downloaded.mockResolvedValue(index as never);
+    const { result, unmount } = renderHook(() => usePageLoader('1', 1, 0, 3, 1), { wrapper });
+    await waitFor(() => expect(result.current.totalPages).toBe(100));
+    expect(result.current.pages[0]).toMatchObject({ imageUrl: '/downloads/0.jpg', width: 800, height: 1200 });
+    expect(result.current.pages[1]).toMatchObject({ state: 'ready', width: undefined });
+    unmount();
+
+    jest.mocked(ExtensionBridge.getImageSizes).mockRejectedValue(new Error('unreadable'));
+    const second = renderHook(() => usePageLoader('1', 1, 0, 3, 1), { wrapper });
+    await waitFor(() => expect(second.result.current.totalPages).toBe(100));
+    expect(second.result.current.pages[0]).toMatchObject({ state: 'ready', width: undefined });
   });
 
   it('does not decode a whole downloaded chapter', async () => {
@@ -150,7 +171,7 @@ describe('next chapter', () => {
 
   it('loads one page at a time, and no more after the reader is left', async () => {
     let finish = () => {};
-    getPageImage.mockImplementation(() => new Promise((resolve) => { finish = () => resolve('file:///cache/0'); }));
+    getPageImage.mockImplementation(() => new Promise((resolve) => { finish = () => resolve({ uri: 'file:///cache/0' }); }));
     const { unmount } = open(97);
     await settle();
     expect(loaded()).toEqual([0]);

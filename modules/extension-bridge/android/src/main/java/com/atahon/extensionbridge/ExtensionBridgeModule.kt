@@ -139,6 +139,11 @@ class ExtensionBridgeModule : Module() {
             SourceCaller.call(context, source, method, params)
         }
 
+        // ── Sizes of downloaded pages: [width, height] each, or null ─────────────
+        AsyncFunction("getImageSizes") Coroutine { files: List<Uri> ->
+            withContext(Dispatchers.IO) { files.map { ImageSize.of(it.toFile())?.toList() } }
+        }
+
         // ── Save a file where the user wants it ──────────────────────────────────
         lateinit var saveLauncher: AppContextActivityResultLauncher<SaveRequest, Uri?>
         RegisterActivityContracts { saveLauncher = registerForActivityResult(SaveFileContract()) }
