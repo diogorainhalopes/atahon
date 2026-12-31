@@ -136,6 +136,31 @@ public final class QuickJsLimitsTest {
         "out of memory");
   }
 
+  /**
+   * The engine needs memory for the error that stops a script. How much is left when the memory
+   * runs out depends on the script and the limit, so this tries many of both.
+   */
+  @Test(timeout = 60_000) public void fullMemoryDoesNotKeepAScriptAlive() {
+    String[] scripts = {
+        "var a = []; while (true) { try { a.push(new Array(1000).fill(a.length)); } catch (e) {} }",
+        "var a = []; while (true) { try { a.push('x'.repeat(1000) + a.length); } catch (e) {} }",
+        "var a = []; while (true) { try { a.push({}); } catch (e) {} }",
+        "var a = []; while (true) { try { a.push([a.length]); } catch (e) { try { a.push({}); } catch (f) {} } }",
+        "var a = []; function f() { while (true) { try { a.push({}); } catch (e) {} finally { continue; } } } f()",
+        "var s = 'x'; while (true) { try { s += s; } catch (e) {} }",
+    };
+    for (String script : scripts) {
+      for (int limit = 2_000_000; limit < 6_000_000; limit += 333_333) {
+        try (QuickJs engine = QuickJs.create(50, limit)) {
+          engine.evaluate(script);
+          fail("Not stopped: " + script);
+        } catch (QuickJsException e) {
+          assertThat(e.getMessage()).containsMatch("out of memory|too long|ran for more than 50 ms");
+        }
+      }
+    }
+  }
+
   @Test public void endlessRecursion() {
     assertFails("function f() { return f() + 1; } f()", "stack");
   }
