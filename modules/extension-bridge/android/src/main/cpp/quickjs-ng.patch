@@ -17,7 +17,51 @@
      p = js_alloc_string_rt(ctx->rt, max_len, is_wide_char);
      if (unlikely(!p)) {
          JS_ThrowOutOfMemory(ctx);
-@@ -10517,6 +10520,10 @@
+@@ -8986,12 +8989,33 @@
+     }
+ }
+ 
++/* Atahon: throws an error that stops the script. There may be no memory left for it, and a script
++   could catch the null that is thrown instead, so this may go a little over the limit. */
++static void js_throw_stop(JSContext *ctx, const char *message)
++{
++    JSMallocState *s = &ctx->rt->malloc_state;
++    size_t limit = s->malloc_limit;
++    if (limit != 0)
++        s->malloc_limit = (s->malloc_size > limit ? s->malloc_size : limit) + 64 * 1024;
++    JS_ThrowInternalError(ctx, "%s", message);
++    s->malloc_limit = limit;
++}
++
++/* Atahon: also true for that null once the time is up */
++static bool js_is_stopping(JSContext *ctx)
++{
++    JSRuntime *rt = ctx->rt;
++    return JS_IsUncatchableError(rt->current_exception) ||
++        (JS_IsNull(rt->current_exception) && rt->interrupt_handler &&
++         rt->interrupt_handler(ctx, rt->interrupt_opaque));
++}
++
+ JSValue JS_ThrowOutOfMemory(JSContext *ctx)
+ {
+     JSRuntime *rt = ctx->rt;
+     if (!rt->in_out_of_memory) {
+         rt->in_out_of_memory = true;
+-        JS_ThrowInternalError(ctx, "out of memory");
++        js_throw_stop(ctx, "out of memory");
+         rt->in_out_of_memory = false;
+     }
+     return JS_EXCEPTION;
+@@ -9076,7 +9100,7 @@
+ 
+ static void JS_ThrowInterrupted(JSContext *ctx)
+ {
+-    JS_ThrowInternalError(ctx, "interrupted");
++    js_throw_stop(ctx, "interrupted");
+     JS_SetUncatchableError(ctx, ctx->rt->current_exception);
+ }
+ 
+@@ -10517,6 +10541,10 @@
      }
      val = JS_EXCEPTION;
      present = -1;
@@ -28,7 +72,7 @@
      prop = JS_NewAtomInt64(ctx, idx);
      if (likely(prop != JS_ATOM_NULL)) {
          present = JS_HasProperty(ctx, obj, prop);
-@@ -10545,6 +10552,8 @@
+@@ -10545,6 +10573,8 @@
          if (js_get_fast_array_element(ctx, p, idx, &val))
              return val;
      }
@@ -37,7 +81,7 @@
      prop = JS_NewAtomInt64(ctx, idx);
      if (prop == JS_ATOM_NULL)
          return JS_EXCEPTION;
-@@ -12377,6 +12386,8 @@
+@@ -12377,6 +12407,8 @@
          /* fast path for fast arrays */
          return JS_DeleteProperty(ctx, obj, __JS_AtomFromUInt32(idx), flags);
      }
@@ -46,7 +90,7 @@
      prop = JS_NewAtomInt64(ctx, idx);
      if (prop == JS_ATOM_NULL)
          return -1;
-@@ -13079,6 +13090,9 @@
+@@ -13079,6 +13111,9 @@
          JS_ThrowRangeError(ctx, "BigInt is too large to allocate");
          return NULL;
      }
@@ -56,7 +100,7 @@
      r = js_malloc(ctx, sizeof(JSBigInt) + len * sizeof(js_limb_t));
      if (!r)
          return NULL;
-@@ -16392,6 +16406,7 @@
+@@ -16392,6 +16427,7 @@
  
      if (tag_is_string(tag1) && tag_is_string(tag2)) {
          if (tag1 == JS_TAG_STRING && tag2 == JS_TAG_STRING) {
@@ -64,7 +108,7 @@
              res = js_string_compare(JS_VALUE_GET_STRING(op1),
                                      JS_VALUE_GET_STRING(op2));
          } else {
-@@ -16696,6 +16711,7 @@
+@@ -16696,6 +16732,7 @@
              if (!tag_is_string(tag2)) {
                  res = false;
              } else if (tag1 == JS_TAG_STRING && tag2 == JS_TAG_STRING) {
@@ -72,7 +116,7 @@
                  res = js_string_eq(JS_VALUE_GET_STRING(op1),
                                     JS_VALUE_GET_STRING(op2));
              } else {
-@@ -18275,6 +18291,9 @@
+@@ -18275,6 +18312,9 @@
      cproto = p->u.cfunc.cproto;
      arg_count = p->u.cfunc.length;
  
@@ -82,7 +126,39 @@
      /* better to always check stack overflow */
      if (js_check_stack_overflow(rt, sizeof(arg_buf[0]) * arg_count))
          return JS_ThrowStackOverflow(ctx);
-@@ -38764,6 +38783,9 @@
+@@ -21340,7 +21380,7 @@
+         build_backtrace(ctx, rt->current_exception, JS_UNDEFINED,
+                         NULL, 0, 0, 0);
+     }
+-    if (!JS_IsUncatchableError(rt->current_exception)) {
++    if (!js_is_stopping(ctx)) {
+         while (sp > stack_buf) {
+             JSValue val = *--sp;
+             JS_FreeValue(ctx, val);
+@@ -21946,7 +21986,7 @@
+     func_ret = async_func_resume(ctx, &s->func_state);
+     if (JS_IsException(func_ret)) {
+     fail:
+-        if (unlikely(JS_IsUncatchableError(ctx->rt->current_exception))) {
++        if (unlikely(js_is_stopping(ctx))) {
+             is_success = false;
+         } else {
+             JSValue error = JS_GetException(ctx);
+@@ -21955,11 +21995,8 @@
+             JS_FreeValue(ctx, error);
+         resolved:
+             if (unlikely(JS_IsException(ret2))) {
+-                if (JS_IsUncatchableError(ctx->rt->current_exception)) {
+-                    is_success = false;
+-                } else {
+-                    abort(); /* BUG */
+-                }
++                /* Atahon: this called abort(), which ends the app, for an error that can be caught */
++                is_success = false;
+             }
+             JS_FreeValue(ctx, ret2);
+         }
+@@ -38764,6 +38801,9 @@
      JSModuleDef *m;
      bool is_strict_mode;
  
@@ -92,3 +168,12 @@
      js_parse_init(ctx, s, input, input_len, filename, line);
      skip_shebang(&s->buf_ptr, s->buf_end);
  
+@@ -56457,7 +56497,7 @@
+     }
+     is_reject = JS_IsException(res);
+     if (is_reject) {
+-        if (unlikely(JS_IsUncatchableError(ctx->rt->current_exception)))
++        if (unlikely(js_is_stopping(ctx)))
+             return JS_EXCEPTION;
+         res = JS_GetException(ctx);
+     }

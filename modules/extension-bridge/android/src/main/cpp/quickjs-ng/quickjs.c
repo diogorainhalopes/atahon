@@ -8989,12 +8989,33 @@ static int JS_ThrowTypeErrorReadOnly(JSContext *ctx, int flags, JSAtom atom)
     }
 }
 
+/* Atahon: throws an error that stops the script. There may be no memory left for it, and a script
+   could catch the null that is thrown instead, so this may go a little over the limit. */
+static void js_throw_stop(JSContext *ctx, const char *message)
+{
+    JSMallocState *s = &ctx->rt->malloc_state;
+    size_t limit = s->malloc_limit;
+    if (limit != 0)
+        s->malloc_limit = (s->malloc_size > limit ? s->malloc_size : limit) + 64 * 1024;
+    JS_ThrowInternalError(ctx, "%s", message);
+    s->malloc_limit = limit;
+}
+
+/* Atahon: also true for that null once the time is up */
+static bool js_is_stopping(JSContext *ctx)
+{
+    JSRuntime *rt = ctx->rt;
+    return JS_IsUncatchableError(rt->current_exception) ||
+        (JS_IsNull(rt->current_exception) && rt->interrupt_handler &&
+         rt->interrupt_handler(ctx, rt->interrupt_opaque));
+}
+
 JSValue JS_ThrowOutOfMemory(JSContext *ctx)
 {
     JSRuntime *rt = ctx->rt;
     if (!rt->in_out_of_memory) {
         rt->in_out_of_memory = true;
-        JS_ThrowInternalError(ctx, "out of memory");
+        js_throw_stop(ctx, "out of memory");
         rt->in_out_of_memory = false;
     }
     return JS_EXCEPTION;
@@ -9079,7 +9100,7 @@ static JSValue JS_ThrowTypeErrorInvalidClass(JSContext *ctx, int class_id)
 
 static void JS_ThrowInterrupted(JSContext *ctx)
 {
-    JS_ThrowInternalError(ctx, "interrupted");
+    js_throw_stop(ctx, "interrupted");
     JS_SetUncatchableError(ctx, ctx->rt->current_exception);
 }
 
@@ -21359,7 +21380,7 @@ static JSValue JS_CallInternal(JSContext *caller_ctx, JSValueConst func_obj,
         build_backtrace(ctx, rt->current_exception, JS_UNDEFINED,
                         NULL, 0, 0, 0);
     }
-    if (!JS_IsUncatchableError(rt->current_exception)) {
+    if (!js_is_stopping(ctx)) {
         while (sp > stack_buf) {
             JSValue val = *--sp;
             JS_FreeValue(ctx, val);
@@ -21965,7 +21986,7 @@ static bool js_async_function_resume(JSContext *ctx, JSAsyncFunctionData *s)
     func_ret = async_func_resume(ctx, &s->func_state);
     if (JS_IsException(func_ret)) {
     fail:
-        if (unlikely(JS_IsUncatchableError(ctx->rt->current_exception))) {
+        if (unlikely(js_is_stopping(ctx))) {
             is_success = false;
         } else {
             JSValue error = JS_GetException(ctx);
@@ -21974,11 +21995,8 @@ static bool js_async_function_resume(JSContext *ctx, JSAsyncFunctionData *s)
             JS_FreeValue(ctx, error);
         resolved:
             if (unlikely(JS_IsException(ret2))) {
-                if (JS_IsUncatchableError(ctx->rt->current_exception)) {
-                    is_success = false;
-                } else {
-                    abort(); /* BUG */
-                }
+                /* Atahon: this called abort(), which ends the app, for an error that can be caught */
+                is_success = false;
             }
             JS_FreeValue(ctx, ret2);
         }
@@ -56479,7 +56497,7 @@ static JSValue promise_reaction_job(JSContext *ctx, int argc,
     }
     is_reject = JS_IsException(res);
     if (is_reject) {
-        if (unlikely(JS_IsUncatchableError(ctx->rt->current_exception)))
+        if (unlikely(js_is_stopping(ctx)))
             return JS_EXCEPTION;
         res = JS_GetException(ctx);
     }
